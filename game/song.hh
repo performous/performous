@@ -160,6 +160,8 @@ public:
 	bool hasGuitars() const { return instrumentTracks.size() - hasDrums() - hasKeyboard(); }
 	bool hasVocals() const { return !vocalTracks.empty(); }
 	bool hasDuet() const { return vocalTracks.size() > 1; }
+	bool hasSoloVocals() const { return vocalTracks.size() == 1; }
+	bool hasDuetVocals() const { return vocalTracks.size() == 2; }
 	bool hasControllers() const { return !danceTracks.empty() || !instrumentTracks.empty(); }
 	bool getNextSection(double pos, SongSection &section);
 	bool getPrevSection(double pos, SongSection &section);
@@ -168,10 +170,19 @@ public:
 	bool isBroken() const;
 	void setBroken(bool broken = true);
 
+	void setTitle(std::string const&);
+	void setArtist(std::string const&);
+
+	using Year = unsigned;
+
+	Year getYear() const;
+	void setYear(Year year);
+
 private:
 	void collateUpdate();   ///< Rebuild collate variables (used for sorting) from other strings
 
 	bool m_broken = false;
+	Year m_year = 0; 
 };
 
 /// Thrown by song parsers when there is an error

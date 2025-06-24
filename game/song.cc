@@ -306,3 +306,23 @@ std::vector<std::string> Song::getVocalTrackNames() const {
 	for (auto const& kv : vocalTracks) result.push_back(kv.first);
 	return result;
 }
+
+void Song::setTitle(std::string const& title) {
+    this->title = title;
+
+    collateUpdate();
+}
+
+void Song::setArtist(std::string const& artist) {
+    this->artist = artist;
+
+    collateUpdate();
+}
+
+Song::Year Song::getYear() const {
+    return m_year;
+}
+
+void Song::setYear(Year year) {
+    m_year = year;
+}
