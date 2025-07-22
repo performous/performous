@@ -62,6 +62,9 @@ template <typename Numeric> struct MinMax {
 	bool matches(Numeric val) const { return val >= min && val <= max; }
 };
 
+bool floatingEqual(const float lhs, const float rhs);
+bool floatingEqual(const double lhs, const double rhs);
+
 /** A convenient way for getting NaNs **/
 static inline constexpr double getNaN() { return std::numeric_limits<double>::quiet_NaN(); }
 
