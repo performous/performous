@@ -1,6 +1,7 @@
 #pragma once
 
 #include "graphic/window.hh"
+#include "util.hh"
 
 #include <fmt/format.h>
 
@@ -12,9 +13,11 @@ enum class CoordAxis {
 template<CoordAxis Axis>
 struct ScreenPos {
 	ScreenPos() : m_value(0.0f) {}
-	ScreenPos(float v) : m_value(v) {}
 	ScreenPos(ScreenPos const& other) : m_value(other.rawValue()) {}
-	explicit ScreenPos(double v) : m_value(static_cast<float>(v)) {}
+
+	ScreenPos(float v) : m_value(v) {}
+	ScreenPos(double v) : m_value(static_cast<float>(v)) {}
+
 	explicit ScreenPos(int v) : m_value(static_cast<float>(v)) {}
 	explicit ScreenPos(unsigned v) : m_value(static_cast<float>(v)) {}
 	
@@ -34,6 +37,10 @@ struct ScreenPos {
 	operator float() const {
 		return adjustedValue();
 	}
+	// Only animations should be mixing doubles and ScreenPos.
+	operator double() const {
+		return rawValue();
+	}
 	/// Comparison
 	friend bool operator==(ScreenPos const& lhs, ScreenPos const& rhs) {
 		return floatingEqual(lhs.rawValue(), rhs.rawValue());
@@ -46,6 +53,50 @@ struct ScreenPos {
 	}
 	friend bool operator>(ScreenPos const& lhs, ScreenPos const& rhs) {
 		return (!floatingEqual(lhs.rawValue(), rhs.rawValue()) && lhs.rawValue() > rhs.rawValue());
+	}
+	friend bool operator<=(ScreenPos const& lhs, ScreenPos const& rhs) {
+		return (floatingEqual(lhs.rawValue(), rhs.rawValue()) || lhs.rawValue() < rhs.rawValue());
+	}
+	friend bool operator>=(ScreenPos const& lhs, ScreenPos const& rhs) {
+		return (floatingEqual(lhs.rawValue(), rhs.rawValue()) || lhs.rawValue() > rhs.rawValue());
+	}
+
+	friend bool operator==(ScreenPos const& lhs, const float rhs) {
+		return floatingEqual(lhs.rawValue(), rhs);
+	}
+	friend bool operator!=(ScreenPos const& lhs, const float rhs) {
+		return !(lhs == rhs);
+	}
+	friend bool operator<(ScreenPos const& lhs, const float rhs) {
+		return (!floatingEqual(lhs.rawValue(), rhs) && lhs.rawValue() < rhs);
+	}
+	friend bool operator>(ScreenPos const& lhs, const float rhs) {
+		return (!floatingEqual(lhs.rawValue(), rhs) && lhs.rawValue() > rhs);
+	}
+	friend bool operator<=(ScreenPos const& lhs, const float rhs) {
+		return (floatingEqual(lhs.rawValue(), rhs) || lhs.rawValue() < rhs);
+	}
+	friend bool operator>=(ScreenPos const& lhs, const float rhs) {
+		return (floatingEqual(lhs.rawValue(), rhs) || lhs.rawValue() > rhs);
+	}
+	
+	friend bool operator==(const float lhs, ScreenPos const& rhs) {
+		return rhs == lhs;
+	}
+	friend bool operator!=(const float lhs, ScreenPos const& rhs) {
+		return !(rhs == lhs);
+	}
+	friend bool operator<(const float lhs, ScreenPos const& rhs) {
+		return rhs > lhs;
+	}
+	friend bool operator>(const float lhs, ScreenPos const& rhs) {
+		return rhs < lhs;
+	}
+	friend bool operator<=(const float lhs, ScreenPos const& rhs) {
+		return rhs >= lhs;
+	}
+	friend bool operator>=(const float lhs, ScreenPos const& rhs) {
+		return rhs <= lhs;
 	}
 	
 	/// Assignment
@@ -103,6 +154,10 @@ struct ScreenPos {
 		return ScreenPos(*this)/=rhs;
 	}
 
+	const ScreenPos operator -() const {
+		return ScreenPos(-rawValue());
+	}
+
 	const ScreenPos operator +(ScreenPos const& other) const {
 		return ScreenPos(*this)+=other;
 	}
@@ -149,6 +204,23 @@ float operator*(const float lhs, ScreenPos<Axis> const& rhs) {
 }
 template <CoordAxis Axis>
 float operator/(const float lhs, ScreenPos<Axis> const& rhs) {
+	return lhs / rhs.rawValue();
+}
+
+template <CoordAxis Axis>
+double operator+(const double lhs, ScreenPos<Axis> const& rhs) {
+	return lhs+rhs.rawValue();
+}
+template <CoordAxis Axis>
+double operator-(const double lhs, ScreenPos<Axis> const& rhs) {
+	return lhs-rhs.rawValue();
+}
+template <CoordAxis Axis>
+double operator*(const double lhs, ScreenPos<Axis> const& rhs) {
+	return lhs*rhs.rawValue();
+}
+template <CoordAxis Axis>
+double operator/(const double lhs, ScreenPos<Axis> const& rhs) {
 	return lhs / rhs.rawValue();
 }
 		
