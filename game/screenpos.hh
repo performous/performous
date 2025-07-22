@@ -116,20 +116,20 @@ struct ScreenPos {
 		return ScreenPos(*this)/=other;
 	}
 
-	friend const ScreenPos operator+(const float lhs, ScreenPos const& rhs) {
-		return ScreenPos(lhs + rhs.rawValue());
-	}
-	
-	friend const ScreenPos operator-(const float lhs, ScreenPos const& rhs) {
-		return ScreenPos(lhs - rhs.rawValue());
-	}
-	
-	friend const ScreenPos operator*(const float lhs, ScreenPos const& rhs) {
-		return ScreenPos(lhs * rhs.rawValue());
-	}
-	friend const ScreenPos operator/(const float lhs, ScreenPos const& rhs) {
-		return ScreenPos(lhs / rhs.rawValue());
-	}
+// 	friend const ScreenPos operator+(const float lhs, ScreenPos const& rhs) {
+// 		return ScreenPos(lhs + rhs.rawValue());
+// 	}
+// 	
+// 	friend const ScreenPos operator-(const float lhs, ScreenPos const& rhs) {
+// 		return ScreenPos(lhs - rhs.rawValue());
+// 	}
+// 	
+// 	friend const ScreenPos operator*(const float lhs, ScreenPos const& rhs) {
+// 		return ScreenPos(lhs * rhs.rawValue());
+// 	}
+// 	friend const ScreenPos operator/(const float lhs, ScreenPos const& rhs) {
+// 		return ScreenPos(lhs / rhs.rawValue());
+// 	}
 	
 	private:
 	float m_value;
