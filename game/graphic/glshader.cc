@@ -92,8 +92,10 @@ void Shader::bindUniformBlocks() {
 Shader::Shader(std::string const& name): name(name), program(0) {}
 
 Shader::~Shader() {
-	glDeleteProgram(program);
-	std::for_each(shader_ids.begin(), shader_ids.end(), glDeleteShader);
+	if (program != 0) {
+		glDeleteProgram(program);
+		std::for_each(shader_ids.begin(), shader_ids.end(), glDeleteShader);
+	}
 }
 
 Shader& Shader::compileFile(fs::path const& filename) {
