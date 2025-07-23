@@ -17,10 +17,6 @@ struct SDL_Window;
 class FBO;
 class Game;
 
-float screenW();
-float screenH();
-static inline float virtH() { return float(screenH()) / screenW(); }
-
 /// handles the window
 class Window {
 	enum class Stereo3dType {RedCyan = 0, GreenMagenta = 1, OverUnder = 2};
@@ -67,6 +63,12 @@ class Window {
 	/// Disable lyric recolouring: core.frag recolours texels matching origFill/origStroke, and no texel can match a negative colour (issue #723)
 	void clearLyricHighlight();
 	void updateTransforms();
+
+	static float screenW();
+	static float screenH();
+	
+	/// AR-adjust for horizontal and vertical coordinates.
+	static float virtH() { return screenH() / screenW(); }
 
   private:
 	void setWindowPosition(const Sint32& x, const Sint32& y);

@@ -21,6 +21,7 @@ set(SOURCE_FILES
 	"microphones_test.cc"
 	"midifiletest.cc"
 	"midiparsertest.cc"
+	"mock_window.cc"
 	"notepowertest.cc"
 	"notestarstest.cc"
 	"notegraphscalerfactorytest.cc"
@@ -43,6 +44,7 @@ set(SOURCE_FILES
 
 	"main.cc"
 	"printer.cc"
+	"screenpos.cc"
 	"stubs.cc"
 )
 set(GAME_SOURCES
@@ -59,6 +61,8 @@ set(GAME_SOURCES
 	"../game/fs.cc"
 	"../game/gamerecorder.cc"
 	"../game/guitarengine.cc"
+	"../game/graphic/glshader.cc"
+	"../game/graphic/glutil.cc"
 	"../game/hiscore.cc"
 	"../game/image.cc"
 	"../game/libxml++-impl.cc"

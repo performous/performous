@@ -7,11 +7,12 @@ ViewTrans::ViewTrans(Window& window, float offsetX, float offsetY, float frac)
 : m_window(window), m_old(Global::projection) {
 	// Setup the projection matrix for 2D translates
 	using namespace glmath;
-	float h = virtH();
 	const float f = Constant::nearDistance / Constant::z0;  // z0 to nearplane conversion factor
 	// Corners of the screen at z0
-	float x1 = -0.5f, x2 = 0.5f;
-	float y1 = 0.5f * h, y2 = -0.5f * h;
+	float x1 = -0.5f;
+	float x2 = 0.5f;
+	float y1 = 0.5f;
+	float y2 = -0.5f;
 	// Move the perspective point by frac of offset (i.e. move the image)
 	float persX = frac * offsetX, persY = frac * offsetY;
 	x1 -= persX; x2 -= persX;

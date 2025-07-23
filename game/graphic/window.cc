@@ -72,8 +72,8 @@ namespace {
 	};
 }
 
-float screenW() { return s_width; }
-float screenH() { return s_height; }
+float Window::screenW() { return s_width; }
+float Window::screenH() { return s_height; }
 
 Window::Window()
 : screen(nullptr, &SDL_DestroyWindow), glContext(nullptr, &SDL_GL_DeleteContext) {
@@ -413,7 +413,7 @@ void Window::render(Game &game, std::function<void (void)> drawFunc) {
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_ONE, GL_ONE);
 		}
-		getFBO().getTexture().draw(window, dim, TexCoords(0.0f, 1.0f, 1.0f, 0));
+		getFBO().getTexture().draw(window, dim, TexCoords(0.0f, 1.0f, 1.0f, 0.0f));
 	}
 }
 
@@ -551,7 +551,7 @@ void Window::resize() {
 	s_width = static_cast<float>(nativeW);
 	s_height = static_cast<float>(nativeH);
 	// Enforce aspect ratio limits
-	if (s_height < 0.56f * s_width) s_width = round(s_height / 0.56f);
+	if (s_height < 0.429f * s_width) s_width = round(s_height / 0.429f);
 	if (s_height > 0.8f * s_width) s_height = round(0.8f * s_width);
 	std::string message{fmt::format("Window size={}x{}", w, h)};
 	if (w != nativeW) {
