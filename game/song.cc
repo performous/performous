@@ -24,7 +24,7 @@ namespace {
 // Song::toCacheJson writes what this reads back. Any change to the two, or to what a parser leaves in a song's header,
 // needs SongCache::FORMAT_VERSION bumped, or songs cached by the old code keep their old header.
 Song::Song(nlohmann::json const& song)
-: dummyVocal(TrackName::VOCAL_LEAD), randomIdx(random<decltype(randomIdx)>(0)) {
+: dummyVocal(TrackName::VOCAL_LEAD) {
 	path = jsonPath(song, "txtFileFolder");
 	filename = jsonPath(song, "txtFile");
 	mtime = getJsonEntry<std::int64_t>(song, "mtime").value_or(0);
@@ -165,7 +165,7 @@ std::int64_t Song::filesTime() const {
 // then call parse() once. A new parser instance is created every time rather than kept around, so no
 // per-format state (e.g. a TXT song's GAP) can leak between calls or between unrelated songs.
 Song::Song(fs::path const& path, fs::path const& filename):
-  dummyVocal(TrackName::VOCAL_LEAD), path(path), filename(filename), randomIdx(rand())
+  dummyVocal(TrackName::VOCAL_LEAD), path(path), filename(filename)
 {
 	// Taken before parsing, so that a file changed during the parse is parsed again next time
 	mtime = lastWriteTime(filename);
@@ -176,7 +176,7 @@ Song::Song(fs::path const& path, fs::path const& filename):
 }
 
 Song::Song()
-: dummyVocal(TrackName::VOCAL_LEAD), randomIdx(random<decltype(randomIdx)>(0)) {
+: dummyVocal(TrackName::VOCAL_LEAD) {
 }
 
 void Song::reload(bool errorIgnore) {

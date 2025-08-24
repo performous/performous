@@ -124,7 +124,7 @@ public:
 		SongSection(std::string const& name, const double begin): name(name), begin(begin) {}
 	};
 	std::vector<SongSection> songsections; ///< vector of song sections
-	int randomIdx = 0; ///< sorting index used for random order
+	int randomIdx{ random<decltype(randomIdx)>(0) }; ///< sorting index used for random order
 	// Modification times when the header was parsed, for song cache invalidation (see cacheIsCurrent).
 	std::int64_t mtime = 0; ///< of the song file
 	std::int64_t folderMtime = 0; ///< of the song folder: changes when files are added, removed or renamed in it
