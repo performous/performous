@@ -139,6 +139,9 @@ public:
 	std::int64_t filesTime() const;
 	Song(fs::path const& path, fs::path const& filename);  ///< Parse a song file's header from disk via SongParserFactory.
 	Song();  ///< Empty, unparsed song; callers populate fields directly (used by tests).
+	Song(Song const&) noexcept = default;
+	Song(Song&&) noexcept = default;
+	Song& operator=(Song const&) = default;
 
 	void reload(bool errorIgnore = true);  ///< Re-run the parser from scratch (e.g. after the file on disk has changed).
 	void loadNotes(bool errorIgnore = true);  ///< Load note data (called when entering singing screen, headers preloaded).

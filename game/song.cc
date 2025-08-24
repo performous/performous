@@ -24,7 +24,7 @@ namespace {
 // Song::toCacheJson writes what this reads back. Any change to the two, or to what a parser leaves in a song's header,
 // needs SongCache::FORMAT_VERSION bumped, or songs cached by the old code keep their old header.
 Song::Song(nlohmann::json const& song)
-: dummyVocal(TrackName::VOCAL_LEAD), randomIdx(rand()) {
+: dummyVocal(TrackName::VOCAL_LEAD), randomIdx(random<decltype(randomIdx)>(0)) {
 	path = jsonPath(song, "txtFileFolder");
 	filename = jsonPath(song, "txtFile");
 	mtime = getJsonEntry<std::int64_t>(song, "mtime").value_or(0);
@@ -176,7 +176,7 @@ Song::Song(fs::path const& path, fs::path const& filename):
 }
 
 Song::Song()
-: dummyVocal(TrackName::VOCAL_LEAD), randomIdx(rand()) {
+: dummyVocal(TrackName::VOCAL_LEAD), randomIdx(random<decltype(randomIdx)>(0)) {
 }
 
 void Song::reload(bool errorIgnore) {
