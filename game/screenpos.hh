@@ -28,7 +28,6 @@ struct ScreenPos {
 	float adjustedValue() const {
 		switch (Axis) {
 		case CoordAxis::VERTICAL:
-			
 			return m_value * Window::virtH();
 		default:
 			return m_value;
@@ -39,7 +38,7 @@ struct ScreenPos {
 	}
 	// Only animations should be mixing doubles and ScreenPos.
 	operator double() const {
-		return rawValue();
+		return static_cast<double>(rawValue());
 	}
 	/// Comparison
 	friend bool operator==(ScreenPos const& lhs, ScreenPos const& rhs) {

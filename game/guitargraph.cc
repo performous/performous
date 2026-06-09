@@ -540,7 +540,7 @@ float GuitarGraph::neckWidth() const {
 
 void GuitarGraph::drawNeckStuff(double time) {
 	using namespace glmath;
-	mat4 m = translate(vec3(0.0f, 0.5f * virtH(), 0.0f)) * rotate(g_angle, vec3(1.0f, 0.0f, 0.0f)) * scale(neckWidth() / 5.0f);
+	mat4 m = translate(vec3(0.0f, 0.5f * Window::virtH(), 0.0f)) * rotate(g_angle, vec3(1.0f, 0.0f, 0.0f)) * scale(neckWidth() / 5.0f);
 	// Do some jumping for drums
 	if (m_drums) {
 		float jumpanim = static_cast<float>(m_drumJump.get());

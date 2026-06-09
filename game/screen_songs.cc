@@ -462,7 +462,7 @@ void ScreenSongs::drawCovers() {
 		auto xtrans = [=](float offset) { return -0.2f + 0.20f * (pos + offset); };
 		// A cover is angled to a line between the surrounding gaps (offset +- 0.5 covers)
 		float angle = -std::atan2(ztrans(0.5f) - ztrans(-0.5f), xtrans(0.5f) - xtrans(-0.5f));
-		float y = 0.5f * virtH();
+		float y = 0.5f * Window::virtH();
 		float x = xtrans(0.0f);
 		float z = ztrans(0.0f);
 		float c = 0.4f + 0.6f * highlightf(0.0f);
