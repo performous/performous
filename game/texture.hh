@@ -106,7 +106,9 @@ struct TexCoords {
 		return test(x1) || test(y1) || test(x2) || test(y2);
 	}
 private:
-	static bool test(float x) { return x < 0.0f || x > 1.0f; }
+	static bool test(float x) { 
+		return !(floatingEqual(x, 0.0f) && x < 0.0f) || !floatingEqual(x, 1.0f) && x > 1.0f;
+		}
 };
 
 Shader& getShader(Window&, std::string const& name);
