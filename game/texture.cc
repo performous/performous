@@ -21,13 +21,24 @@ Shader& getShader(Window& window, std::string const& name) {
 	return window.shader(name);  // FIXME
 }
 
-float Dimensions::screenY() const {
-	switch (m_screenAnchor) {
-	  case YAnchor::CENTER: return 0.0f;
-	  case YAnchor::TOP: return -0.5f * Window::virtH();
-	  case YAnchor::BOTTOM: return 0.5f * Window::virtH();
+XScreenPos Dimensions::screenX() const {
+	switch (m_screenXAnchor) {
+	  case XAnchor::MIDDLE: return XScreenPos(0.0f);
+	  case XAnchor::LEFT: return XScreenPos(-0.5f);
+	  case XAnchor::RIGHT: return XScreenPos(0.5f);
 	}
-	throw std::logic_error("Dimensions::screenY(): unknown m_screenAnchor value");
+	throw std::logic_error("Dimensions::screenX(): unknown m_screenXAnchor value");
+}
+
+YScreenPos Dimensions::screenY() const {
+	switch (m_screenYAnchor) {
+	  case YAnchor::CENTER: return YScreenPos(0.0f);
+	  case YAnchor::TOP: return YScreenPos(-0.5f);
+	  case YAnchor::BOTTOM: return YScreenPos(0.5f);
+	}
+	throw std::logic_error("Dimensions::screenY(): unknown m_screenYAnchor value");
+}
+
 }
 
 namespace {
@@ -175,7 +186,7 @@ void Texture::draw(Window& window) const {
 	// FIXME: This gets image alpha handling right but our ColorMatrix system always assumes premultiplied alpha
 	// (will produce incorrect results for fade effects)
 	glBlendFunc(m_premultiplied ? GL_ONE : GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	draw(window, dimensions, TexCoords(tex.x1, tex.y1, tex.x2, tex.y2));
+	draw(window, dimensions, TexCoords(tex.x1.rawValue(), tex.y1.rawValue(), tex.x2.rawValue(), tex.y2.rawValue()));
 }
 
 void Texture::draw(Window& window, glmath::mat3 const& matrix) const {
@@ -183,5 +194,5 @@ void Texture::draw(Window& window, glmath::mat3 const& matrix) const {
 	// FIXME: This gets image alpha handling right but our ColorMatrix system always assumes premultiplied alpha
 	// (will produce incorrect results for fade effects)
 	glBlendFunc(m_premultiplied ? GL_ONE : GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	draw(window, dimensions, TexCoords(tex.x1, tex.y1, tex.x2, tex.y2), matrix);
+	draw(window, dimensions, TexCoords(tex.x1.rawValue(), tex.y1.rawValue(), tex.x2.rawValue(), tex.y2.rawValue()), matrix);
 }

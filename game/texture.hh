@@ -2,12 +2,13 @@
 
 #include "graphic/glutil.hh"
 #include "image.hh"
-#include "graphic/window.hh"
+#include "screenpos.hh"
 
 #include <cairo.h>
 
 #include <algorithm>
 #include <cstdint>
+#include <cmath>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -17,21 +18,21 @@
 class Dimensions {
   public:
 	/** Initialize with aspect ratio but no size, centered at screen center. **/
-	Dimensions(float ar_ = 0.0f): m_ar(ar_), m_x(), m_y(), m_w(), m_h(), m_xAnchor(), m_yAnchor(), m_screenAnchor() {}
+	Dimensions(float ar_ = 0.0f): m_ar(ar_), m_x(), m_w(), m_y(), m_h(), m_xAnchor(), m_screenXAnchor(), m_yAnchor(), m_screenYAnchor()  {}
 	/** Initialize with top-left corner and width & height **/
-	Dimensions(float x1, float y1, float w, float h): m_ar(), m_x(x1), m_y(y1), m_w(w), m_h(h), m_xAnchor(XAnchor::LEFT), m_yAnchor(YAnchor::TOP), m_screenAnchor() {}
+	Dimensions(XScreenPos x1, YScreenPos y1, XScreenPos w, YScreenPos h): m_ar(), m_x(x1), m_w(w), m_y(y1), m_h(h), m_xAnchor(XAnchor::LEFT), m_screenXAnchor(), m_yAnchor(YAnchor::TOP), m_screenYAnchor() {}
 	/// sets middle
-	Dimensions& middle(float x = 0.0f) { m_x = x; m_xAnchor = XAnchor::MIDDLE; return *this; }
+	Dimensions& middle(XScreenPos x = 0.0f) { m_x = x; m_xAnchor = XAnchor::MIDDLE; return *this; }
 	/// sets left
-	Dimensions& left(float x = 0.0f) { m_x = x; m_xAnchor = XAnchor::LEFT; return *this; }
+	Dimensions& left(XScreenPos x = 0.0f) { m_x = x; m_xAnchor = XAnchor::LEFT; return *this; }
 	/// sets right
-	Dimensions& right(float x = 0.0f) { m_x = x; m_xAnchor = XAnchor::RIGHT; return *this; }
+	Dimensions& right(XScreenPos x = 0.0f) { m_x = x; m_xAnchor = XAnchor::RIGHT; return *this; }
 	/// sets center
-	Dimensions& center(float y = 0.0f) { m_y = y; m_yAnchor = YAnchor::CENTER; return *this; }
+	Dimensions& center(YScreenPos y = 0.0f) { m_y = y; m_yAnchor = YAnchor::CENTER; return *this; }
 	/// sets top
-	Dimensions& top(float y = 0.0f) { m_y = y; m_yAnchor = YAnchor::TOP; return *this; }
+	Dimensions& top(YScreenPos y = 0.0f) { m_y = y; m_yAnchor = YAnchor::TOP; return *this; }
 	/// sets bottom
-	Dimensions& bottom(float y = 0.0f) { m_y = y; m_yAnchor = YAnchor::BOTTOM; return *this; }
+	Dimensions& bottom(YScreenPos y = 0.0f) { m_y = y; m_yAnchor = YAnchor::BOTTOM; return *this; }
 	/// reset aspect ratio and switch to fixed width mode
 	Dimensions& ar(float ar) { m_ar = ar; return fixedWidth(m_w); }
 	/// fixes width
@@ -43,28 +44,34 @@ class Dimensions {
 	/// fits outside
 	Dimensions& fitOutside(float w, float h) { if (w / h > m_ar) fixedWidth(w); else fixedHeight(h); return *this; }
 	/// stretches dimensions
-	Dimensions& stretch(float w, float h) { m_w = w; m_h = h; m_ar = w / h; return *this; }
+	Dimensions& stretch(XScreenPos w, YScreenPos h) { m_w = w; m_h = h; m_ar = w / h.rawValue(); return *this; }
 	/// sets screen center
-	Dimensions& screenCenter(float y = 0.0f) { m_screenAnchor = YAnchor::CENTER; center(y); return *this; }
+	Dimensions& screenCenter(YScreenPos y = 0.0f) { m_screenYAnchor = YAnchor::CENTER; center(y); return *this; }
 	/// sets screen top
-	Dimensions& screenTop(float y = 0.0f) { m_screenAnchor = YAnchor::TOP; top(y); return *this; }
+	Dimensions& screenTop(YScreenPos y = 0.0f) { m_screenYAnchor = YAnchor::TOP; top(y); return *this; }
 	/// sets screen bottom
-	Dimensions& screenBottom(float y = 0.0f) { m_screenAnchor = YAnchor::BOTTOM; bottom(y); return *this; }
+	Dimensions& screenBottom(YScreenPos y = 0.0f) { m_screenYAnchor = YAnchor::BOTTOM; bottom(y); return *this; }
+	/// sets screen middle
+	Dimensions& screenMiddle(XScreenPos x = 0.0f) { m_screenXAnchor = XAnchor::MIDDLE; middle(x); return *this; }
+	/// sets screen left
+	Dimensions& screenLeft(XScreenPos x = 0.0f) { m_screenXAnchor = XAnchor::LEFT; left(x); return *this; }
+	/// sets screen right
+	Dimensions& screenRight(XScreenPos x = 0.0f) { m_screenXAnchor = XAnchor::RIGHT; right(x); return *this; }
 	/// move the object without affecting anchoring
-	Dimensions& move(float x, float y) { m_x += x; m_y += y; return *this; }
+	Dimensions& move(XScreenPos x, YScreenPos y) { m_x += x; m_y += y; return *this; }
 	/// returns ar XXX
 	float ar() const { return m_ar; }
 	/// returns left
-	float x1() const {
+	XScreenPos x1() const {
 		switch (m_xAnchor) {
-		  case XAnchor::LEFT: return m_x;
-		  case XAnchor::MIDDLE: return m_x - 0.5f * m_w;
-		  case XAnchor::RIGHT: return m_x - m_w;
+		  case XAnchor::LEFT: return screenX() + m_x;
+		  case XAnchor::MIDDLE: return screenX() + m_x - 0.5f * m_w;
+		  case XAnchor::RIGHT: return screenX() + m_x - m_w;
 		}
 		throw std::logic_error("Unknown value in Dimensions::m_xAnchor");
 	}
 	/// returns top
-	float y1() const {
+	YScreenPos y1() const {
 		switch (m_yAnchor) {
 		  case YAnchor::TOP: return screenY() + m_y;
 		  case YAnchor::CENTER: return screenY() + m_y - 0.5f * m_h;
@@ -73,32 +80,34 @@ class Dimensions {
 		throw std::logic_error("Unknown value in Dimensions::m_yAnchor");
 	}
 	/// returns right
-	float x2() const { return x1() + w(); }
+	XScreenPos x2() const { return x1() + w(); }
 	/// returns bottom
-	float y2() const { return y1() + h(); }
+	YScreenPos y2() const { return y1() + h(); }
 	/// returns x center
-	float xc() const { return x1() + 0.5f * w(); }
+	XScreenPos xc() const { return x1() + 0.5f * w(); }
 	/// returns y center
-	float yc() const { return y1() + 0.5f * h(); }
+	YScreenPos yc() const { return y1() + 0.5f * h(); }
 	/// returns width
-	float w() const { return m_w; }
+	XScreenPos w() const { return m_w; }
 	/// returns height
-	float h() const { return m_h; }
+	YScreenPos h() const { return m_h; }
 
   private:
-	float screenY() const;
+	XScreenPos screenX() const;
+	YScreenPos screenY() const;
 	float m_ar;
-	float m_x, m_y, m_w, m_h;
-	enum class XAnchor { MIDDLE, LEFT, RIGHT } m_xAnchor;
-	enum class YAnchor { CENTER, TOP, BOTTOM } m_yAnchor, m_screenAnchor;
+	XScreenPos m_x, m_w;
+	YScreenPos m_y, m_h;
+	enum class XAnchor { MIDDLE, LEFT, RIGHT } m_xAnchor, m_screenXAnchor;
+	enum class YAnchor { CENTER, TOP, BOTTOM } m_yAnchor, m_screenYAnchor;
 };
 
 /// texture coordinates
 struct TexCoords {
-	float x1; ///< left
-	float y1; ///< top
-	float x2; ///< right
-	float y2; ///< bottom
+	XScreenPos x1; ///< left
+	YScreenPos y1; ///< top
+	XScreenPos x2; ///< right
+	YScreenPos y2; ///< bottom
 	/// constructor
 	TexCoords(float x1_ = 0.0f, float y1_ = 0.0f, float x2_ = 1.0f, float y2_ = 1.0f):
 	  x1(x1_), y1(y1_), x2(x2_), y2(y2_) {}
@@ -107,7 +116,7 @@ struct TexCoords {
 	}
 private:
 	static bool test(float x) { 
-		return !(floatingEqual(x, 0.0f) && x < 0.0f) || !floatingEqual(x, 1.0f) && x > 1.0f;
+		return (!floatingEqual(x, 0.0f) && x < 0.0f) || (!floatingEqual(x, 1.0f) && x > 1.0f);
 		}
 };
 
@@ -164,11 +173,11 @@ template <GLenum Type> void OpenGLTexture<Type>::draw(Window& window, Dimensions
 	glTexParameteri(type(), GL_TEXTURE_WRAP_T, repeating ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 	glerror.check("repeat mode");
 
-	va.texCoord(tex.x1, tex.y1).vertex(dim.x1(), dim.y1());
-	va.texCoord(tex.x2, tex.y1).vertex(dim.x2(), dim.y1());
-	va.texCoord(tex.x1, tex.y2).vertex(dim.x1(), dim.y2());
-	va.texCoord(tex.x2, tex.y2).vertex(dim.x2(), dim.y2());
-
+	va.texCoord(tex.x1.rawValue(), tex.y1.rawValue()).vertex(dim.x1(), dim.y1().rawValue());
+	va.texCoord(tex.x2.rawValue(), tex.y1.rawValue()).vertex(dim.x2(), dim.y1().rawValue());
+	va.texCoord(tex.x1.rawValue(), tex.y2.rawValue()).vertex(dim.x1(), dim.y2().rawValue());
+	va.texCoord(tex.x2.rawValue(), tex.y2.rawValue()).vertex(dim.x2(), dim.y2().rawValue());
+// 	SpdLogger::notice(LogSystem::OPENGL, "draw(Window&, Dimensions&, TexCoords&, mat3&): tex x1: {}, x2: {}, y1: {}, y2:{}", tex.x1, tex.x2, tex.y1, tex.y2);
 	va.draw();
 }
 
@@ -185,25 +194,24 @@ template <GLenum Type> void OpenGLTexture<Type>::draw(Window& window, Dimensions
 	glTexParameteri(type(), GL_TEXTURE_WRAP_T, repeating ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 	glerror.check("repeat mode");
 
-	auto const v0 = matrix * glmath::vec3(dim.x1(), dim.y1(), 1);
-	auto const v1 = matrix * glmath::vec3(dim.x2(), dim.y1(), 1);
-	auto const v2 = matrix * glmath::vec3(dim.x1(), dim.y2(), 1);
-	auto const v3 = matrix * glmath::vec3(dim.x2(), dim.y2(), 1);
+	auto const v0 = matrix * glmath::vec3(dim.x1(), dim.y1().rawValue(), 1.0f);
+	auto const v1 = matrix * glmath::vec3(dim.x2(), dim.y1().rawValue(), 1.0f);
+	auto const v2 = matrix * glmath::vec3(dim.x1(), dim.y2().rawValue(), 1.0f);
+	auto const v3 = matrix * glmath::vec3(dim.x2(), dim.y2().rawValue(), 1.0f);
 
-	va.texCoord(tex.x1, tex.y1).vertex(v0);
-	va.texCoord(tex.x2, tex.y1).vertex(v1);
-	va.texCoord(tex.x1, tex.y2).vertex(v2);
-	va.texCoord(tex.x2, tex.y2).vertex(v3);
-
+	va.texCoord(tex.x1.rawValue(), tex.y1.rawValue()).vertex(v0);
+	va.texCoord(tex.x2.rawValue(), tex.y1.rawValue()).vertex(v1);
+	va.texCoord(tex.x1.rawValue(), tex.y2.rawValue()).vertex(v2);
+	va.texCoord(tex.x2.rawValue(), tex.y2.rawValue()).vertex(v3);
 	va.draw();
 }
 
 template <GLenum Type> void OpenGLTexture<Type>::drawCropped(Window& window, Dimensions const& orig, TexCoords const& tex) const {
 	Dimensions dim(
 	  orig.x1() + tex.x1 * orig.w(),
-	  orig.y1() + tex.y1 * orig.h(),
+	  YScreenPos(orig.y1() + tex.y1 * orig.h()),
 	  orig.w() * (tex.x2 - tex.x1),
-	  orig.h() * (tex.y2 - tex.y1)
+	  YScreenPos(orig.h() * (tex.y2 - tex.y1))
 	);
 	draw(window, dim, tex);
 }
