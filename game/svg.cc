@@ -7,6 +7,7 @@
 
 #include <librsvg/rsvg.h>
 #include <cstdint>
+#include <cmath>
 #include <iostream>
 
 // Avoid deprecation messages with new versions since Ubuntu 12.10.
@@ -44,14 +45,14 @@ void loadSVG(Bitmap& bitmap, fs::path const& filename) {
 		svg_width = svg_rect.width;
 		svg_height = svg_rect.height;
 	}
-	bitmap.resize(static_cast<unsigned>(svg_width * factor + 0.5f), static_cast<unsigned>(svg_height * factor + 0.5f));
+	bitmap.resize(static_cast<unsigned>(std::ceil(svg_width * factor)), static_cast<unsigned>(std::ceil(svg_height * factor)));
 #else //functions are deprecated since 2.46
 	// Get SVG dimensions
 	RsvgDimensionData svgDimension;
 	rsvg_handle_get_dimensions(svgHandle.get(), &svgDimension);
 	// Prepare the pixel buffer
-	float width = static_cast<float>(svgDimension.width)*factor;
-	float height = static_cast<float>(svgDimension.height)*factor;
+	float width = std::ceil(static_cast<float>(svgDimension.width)*factor);
+	float height = std::ceil(static_cast<float>(svgDimension.height)*factor);
 	bitmap.resize(static_cast<unsigned>(width), static_cast<unsigned>(height));
 #endif
 	bitmap.fmt = pix::Format::INT_ARGB;
