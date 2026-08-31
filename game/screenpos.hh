@@ -38,7 +38,7 @@ struct ScreenPos {
 	}
 	// Only animations should be mixing doubles and ScreenPos.
 	operator double() const {
-		return static_cast<double>(rawValue());
+		return static_cast<double>(adjustedValue());
 	}
 	/// Comparison
 	friend bool operator==(ScreenPos const& lhs, ScreenPos const& rhs) {
