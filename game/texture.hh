@@ -16,6 +16,8 @@
 
 /// class for geometry stuff
 class Dimensions {
+	enum class InitStates { NONE, AR, HEIGHTWIDTH, ALL };
+
   public:
 	/** Initialize with aspect ratio but no size, centered at screen center. **/
 	Dimensions(float ar_ = 0.0f): m_ar(ar_), m_x(), m_w(), m_y(), m_h(), m_xAnchor(), m_screenXAnchor(), m_yAnchor(), m_screenYAnchor()  {}
@@ -36,13 +38,24 @@ class Dimensions {
 	/// reset aspect ratio and switch to fixed width mode
 	Dimensions& ar(float ar) { m_ar = ar; return fixedWidth(m_w); }
 	/// fixes width
-	Dimensions& fixedWidth(float w) { m_w = w; m_h = w / m_ar; return *this; }
+	Dimensions& fixedWidth(XScreenPos w) {
+		if (floatingEqual(m_ar, 0.0f)) return *this; // no-op if Dimensions not actually initialized.
+		m_w = w;
+		m_h = (w / m_ar).rawValue();
+	}
 	/// fixes height
-	Dimensions& fixedHeight(float h) { m_w = h * m_ar; m_h = h; return *this; }
+	Dimensions& fixedHeight(YScreenPos h) {
+		if (floatingEqual(m_ar, 0.0f)) return *this; // no-op if Dimensions not actually initialized.
+		m_w = h.adjustedValue() * m_ar;
+		m_h = h;
+		return *this;
+	}
+	/// implementation of fit functions.
+	Dimensions& fitInternal(XScreenPos w, YScreenPos h, bool outside = false);
 	/// fits inside
-	Dimensions& fitInside(float w, float h) { if (w / h > m_ar) fixedHeight(h); else fixedWidth(w); return *this; }
+	Dimensions& fitInside(XScreenPos w = 1.0f, YScreenPos h = 1.0f) { return fitInternal(w, h, false); }
 	/// fits outside
-	Dimensions& fitOutside(float w, float h) { if (w / h > m_ar) fixedWidth(w); else fixedHeight(h); return *this; }
+	Dimensions& fitOutside(XScreenPos w = 1.0f, YScreenPos h = 1.0f) { return fitInternal(w, h, true); }
 	/// stretches dimensions
 	Dimensions& stretch(XScreenPos w, YScreenPos h) { m_w = w; m_h = h; m_ar = w / h.rawValue(); return *this; }
 	/// sets screen center
@@ -100,6 +113,7 @@ class Dimensions {
 	YScreenPos m_y, m_h;
 	enum class XAnchor { MIDDLE, LEFT, RIGHT } m_xAnchor, m_screenXAnchor;
 	enum class YAnchor { CENTER, TOP, BOTTOM } m_yAnchor, m_screenYAnchor;
+	InitStates initialized() const;
 };
 
 /// texture coordinates
