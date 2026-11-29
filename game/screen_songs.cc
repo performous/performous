@@ -285,7 +285,10 @@ void ScreenSongs::drawMultimedia() {
 				m_songbg->draw(window, m_songbg->dimensions, TexCoords(static_cast<float>(x), 0.0f, static_cast<float>(x + 5.0), 5.0f));
 			}
 		}
-		if (m_video.get()) m_video->render(window, time);
+		if (m_video.get()) {
+			m_video->renderBackdrop(window);  // Black out the background in letterbox gaps
+			m_video->render(window, time);
+		}
 	}
 	if (!m_jukebox) {
 		m_songbg_ground->draw(window);
