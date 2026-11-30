@@ -51,6 +51,7 @@ class ScreenPlayers : public Screen {
 	AnimValue m_quitTimer;
 	TextInput m_search;
 	std::unique_ptr<Texture> m_emptyCover;
+	std::unique_ptr<SvgTxtTheme> m_trackText; /// track name line, drawn above the score line
 	std::unordered_map<fs::path, std::unique_ptr<Texture>, FsPathHash> m_covers;
 	std::unique_ptr<LayoutSinger> m_layout_singer;
 	bool keyPressed = false;

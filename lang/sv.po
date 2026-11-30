@@ -2246,12 +2246,13 @@ msgstr "Tryck på enter för att skapa spelaren!"
 msgid "No players worth mentioning!"
 msgstr "Inga spelare funna!"
 
+#. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 # fick/klarade/tog/plockade
 #: ../game/screen_players.cc:144
 #, fuzzy
 #| msgid "You reached %1% points!"
-msgid "You reached {0} points!"
-msgstr "Du fick %1% poäng!"
+msgid "{0} reached {1} points!"
+msgstr "{0} fick {1} poäng!"
 
 #: ../game/screen_players.cc:145
 msgid "Change player with arrow keys."

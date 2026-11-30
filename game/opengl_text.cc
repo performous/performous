@@ -184,6 +184,7 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 
 	for (auto& zt: _text) {
 		tmp += zt.string;
+		if (zt.color) tmp += fmt::format("\x1F{},{},{},{}", zt.color->r, zt.color->g, zt.color->b, zt.color->a); // re-render when only the color changes
 	}
 
 	if (m_opengl_text.size() != _text.size() || m_cache_text != tmp) {
@@ -191,7 +192,10 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 		m_opengl_text.clear();
 		auto renderer = TextRenderer();
 		for (const auto& zt: _text) {
-			m_opengl_text.emplace_back(std::make_unique<OpenGLText>(renderer.render(zt.string, m_textstyle, m_factor)));
+			// A colored piece is rendered with that color as its fill (not tinted, which would multiply by the theme's fill color)
+			TextStyle style = m_textstyle;
+			if (zt.color) style.fill_col = *zt.color;
+			m_opengl_text.emplace_back(std::make_unique<OpenGLText>(renderer.render(zt.string, style, m_factor)));
 		}
 	}
 	float text_x = 0.0f;

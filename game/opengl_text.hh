@@ -5,6 +5,7 @@
 #include "unicode.hh"
 #include "graphic/size.hh"
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -17,8 +18,10 @@ struct TZoomText {
 	std::string string;
 	/// zoomfactor
 	float factor;
+	/// optional fill color for this piece of text only, replacing the theme's fill (e.g. a colored marker glyph within a line)
+	std::optional<Color> color;
 	/// constructor
-	TZoomText(std::string const& str = std::string()): string(str), factor(1.0f) {}
+	TZoomText(std::string const& str = std::string(), std::optional<Color> color = std::nullopt): string(str), factor(1.0f), color(color) {}
 };
 
 /// Special theme for creating opengl themed surfaces
