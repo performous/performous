@@ -4,7 +4,6 @@
 #include "libxml++.hh"
 #include "fs.hh"
 #include "i18n.hh"
-#include "util.hh"
 
 #include <iostream>
 
@@ -63,16 +62,10 @@ void Database::addSong(std::shared_ptr<Song> s) {
 }
 
 void Database::addHiscore(std::shared_ptr<Song> s) {
-	std::string const currentName = trim(m_players.current().name);
-	if (currentName.empty()) {
-		// No player is actually selected (e.g. Start pressed before a name was typed/chosen).
-		// Players::addPlayer() refuses empty names, so discard the pending score
-		SpdLogger::error(LogSystem::DATABASE, "No player selected (empty name) -- discarding pending score, hiscore NOT written.");
-		return;
-	}
-	auto maybe_playerid = m_players.lookup(currentName);
-	if (!maybe_playerid.has_value()) {
-		SpdLogger::error(LogSystem::DATABASE, "Cannot find player id for player={}", currentName);
+	auto const maybe_playerid = m_players.currentId();
+	if (!maybe_playerid) {
+		// ScreenPlayers doesn't call this without a selected player, so this should not happen
+		SpdLogger::error(LogSystem::DATABASE, "No player selected -- hiscore NOT written.");
 		return;
 	}
 	auto playerid = maybe_playerid.value();

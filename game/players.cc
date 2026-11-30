@@ -5,6 +5,7 @@
 #include "libxml++.hh"
 #include "log.hh"
 #include "unicode.hh"
+#include "util.hh"
 
 #include <algorithm>
 #include <unicode/stsearch.h>
@@ -26,20 +27,13 @@ void Players::load(xmlpp::NodeSet const& n) {
 			picture = tn->get_content();
 		}
 
-		std::string name = a_name->get_value();
+		std::string name = trim(a_name->get_value());
 		if (name.empty()) {
-			// assign_id_internal() used to treat a valid player id of 0 as "no players exist"
-			// (id 0 is falsy), so once a database gets its first player, every
-			// subsequently-typed name silently collided, failed to insert, and any hiscore
-			// entered right after got misattributed to a coincidentally-blank current-player
-			// selection landing on that id-0 entry instead. Existing installs may have
-			// one of these players with existing hiscores attached to it - don't drop
-			// the entry (that would orphan those scores), just give it a visible name so it's
-			// no longer a dead, unselectable, invisible list entry.
+			// Older versions created a player with an empty name when START was pressed with an empty search box
+			// (now refused in addPlayer). The id-0 bug in assign_id_internal() then sent later scores to that
+			// player too. Keep it so its scores stay attached, but give it a visible name.
 			name = "Player " + std::to_string(id.value_or(assign_id_internal()));
-			SpdLogger::notice(LogSystem::DATABASE,
-				"Player with empty name (id={}) found while loading the database; this is a known artifact of a fixed bug. Renaming to '{}'.",
-				id.value_or(0), name);
+			SpdLogger::notice(LogSystem::DATABASE, "Player with empty name (id={}) found while loading the database, renaming to '{}'.", id.value_or(0), name);
 		}
 		addPlayer(name, picture, id);
 	}
@@ -78,12 +72,19 @@ std::optional<std::string> Players::lookup(const PlayerId& id) const {
 	return it->name;
 }
 
-void Players::addPlayer (std::string const& name, std::string const& picture, std::optional<PlayerId> id) {
+void Players::addPlayer (std::string const& rawName, std::string const& picture, std::optional<PlayerId> id) {
+	std::string name = trim(rawName);
 	if (name.empty()) {
 		// Refuse blank names outright: a Player with an empty name is indistinguishable
 		// from "nothing selected" (see Players::current()/Database::addHiscore)
 		SpdLogger::error(LogSystem::DATABASE, "Refusing to add a player with an empty name (id={}).", id.value_or(0));
 		return;
+	}
+	if (lookup(name)) {
+		// Names must be unique to be told apart on screen; e.g. "Bob" and "Bob " in an older database both trim to "Bob"
+		std::string const base = name;
+		for (unsigned n = 2; lookup(name); ++n) name = fmt::format("{} ({})", base, n);
+		SpdLogger::notice(LogSystem::DATABASE, "Player name '{}' is already taken, renaming to '{}'.", base, name);
 	}
 
 	PlayerItem pi;
@@ -197,6 +198,12 @@ void Players::advance(std::ptrdiff_t diff) {
 void Players::advanceToId(PlayerId id) {
 	auto const it = std::find_if(m_filtered.begin(), m_filtered.end(), [id](PlayerItem const& p) { return p.id == id; });
 	if (it != m_filtered.end()) math_cover.setTarget(it - m_filtered.begin(), count());
+}
+
+std::optional<PlayerId> Players::currentId() const {
+	auto const idx = math_cover.getTarget();
+	if (idx < 0 || idx >= static_cast<std::ptrdiff_t>(m_filtered.size())) return std::nullopt;
+	return m_filtered[static_cast<size_t>(idx)].id;
 }
 
 PlayerItem Players::current() const {

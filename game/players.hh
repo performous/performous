@@ -68,8 +68,8 @@ class Players {
 	void advance(std::ptrdiff_t diff);
 	/// Advances to the player with the given id. Does nothing if the id is not present in the filtered list.
 	void advanceToId(PlayerId id);
-	/// get current id
-	std::optional<PlayerId> currentId() const { return static_cast<unsigned>(math_cover.getTarget()); }
+	/// @return id of the currently selected player, or nullopt if nothing is selected
+	std::optional<PlayerId> currentId() const;
 	/// gets current position
 	double currentPosition() { return math_cover.getValue(); }
 	/// gets current velocity

@@ -38,7 +38,7 @@ ScoreWindow::ScoreWindow(Game& game, Instruments& instruments, Database& databas
 			color = Color(0.5f, 0.3f, 0.1f);
 
 		ScoreItem& item = m_database.scores.emplace_back(i->getScore(), type, track, track_simple, color);
-		item.player_id = track_simple; // probably not totally unique, but at least lets us discern some players by their favorite instrument
+		item.player_id = i->getSourceId(); // identifies the physical controller, so each instrumentalist's last player is remembered
 	}
 
 	if (m_database.scores.empty())

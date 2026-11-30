@@ -63,10 +63,12 @@ void ScreenPlayers::manageEvent(input::NavEvent const& event) {
 		// The screen may still get events in the frame after enter() redirected to Playlist (no scores)
 		if (m_database.scores.empty()) return;
 		if (m_players.isEmpty()) {
+			if (trim(m_search.text).empty()) return; // stay; the screen already prompts for a name
 			m_players.addPlayer(m_search.text);
-			m_players.setFilter(m_search.text);
+			m_players.setFilter(trim(m_search.text));
 			m_players.update();
 			// the current player is the new created one
+			if (m_players.isEmpty()) return; // add was refused, keep the score pending
 		}
 
 		m_database.addHiscore(m_song);
@@ -88,13 +90,13 @@ void ScreenPlayers::manageEvent(SDL_Event event) {
 	keyPressed = true;
 	if (event.type == SDL_TEXTINPUT) {
 		m_search += event.text.text;
-		m_players.setFilter(m_search.text);
+		m_players.setFilter(trim(m_search.text));
 	}
 	else if (event.type == SDL_KEYDOWN) {
 		int key = event.key.keysym.scancode;
 		if (key == SDL_SCANCODE_BACKSPACE) {
 			m_search.backspace();
-			m_players.setFilter(m_search.text);
+			m_players.setFilter(trim(m_search.text));
 		}
 	}
 }
