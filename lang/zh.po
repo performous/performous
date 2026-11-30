@@ -2188,11 +2188,12 @@ msgstr "按下輸入以建立演唱者！"
 msgid "No players worth mentioning!"
 msgstr "找不到演唱者！"
 
+#. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 #: ../game/screen_players.cc:144
 #, fuzzy
 #| msgid "You reached %1% points!"
-msgid "You reached {0} points!"
-msgstr "您得到了 %1% 分！"
+msgid "{0} reached {1} points!"
+msgstr "{0} 得到了 {1} 分！"
 
 #: ../game/screen_players.cc:145
 msgid "Change player with arrow keys."
