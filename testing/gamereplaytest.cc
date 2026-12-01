@@ -7,8 +7,8 @@
 #include <iostream>
 #include <vector>
 
-// Games recorded with the gameplay code from before GuitarEngine existed (GuitarGraph doing it all),
-// replayed through GuitarEngine: every frame must end with the same score, streak and star meter.
+// Games recorded by the real game, replayed through GuitarEngine: every frame must end with the same
+// score, streak and star meter. Any change of the gameplay rules needs new recordings.
 // The recordings come from scripted players (testing/replays/README.md).
 
 namespace {
