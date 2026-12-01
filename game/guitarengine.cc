@@ -205,6 +205,7 @@ void GuitarEngine::update(double time) {
 	}
 	// During GodMode, correctness is full, no matter what
 	if (m_starpower.get() > 0.01) m_correctness.setTarget(1.0, true);
+	updateLookahead(time);
 }
 
 void GuitarEngine::updateLookahead(double time) {
