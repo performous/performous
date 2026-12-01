@@ -346,13 +346,11 @@ void GuitarEngine::drumHit(double time, unsigned layer, unsigned fret) {
 	auto best = m_chords.end();
 	// when we get here m_chordIt points to the last best fit chord
 	for (auto it = m_chordIt; it != m_chords.end() && it->begin <= time + tolerance; ++it) {
-		// it->dur[static_cast<size_t>(fret)]          == NULL for a chord that doesn't include the fret played (pad hit)
-		// m_notes[it->dur[static_cast<size_t>(fret)]] != 0    when the fret played (pad hit) was already played
 		if (m_level == Difficulty::KIDS) {
 			// in kiddy mode we don't care about the correct pad
 			// all that matters is that there is still a missing note in that chord
 			if (it->status == it->polyphony) continue;
-		} else if (m_notes[it->dur[fret]]) continue;  // invalid fret/hit or already played
+		} else if (!it->dur[fret] || noteEvent(it->dur[fret])) continue;  // Pad not in the chord, or already played
 
 		// Check Pro Mode stuff...
 		if ( m_proMode ) {
@@ -375,13 +373,13 @@ void GuitarEngine::drumHit(double time, unsigned layer, unsigned fret) {
 			if (m_chordIt->status < m_chordIt->polyphony) endStreak();
 		}
 		++m_chordIt->status;  // One more drum belonging to the chord hit
-		double percentage = clamp(double(m_chordIt->status) / m_chordIt->polyphony); // FIXME: clamping should not be necessary but polyphony seems incorrect
+		double percentage = double(m_chordIt->status) / m_chordIt->polyphony;  // Each pad of the chord counts once
 		m_correctness.setTarget(1.0, true);  // Instantly correct
 		m_correctness.setTarget(percentage);  // ... but keep fading if chord is incomplete
 		Duration const* dur = m_chordIt->dur[fret];
 		// Record the hit event
 		m_events.push_back(PlayEvent(time, 1, static_cast<int>(fret), dur));
-		m_notes[dur] = static_cast<unsigned>(m_events.size());
+		if (dur) m_notes[dur] = static_cast<unsigned>(m_events.size());  // Kids hit any pad, maybe one not in the chord
 		// Scoring - be a little more generous for kids
 		double score = (m_level == Difficulty::KIDS) ? points(tolerance/2.0f) : points(tolerance);
 		m_chordIt->score += static_cast<float>(score);

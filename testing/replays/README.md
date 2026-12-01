@@ -3,10 +3,10 @@
 `gamereplaytest.cc` replays these games through `GuitarEngine` and checks that every frame ends
 with the score, streak and star meter that the game recorded (see `GameRecorder`).
 
-They were recorded with the gameplay code from before `GuitarEngine` existed (commit "Save a guitar
-or drums game for a bug report from the pause menu", where `GuitarGraph` does everything), so they
-check that moving the rules out of `GuitarGraph` kept them the same. Any later change of the rules
-fails the test as well: re-record the games then, and explain the score changes in the commit.
+The first recordings were made with the gameplay code from before `GuitarEngine` existed (where
+`GuitarGraph` did everything), and proved that moving the rules out of `GuitarGraph` kept them the
+same. Any change of the rules fails the test: re-record the games then, and explain the score
+changes in the commit (`git log testing/replays` lists them).
 
 ## What they play
 
