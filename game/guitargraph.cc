@@ -499,7 +499,6 @@ namespace {
 }
 
 void GuitarGraph::drawNotes(double time) {
-	m_engine.updateLookahead(time);  // FIXME: gameplay rules that depend on drawing
 	glutil::UseDepthTest depthtest;
 	auto const& drumfills = m_engine.drumfills();
 	auto const dfIt = m_engine.drumfillIt();

@@ -61,7 +61,7 @@ class GuitarEngine {
 	};
 	static constexpr double maxTolerance = 0.15; // Maximum error in seconds
 	static constexpr float drumfill_min_rate = 6.0; // The rate of hits per second required to complete a drum fill
-	// The visible part of the neck. Some rules depend on it (see updateLookahead).
+	// The visible part of the neck. Some rules use the same window (see updateLookahead).
 	static constexpr float past = -0.2f; // Relative time from cursor that is considered past (out of screen)
 	static constexpr float future = 1.5f; // Relative time from cursor that is considered future (out of screen)
 	static unsigned basePitch(Difficulty level);
@@ -99,9 +99,6 @@ class GuitarEngine {
 	void setPressed(unsigned num, bool pressed) { m_pressed[num] = pressed; } ///< Guitar frets held: num = fret + 1
 	void input(double time, input::Event ev);
 	void update(double time);
-	/// Rules that historically ran while drawing the notes visible from time + past to time + future:
-	/// mark chords as passed and give the notes under a drum fill / Big Rock Ending for free.
-	void updateLookahead(double time);
 
 	// State
 	Settings settings;
@@ -131,6 +128,10 @@ class GuitarEngine {
 	bool proMode() const { return m_proMode; }
 
   private:
+	/// Rules over the chords from time + past to time + future (the visible part of the neck, where they
+	/// used to run while drawing): mark chords as passed and give the notes under a drum fill / Big Rock
+	/// Ending for free.
+	void updateLookahead(double time);
 	void updateChords();
 	bool updateTom(unsigned int tomTrack, int fretId); // returns true if this tom track exists
 	void activateStarpower();

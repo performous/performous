@@ -211,10 +211,11 @@ TEST(GuitarEngine, HoldingTheLastChordToTheEndIsSafe) {
 	EXPECT_NEAR(p.engine.score(), 50.0 + 2.0 * 50.0, 1e-6);
 }
 
-TEST(GuitarEngine, LookaheadMarksChordsPassed) {
+TEST(GuitarEngine, UpdateMarksChordsPassed) {
+	// Without drawing anything: this rule used to run while drawing the notes
 	auto track = makeTrack({{0, 1.0, 1.0}, {1, 2.0, 2.0}});
 	Player p(track);
-	p.engine.updateLookahead(1.5);
+	p.frame(1.5);
 	EXPECT_TRUE(p.engine.chords()[0].passed);
 	EXPECT_FALSE(p.engine.chords()[1].passed);
 }
