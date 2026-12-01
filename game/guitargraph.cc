@@ -358,7 +358,11 @@ void GuitarGraph::engine() {
 		m_recorder.input(to_underlying(ev.button.id), ev.value, m_engine.whammy());
 	}
 	// Handle fret hold markers
-	if (!m_drums) for (unsigned num = 0; num < max_panels; ++num) m_pressed_anim[num].setTarget(m_engine.pressed(num) ? 1.0 : 0.0);
+	if (!m_drums) {
+		for (unsigned num = 0; num < max_panels; ++num) {
+			m_pressed_anim[num].setTarget(m_engine.pressed(num) ? 1.0 : 0.0);
+		}
+	}
 	m_engine.update(time);
 	m_recorder.state(m_engine.score(), m_engine.streak(), m_engine.longestStreak(), m_engine.starmeter());
 }
