@@ -157,8 +157,7 @@ void GuitarEngine::update(double time) {
 	}
 	// Process holds
 	if (!m_drums) {
-		// FIXME: Why do we have per-fret hold handling, why not just as a part of the current chord?
-		// FIXME: Use polyphony from proper chord (which isn't always m_chordIt); now it only counts frets currently held
+		// Holds are per fret: each fret of a chord can be released on its own and scores only while held
 		unsigned count = 0;
 		bool holds = false;
 		for (unsigned fret = 0; fret < m_pads; ++fret) {
@@ -175,7 +174,7 @@ void GuitarEngine::update(double time) {
 			// Calculate how long the note was held this cycle and score it
 			double last = std::min(time, ev.dur->end);
 			double t = last - ev.holdTime;
-			if (t < 0) continue;  // FIXME: What is this for, rewinding?
+			if (t < 0) continue;  // Hit early: holding scores from the beginning of the note (holdTime starts there)
 			// Is the hold being played correctly?
 			// Just holding the fret button sustains the note
 			++count;
@@ -185,11 +184,13 @@ void GuitarEngine::update(double time) {
 			m_starmeter += static_cast<float>(t * 50.0f * ( (ev.whammy.get() > 0.01f) ? 2.0f : 1.0f ));
 			ev.holdTime = time;
 			// If end reached, handle it
-			if (last == ev.dur->end) endHold(fret, time);
+			if (time >= ev.dur->end) endHold(fret, time);
 		}
 		// Set correctness as a percentage of chord being held
 		// m_chordIt is end() while the sustain of the song's last chord is still being held
-		if (holds && m_chordIt != m_chords.end()) m_correctness.setTarget(clamp(double(count) / m_chordIt->polyphony));  // FIXME: polyphony doesn't seem to be set correctly for guitar tracks (workaround by clamping)
+		// FIXME: the held frets can belong to an earlier chord: m_chordIt moves on to the next chord
+		// (maxTolerance after it begins) while a sustain is still held, so count can exceed its polyphony
+		if (holds && m_chordIt != m_chords.end()) m_correctness.setTarget(clamp(double(count) / m_chordIt->polyphony));
 	}
 	// Update solo status
 	m_solo = false;
@@ -391,9 +392,6 @@ void GuitarEngine::drumHit(double time, unsigned layer, unsigned fret) {
 		if (fret == to_underlying(input::ButtonId::DRUMS_KICK)) m_listener.onDrumKick(); // Do a jump for bass drum
 		// All drums of the chord hit already?
 		if (m_chordIt->status == m_chordIt->polyphony) {
-			//m_score -= m_chordIt->score;
-			//m_chordIt->score *= m_chordIt->polyphony;
-			//m_score += m_chordIt->score;
 			m_streak += 1;
 			if (m_streak > m_longestStreak) m_longestStreak = m_streak;
 			// Handle Big Rock Ending scoring
