@@ -101,7 +101,7 @@ void ScreenSongs::manageEvent(input::NavEvent const& event) {
 	else if (nav == input::NavButton::MOREDOWN) m_songs.advance(10);
 	else if (m_jukebox) {
 		if (nav == input::NavButton::CANCEL) m_jukebox = false;
-		else if (nav == input::NavButton::START) { addSong(); sing(); }
+		else if (nav == input::NavButton::START) { if (addSong()) sing(); }  // Like the normal path: only sing if the song was queued first
 		else if (event.menu == input::NavMenu::B_NEXT)  m_audio.seek(-5);
 		else if (event.menu == input::NavMenu::B_PREV) m_audio.seek(5);
 		else if (nav == input::NavButton::MOREUP) m_audio.seek(-30);
@@ -221,6 +221,7 @@ void ScreenSongs::update() {
 bool ScreenSongs::addSong() {
 	auto& pl = getGame().getCurrentPlayList();
 	auto song = m_songs.currentPtr();
+	if (!song) return false;
 	if (song->loadStatus != Song::LoadStatus::PARSERERROR) {
 		pl.addSong(song);
 	}
@@ -351,6 +352,14 @@ void ScreenSongs::draw() {
 	if (m_menu.isOpen()) drawMenu();
 }
 
+
+/**
+  * \brief    Renders the Song's high score table of historical player scores.
+  *
+  * \note     Columns score/player/datestamp are simply tab delimited at this stage, 
+  *           newlines between scores.   We rely on the string->bitmap rendering to 
+  *           align these into columns later.
+  */
 std::string ScreenSongs::getHighScoreText() const {
 	auto const scores = m_database.queryPerSongHiscore(m_songs.currentPtr());
 	auto const datetimeFormat = config["game/datetime_format"].so();
@@ -367,17 +376,20 @@ std::string ScreenSongs::getHighScoreText() const {
 	};
 	auto const timeFormatter = [datetimeFormat](std::string& string, auto const& unixtime) {
 		if(unixtime.count()) {
-			fmt::format_to(std::back_inserter(string), " \t{}", timeFormat(unixtime, datetimeFormat));
+			std::string formatted = timeFormat(unixtime, datetimeFormat);
+			std::replace(formatted.begin(), formatted.end(), ' ', '\t');  // time & date display in columns
+			fmt::format_to(std::back_inserter(string), " \t{}", formatted);
 		}
 	};
 	std::string ret;
 	auto n = 0;
 	for (auto const& [track, scores]: scoresByTrack) {
-		fmt::format_to(std::back_inserter(ret), "{}:\n", track);
+		fmt::format_to(std::back_inserter(ret), "{}:\n", track);  // The part of the song played, e.g: "Vocals"
+		// One line for each player score
 		for (auto const& score: scores) {
-			fmt::format_to(std::back_inserter(ret), "{:>10L}\t", score.score);
-			playerFormatter(ret, score.playerid);
-			timeFormatter(ret, score.unixtime);
+			fmt::format_to(std::back_inserter(ret), "{:>10L}\t", score.score);   // score
+			playerFormatter(ret, score.playerid);                                // player name
+			timeFormatter(ret, score.unixtime);                                  // date-stamp
 			ret.append("\n");
 		}
 		ret.append("\n");

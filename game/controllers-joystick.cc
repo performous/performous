@@ -1,4 +1,5 @@
 #include "controllers.hh"
+#include "util.hh"
 
 #include <cmath>  // For std::abs
 #include <memory>
@@ -13,7 +14,7 @@ namespace input {
 				SpdLogger::info(LogSystem::CONTROLLERS,
 					"Joystick {} opened: {} ({} buttons, {} axes, {} hats, {} balls.)",
 					id,
-					getName(id),
+					nameOf(joy.get()),
 					SDL_JoystickNumButtons(joy.get()),
 					SDL_JoystickNumAxes(joy.get()),
 					SDL_JoystickNumHats(joy.get()),
@@ -22,8 +23,13 @@ namespace input {
 				m_joysticks.push_back(joy);
 			}
 		}
-		std::string getName(int device) const override {
-			return SDL_JoystickNameForIndex(device);
+		/// Events carry the SDL instance id (not the device index, which differs after hotplug)
+		std::string getName(int instanceId) const override {
+			return nameOf(SDL_JoystickFromInstanceID(instanceId));
+		}
+		static std::string nameOf(SDL_Joystick* joy) {
+			char const* name = joy ? SDL_JoystickName(joy) : nullptr;
+			return name ? name : "Unknown joystick";  // SDL returns NULL for unknown devices; std::string(NULL) throws
 		}
 		bool process(Event& event, SDL_Event const& sdlEv) override {
 			if (sdlEv.type == SDL_JOYBUTTONDOWN || sdlEv.type == SDL_JOYBUTTONUP) {
@@ -33,7 +39,7 @@ namespace input {
 			else if (sdlEv.type == SDL_JOYAXISMOTION) {
 				event.hw = hwIsAxis.min + sdlEv.jaxis.axis;
 				event.value = (sdlEv.jaxis.value + 0.5) / 32767.5;  // Convert to -1.0 .. 1.0 range
-				if (std::abs(event.value) < 0.001) event.value = 0.0;  // Some dead zone around zero
+				if (almostEqual(event.value, 0.0, 0.001)) event.value = 0.0;  // Some dead zone around zero
 			}
 			else if (sdlEv.type == SDL_JOYHATMOTION) {
 				event.hw = hwIsHat.min + sdlEv.jhat.hat;

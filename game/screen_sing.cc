@@ -14,7 +14,7 @@
 #include "microphones.hh"
 #include "platform.hh"
 #include "screen_players.hh"
-#include "songparser.hh"
+#include "songparserutil.hh"
 #include "util.hh"
 #include "video.hh"
 #include "webcam.hh"
@@ -27,6 +27,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <cmath>
+#include <thread>
 #include <utility>
 
 namespace {
@@ -205,6 +206,7 @@ void ScreenSing::exit() {
 	m_song->dropNotes();
 	m_menuTheme.reset();
 	theme.reset();
+	m_exitFadingOut = false;
 	m_audio.fadeout(getGame(), 0);
 	if (m_audio.isPaused()) m_audio.togglePause();
 	getGame().showLogo();
@@ -317,7 +319,13 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 	Song::Status status = m_song->status(time, this);
 	// When score window is displayed
 	if (m_score_window.get()) {
-		if (nav == input::NavButton::START || nav == input::NavButton::CANCEL) activateNextScreen();
+		if (nav == input::NavButton::START || nav == input::NavButton::CANCEL) {
+			// Fade the outro out before leaving; a second press during the fade leaves immediately
+			if (!m_exitFadingOut && m_audio.isPlaying() && !m_audio.isPaused()) {
+				m_audio.fadeoutCurrent();
+				m_exitFadingOut = true;
+			} else activateNextScreen();
+		}
 		return;  // The rest are only available when score window is not displayed
 	}
 	// Instant quit with CANCEL at the very beginning
@@ -491,9 +499,19 @@ void ScreenSing::manageEvent(SDL_Event event) {
 			for (unsigned i = 0; i < m_layout_singer.size(); ++i)
 				m_layout_singer[i]->reset();
 		// Reload current song
-		if (key == SDL_SCANCODE_R) {
-			exit(); m_song->reload(); enter();
-			m_audio.seek(time);
+		if (key == SDL_SCANCODE_R && event.key.keysym.mod & KMOD_SHIFT) {
+			exit();
+			m_song->reload();
+			enter();
+			m_audio.pause();
+			std::this_thread::sleep_for(500ms);
+			m_audio.seekPos(time);
+		}
+		// Just restart
+		else if (key == SDL_SCANCODE_R) {
+			exit();
+			m_song->reload();
+			enter();
 		}
 	}
 }
@@ -650,10 +668,15 @@ void ScreenSing::draw() {
 	} else {
 		if (m_score_window.get()) {
 			// Score window has been created (we are near the end)
+			if (m_exitFadingOut && !m_audio.isPlaying()) { activateNextScreen(); return; }  // Exit fade finished
 			if (m_score_window->empty()) {  // No players to display scores for
 				if (!m_audio.isPlaying()) { activateNextScreen(); return; }
 			} else {  // Window being displayed
-				if (m_quitTimer.get() == 0.0 && !m_audio.isPaused()) { activateNextScreen(); return; }
+				if (m_quitTimer.get() == 0.0 && !m_audio.isPaused() && !m_exitFadingOut) {
+					// Results timeout: fade the outro out too, then leave once the fade finishes (handled above)
+					if (m_audio.isPlaying()) { m_audio.fadeoutCurrent(); m_exitFadingOut = true; }
+					else { activateNextScreen(); return; }
+				}
 				m_score_window->draw();
 			}
 		}

@@ -7,11 +7,18 @@
 #include <cstdint>
 #include <stdexcept>
 
+namespace animclock {
+	inline Time realNow() { return Clock::now(); }
+	/// Time source of every AnimValue. Tests replace it to make animations (and gameplay that
+	/// depends on them, e.g. correctness or GodMode) deterministic.
+	inline Time (*now)() = &realNow;
+}
+
 /// class for simple/linear animation/transition of values
 class AnimValue {
   public:
 	/// constructor
-	AnimValue(double value = 0.0, double rate = 1.0): m_value(value), m_target(value), m_rate(rate), m_time(Clock::now()) {}
+	AnimValue(double value = 0.0, double rate = 1.0): m_value(value), m_target(value), m_rate(rate), m_time(animclock::now()) {}
 	/// move animation forward by diff
 	void move(double diff) { m_value += diff; }
 	/// gets animition target
@@ -38,7 +45,7 @@ class AnimValue {
 
   private:
 	double duration() const {
-		auto newtime = Clock::now();
+		auto newtime = animclock::now();
 		Seconds t = newtime - m_time;
 		m_time = newtime;
 		return clamp(t.count());
@@ -76,7 +83,7 @@ class AnimAcceleration {
 		for (std::size_t i = 0; i < rounds; ++i) {
 			double d = remainder(m_target - m_position, num); // Distance (via shortest way)
 			// Allow it to stop nicely, without jitter
-			if (std::abs(m_velocity) < 0.1 && std::abs(d) < 0.001) {
+			if (almostEqual(m_velocity, 0.0, 0.1) && almostEqual(d, 0.0, 0.01)) {
 				m_velocity = 0.0;
 				m_position = m_target;
 				break;
