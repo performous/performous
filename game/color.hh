@@ -1,7 +1,9 @@
 #pragma once
 
-#include "graphic/glmath.hh"
+#include <glm/fwd.hpp>
+
 #include <istream>
+#include <string>
 
 /// A struct for holding RGBA color in non-premultiplied linear RGB format (and conversions)
 struct Color {
@@ -18,7 +20,7 @@ struct Color {
 	/// Parse CSS color string (sRGB)
 	explicit Color(std::string const& str);
 	/// Return premultiplied linear color suitable for use with OpenGL
-	glmath::vec4 linear() const;
+	glm::vec4 linear() const;  // glmath::vec4 (graphic/glmath.hh)
 
 	bool operator==(Color const&) const;
 	bool operator!=(Color const&) const;

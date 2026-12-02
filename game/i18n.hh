@@ -1,12 +1,14 @@
 #pragma once
 
-#include <boost/locale.hpp>
+#include <boost/locale/generator.hpp>
+#include <boost/locale/message.hpp>
 #include <unicode/locid.h>
 
 #include <iostream>
 #include <string>
 #include <map>
 #include <memory>
+#include <vector>
 
 #define _(x) boost::locale::translate(x).str()
 #define translate_noop(x) x
