@@ -1,5 +1,6 @@
 #include "song.hh"
 
+#include "json.hh"
 #include "log.hh"
 #include "songparserfactory.hh"
 #include "unicode.hh"

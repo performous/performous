@@ -2,10 +2,11 @@
 
 #include "fs.hh"
 #include "i18n.hh"
-#include "json.hh"
 #include "log.hh"
 #include "notes.hh"
 #include "util.hh"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <cstdint>
 #include <memory>
