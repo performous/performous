@@ -2,13 +2,16 @@
 
 #include "configuration.hh"
 #include "fs.hh"
+#include "platform.hh"
 #include "profiler.hh"
 #include "util.hh"
 
 #include <boost/iostreams/device/file_descriptor.hpp>
 #include <boost/iostreams/stream.hpp>
 #include <fmt/chrono.h>
+#include <spdlog/async.h>
 #include <spdlog/sinks/basic_file_sink.h>
+#include <spdlog/sinks/dist_sink.h>
 #include <spdlog/sinks/ostream_sink.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
@@ -30,6 +33,25 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+#if (BOOST_OS_WINDOWS)
+#include <cstdint>
+
+// These values were gotten from wincon.h
+
+#define LOGGER_BLUE 0x0001
+#define LOGGER_GREEN 0x0002
+#define LOGGER_RED 0x0004
+#define LOGGER_INTENSITY 0x0008
+#define LOGGER_BACKGROUND(color) color<<4
+
+using LoggerColor = std::uint16_t;
+
+#else
+#include <spdlog/sinks/ansicolor_sink.h>
+using LoggerColor = std::string_view;
+#define logger_colors(color) stdout_sink->color
+#endif
 
 
 #if defined(__unix__) || defined(__APPLE__)
@@ -123,8 +145,10 @@ struct StderrGrabber {
 
 std::unique_ptr<StderrGrabber> SpdLogger::grabber;
 std::unordered_map<LogSystem, LoggerPtr> SpdLogger::builtLoggers;
-std::shared_ptr<spdlog::sinks::dist_sink_mt> SpdLogger::m_sink;
-std::shared_ptr<spdlog::sinks::basic_file_sink_mt> SpdLogger::m_profilerSink;
+namespace {  // Not in SpdLogger, so that log.hh doesn't need the sink headers.
+	std::shared_ptr<spdlog::sinks::dist_sink_mt> m_sink;
+	std::shared_ptr<spdlog::sinks::basic_file_sink_mt> m_profilerSink;
+}
 std::shared_mutex SpdLogger::m_LoggerRegistryMutex;
 LoggerPtr SpdLogger::m_defaultLogger;
 LoggerPtr SpdLogger::m_ProfilerLogger;
@@ -254,6 +278,18 @@ SpdLogger::~SpdLogger() {
 	notice(LogSystem::LOGGER, "More details might be available in {}", PathCache::getLogFilename().u8string());
 	grabber.reset();
 	spdlog::shutdown();
+}
+
+void SpdLogger::vlog(LogSystem::Values subsystem, spdlog::level::level_enum level, fmt::string_view format, fmt::format_args args) {
+	LoggerPtr logger;
+	try {
+		logger = getLogger(subsystem);
+	}
+	catch (std::runtime_error const& e) {
+		logger = m_defaultLogger;
+		logger->log(spdlog::level::critical, e.what());
+	}
+	if (logger->should_log(level)) logger->log(level, fmt::vformat(format, args));
 }
 
 LoggerPtr SpdLogger::getLogger(LogSystem::Values const& loggerName) {

@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.15)
 file(GLOB SOURCE_FILES
 	"*.cc"
 	"graphic/*.cc"
+	"libda/*.cc"
 	"songorder/*.cc"
 	"utils/*.cc"
 )
