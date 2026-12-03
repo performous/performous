@@ -8,16 +8,17 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
-/// Records what a guitar/drums player did during a song so that it can be saved as a bug report and
+/// Records what a guitar, drums or dance player did during a song so that it can be saved as a bug report and
 /// replayed through the gameplay rules.
 ///
 /// The recording is a flat list of the calls made to the gameplay rules, in order:
-/// - frame: start of a GuitarGraph::engine() call, with the song time it uses
+/// - frame: start of an engine() call, with the song time it uses (for dance, before the stops)
 /// - pressed: a guitar fret held/released (num = fret + 1)
 /// - input: an event that reached the gameplay rules
-/// - draw: the song time of a draw() call, recorded when drawing ends (drawing changes game state)
+/// - draw: the song time of a guitar draw() call, recorded when drawing ends (drawing changes game state)
 ///
 /// Frames and draws also store the wall-clock time since the recording started: animated values
 /// (correctness, GodMode) advance with it between reads, and drawing reads them (the screen right after).
@@ -57,6 +58,12 @@ class GameRecorder {
 
 /// The notes of a track that the guitar rules read for one difficulty (frets, solos, drum fills, toms)
 nlohmann::json chartToJson(InstrumentTrack const& track, unsigned basepitch);
+
+/// The notes of a dance track: [begin, end, arrow, type] each, type as in the .sm file (1 tap, 2 hold, 4 roll, M mine, L lift)
+nlohmann::json danceChartToJson(DanceTrack const& track);
+
+/// The stops of a song: [time, duration] each
+nlohmann::json stopsToJson(std::vector<std::pair<double, double>> const& stops);
 
 /// Identify a song by the content of its notes file, without naming it
 std::string songFingerprint(fs::path const& notesFile);

@@ -80,6 +80,19 @@ nlohmann::json chartToJson(InstrumentTrack const& track, unsigned basepitch) {
 	return out;
 }
 
+nlohmann::json danceChartToJson(DanceTrack const& track) {
+	auto out = nlohmann::json::array();
+	for (auto const& n: track.notes)
+		out.push_back({n.begin, n.end, static_cast<unsigned>(n.note), std::string(1, static_cast<char>(n.type))});
+	return out;
+}
+
+nlohmann::json stopsToJson(std::vector<std::pair<double, double>> const& stops) {
+	auto out = nlohmann::json::array();
+	for (auto const& [time, duration]: stops) out.push_back({time, duration});
+	return out;
+}
+
 std::string songFingerprint(fs::path const& notesFile) {
 	// FNV-1a: stable across platforms and builds, enough to match a song a maintainer owns
 	std::ifstream f(notesFile, std::ios::binary);
