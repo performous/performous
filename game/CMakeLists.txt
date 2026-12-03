@@ -14,6 +14,9 @@ file(GLOB HEADER_FILES
 	"utils/*.hh"
 	"libda/*.hpp"
 )
+# Added further down only with QR code support (ENABLE_QRCODE)
+list(REMOVE_ITEM SOURCE_FILES "${CMAKE_CURRENT_SOURCE_DIR}/qrcode.cc")
+list(REMOVE_ITEM HEADER_FILES "${CMAKE_CURRENT_SOURCE_DIR}/qrcode.hh")
 
 if(WIN32)
 	# We want to support all these version numbers:
@@ -247,6 +250,32 @@ if(cpprestsdk_FOUND OR CppRest_FOUND)
 	endif()
 	target_link_libraries(performous PRIVATE Boost::boost Boost::chrono OpenSSL::SSL OpenSSL::Crypto)
 	add_definitions("-DUSE_WEBSERVER")
+endif()
+
+# QR codes on screen (the webserver's address), with Nayuki's qrcodegen:
+#   AUTO: only if qrcodegen is installed; nothing is downloaded.
+#   ON:   required; if it is not installed, a pinned copy is downloaded and SHA-256 verified (FindQrCodeGen.cmake).
+#   OFF:  not built.
+set(ENABLE_QRCODE AUTO CACHE STRING "QR codes on screen")
+set_property(CACHE ENABLE_QRCODE PROPERTY STRINGS AUTO ON OFF)
+if(ENABLE_QRCODE STREQUAL "AUTO")
+	set(QRCODEGEN_ALLOW_DOWNLOAD OFF)
+	find_package(QrCodeGen MODULE)
+elseif(ENABLE_QRCODE)
+	set(QRCODEGEN_ALLOW_DOWNLOAD ON)
+	find_package(QrCodeGen REQUIRED MODULE)
+else()
+	set(QrCodeGen_FOUND FALSE)
+endif()
+if(QrCodeGen_FOUND)
+	target_sources(performous PRIVATE qrcode.cc qrcode.hh)
+	target_link_libraries(performous PRIVATE QrCodeGen::QrCodeGen)
+	target_compile_definitions(performous PRIVATE USE_QRCODE)
+	message(STATUS "QR code support: Enabled")
+elseif(ENABLE_QRCODE STREQUAL "AUTO")
+	message(STATUS "QR code support: Disabled (qrcodegen is not installed; -DENABLE_QRCODE=ON downloads it)")
+else()
+	message(STATUS "QR code support: Disabled")
 endif()
 
 if(WIN32)
