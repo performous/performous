@@ -4,6 +4,8 @@
 #include "log.hh"
 #include "util.hh"
 #include "graphic/color_trans.hh"
+#include "graphic/glshader.hh"
+#include "graphic/glutil.hh"
 
 #include <cmath>
 
@@ -102,6 +104,7 @@ void Video::prepare(double time) {
 
 	Bitmap videoFrame;
 	if (tryPop(videoFrame, time) && !videoFrame.buf.empty()) {
+		if (m_texture.empty()) m_alpha.setValue(0.0);  // First frame: start fading in at once
 		m_texture.load(videoFrame);
 		m_textureTime = videoFrame.timestamp;
 	}
@@ -110,9 +113,25 @@ void Video::prepare(double time) {
 void Video::render(Window& window, double time) {
 	time += m_videoGap;
 	double tdist = std::abs(m_textureTime - time);
-	m_alpha.setTarget(tdist < 0.4 ? 1.2f : -0.5f);
+	m_alpha.setTarget(!m_texture.empty() && tdist < 0.4 ? 1.2f : -0.5f);
 	float alpha = static_cast<float>(clamp(m_alpha.get()));
 	if (alpha == 0.0f) return;
 	ColorTrans c(window, Color::alpha(alpha));
 	m_texture.draw(window);
+}
+
+void Video::renderBackdrop(Window& window) const {
+	float alpha = static_cast<float>(clamp(m_alpha.get()));
+	if (alpha == 0.0f) return;
+	// Cover a full-width 4:3 area, which fills the background at any wider aspect ratio
+	Dimensions dim(4.0f / 3.0f);
+	dim.fixedWidth(1.0f);
+	glutil::VertexArray va;
+	va.vertex(dim.x1(), dim.y1());
+	va.vertex(dim.x2(), dim.y1());
+	va.vertex(dim.x1(), dim.y2());
+	va.vertex(dim.x2(), dim.y2());
+	ColorTrans c(window, Color(0.0f, 0.0f, 0.0f, alpha));
+	UseShader shader(getShader(window, "color"));
+	va.draw();
 }
