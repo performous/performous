@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gamerecorder.hh"
 #include "instrumentgraph.hh"
 
 #include <optional>
@@ -35,6 +36,8 @@ class DanceGraph: public InstrumentGraph {
 	std::string getModeId() const;
 	void changeTrack(int dir = 1);
 	void changeDifficulty(int dir = 1);
+	bool canSaveReport() const override { return true; }
+	void saveReport() override;
 
   private:
 	// Difficulty & mode selection
@@ -75,4 +78,5 @@ class DanceGraph: public InstrumentGraph {
 	// Misc
 	float m_arrow_map[max_panels]; /// game mode dependant mapping of arrows' ordering at cursor
 	bool m_insideStop;
+	GameRecorder m_recorder; /// what happened, for bug reports
 };

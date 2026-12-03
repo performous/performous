@@ -1,10 +1,8 @@
 #include "guitargraph.hh"
 
-#include "config.hh"
 #include "configuration.hh"
 #include "fs.hh"
 #include "log.hh"
-#include "platform.hh"
 #include "song.hh"
 #include "i18n.hh"
 #include "graphic/view_trans.hh"
@@ -368,61 +366,32 @@ void GuitarGraph::engine() {
 }
 
 void GuitarGraph::saveReport() {
-	auto deviceType = [this]() -> std::string {
-		switch (m_dev->source.type) {
-			case input::SourceType::KEYBOARD: return "keyboard";
-			case input::SourceType::JOYSTICK: return "joystick";
-			case input::SourceType::MIDI: return "midi";
-			default: return "other";
-		}
-	};
-	auto os = []() -> std::string {
-		switch (Platform::currentOS()) {
-			case Platform::HostOS::OS_WIN: return "windows";
-			case Platform::HostOS::OS_LINUX: return "linux";
-			case Platform::HostOS::OS_MAC: return "macos";
-			case Platform::HostOS::OS_BSD: return "bsd";
-			default: return "unix";
-		}
-	};
-	try {
-		nlohmann::json charts = nlohmann::json::array();
-		for (auto const& c: m_recorder.charts()) {
-			auto it = m_instrumentTracks.find(c.track);
-			if (it == m_instrumentTracks.end()) continue;
-			charts.push_back({{"track", c.track}, {"difficulty", GuitarEngine::difficultyName(Difficulty(c.level))}, {"level", c.level}, {"notes", chartToJson(*it->second, GuitarEngine::basePitch(Difficulty(c.level)))}});
-		}
-		fs::path const& notesFile = m_song.midifilename.empty() ? m_song.filename : m_song.midifilename;
-		nlohmann::json report = {
-			{"format", "performous-game-report"},
-			{"formatVersion", 1},
-			{"performous", VERSION},
-			{"environment", {{"os", os()}}},
-			{"song", {{"fingerprint", songFingerprint(notesFile)}, {"format", notesFile.extension().string()}, {"hasBRE", m_song.hasBRE}}},
-			{"players", {{
-				{"instrument", m_drums ? "drums" : "guitar"},
-				{"device", deviceType()},
-				{"lefty", m_leftymode.b()},
-				{"proMode", m_engine.proMode()},
-				{"settings", {
-					{"audio/controller_delay", config["audio/controller_delay"].f()},
-					{"game/instrument_miss_penalty", config["game/instrument_miss_penalty"].b()},
-					{"audio/miss_volume_kids", config["audio/miss_volume_kids"].ui()},
-					{"audio/miss_volume_easy", config["audio/miss_volume_easy"].ui()},
-					{"audio/miss_volume_medium", config["audio/miss_volume_medium"].ui()},
-					{"audio/miss_volume_hard", config["audio/miss_volume_hard"].ui()},
-					{"audio/miss_volume_expert", config["audio/miss_volume_expert"].ui()},
-				}},
-				{"charts", charts},
-				{"events", m_recorder.entries()},
-			}}},
-		};
-		fs::path file = saveGameReport(report);
-		m_game.flashMessage(_("Saved for a bug report:") + std::string("\n") + file.filename().string());
-	} catch (std::exception const& e) {
-		SpdLogger::error(LogSystem::INSTRUMENTS, "Cannot save the game report: {}", e.what());
-		m_game.flashMessage(_("Could not save the game for a bug report"));
+	nlohmann::json charts = nlohmann::json::array();
+	for (auto const& c: m_recorder.charts()) {
+		auto it = m_instrumentTracks.find(c.track);
+		if (it == m_instrumentTracks.end()) continue;
+		charts.push_back({{"track", c.track}, {"difficulty", GuitarEngine::difficultyName(Difficulty(c.level))}, {"level", c.level}, {"notes", chartToJson(*it->second, GuitarEngine::basePitch(Difficulty(c.level)))}});
 	}
+	nlohmann::json report = reportBase(m_song.midifilename.empty() ? m_song.filename : m_song.midifilename);
+	report["song"]["hasBRE"] = m_song.hasBRE;
+	report["players"] = {{
+		{"instrument", m_drums ? "drums" : "guitar"},
+		{"device", reportDevice()},
+		{"lefty", m_leftymode.b()},
+		{"proMode", m_engine.proMode()},
+		{"settings", {
+			{"audio/controller_delay", config["audio/controller_delay"].f()},
+			{"game/instrument_miss_penalty", config["game/instrument_miss_penalty"].b()},
+			{"audio/miss_volume_kids", config["audio/miss_volume_kids"].ui()},
+			{"audio/miss_volume_easy", config["audio/miss_volume_easy"].ui()},
+			{"audio/miss_volume_medium", config["audio/miss_volume_medium"].ui()},
+			{"audio/miss_volume_hard", config["audio/miss_volume_hard"].ui()},
+			{"audio/miss_volume_expert", config["audio/miss_volume_expert"].ui()},
+		}},
+		{"charts", charts},
+		{"events", m_recorder.entries()},
+	}};
+	writeReport(report);
 }
 
 void GuitarGraph::onStarpowerActivated() {

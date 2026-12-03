@@ -18,6 +18,8 @@
 #include "graphic/color_trans.hh"
 #include "graphic/transform.hh"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <cstdint>
 
 /// Represents popup messages
@@ -125,6 +127,12 @@ public:
 	// Shared functions for derived classes
 	void drawPopups();
 	void handleCountdown(double time, double beginTime);
+	/// A game report (see GameRecorder) with what does not depend on the instrument, for the song in notesFile
+	nlohmann::json reportBase(fs::path const& notesFile) const;
+	/// The player's controller, as named in game reports
+	std::string reportDevice() const;
+	/// Save a game report and tell the player where
+	void writeReport(nlohmann::json const& report);
 
 	// Functions not really shared, but needed here
 	Color const& color(unsigned fret) const;
