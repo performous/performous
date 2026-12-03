@@ -21,5 +21,6 @@ struct ReplayResult {
 /// recorded wall-clock time and whammy values, and compare score, streak and star meter after every
 /// frame. Streaks and star meter must be equal, the score may differ by the relative `scoreTolerance`:
 /// held notes score with an animated value (correctness) that is read a little after the recorded time.
-/// Dance players are replayed through DanceEngine, and everything must be equal (scoreTolerance is not used).
+/// Dance players are replayed through DanceEngine, and everything must be equal (scoreTolerance is not used:
+/// the score may only differ by floating point rounding).
 ReplayResult replayPlayer(nlohmann::json const& report, nlohmann::json const& player, double scoreTolerance);

@@ -77,7 +77,9 @@ namespace {
 		auto compare = [&](State const& want, char const* where, std::size_t index) {
 			++result.checks;
 			result.maxScoreDiff = std::max(result.maxScoreDiff, std::abs(engine.score() - want.score) / std::max(1.0, std::abs(want.score)));
-			if (engine.score() == want.score && engine.streak() == want.streak && engine.longestStreak() == want.longestStreak) return;
+			// Scores are sums of whole points: equal, but compared as floating point values
+			bool const sameScore = std::abs(engine.score() - want.score) <= 1e-12 * std::max(1.0, std::abs(want.score));
+			if (sameScore && engine.streak() == want.streak && engine.longestStreak() == want.longestStreak) return;
 			if (result.mismatches++ < 5) {
 				result.firstMismatches.push_back(fmt::format(
 				  "entry {} ({}) at chart time {:.3f}: score {} vs recorded {}, streak {}/{} vs {}/{}",
