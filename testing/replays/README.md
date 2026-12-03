@@ -1,14 +1,17 @@
 # Recorded games for the replay test
 
-`gamereplaytest.cc` replays these games through `GuitarEngine` and checks that every frame ends
-with the score, streak and star meter that the game recorded (see `GameRecorder`).
+`gamereplaytest.cc` replays these games through `GuitarEngine` (guitar, bass, drums) or
+`DanceEngine` (dance) and checks that every frame ends with the score, streak and star meter that the
+game recorded (see `GameRecorder`).
 
-The first recordings were made with the gameplay code from before `GuitarEngine` existed (where
-`GuitarGraph` did everything), and proved that moving the rules out of `GuitarGraph` kept them the
-same. Any change of the rules fails the test: re-record the games then, and explain the score
+The first recordings were made with the gameplay code from before `GuitarEngine` and `DanceEngine`
+existed (where `GuitarGraph` and `DanceGraph` did everything), and proved that moving the rules out of
+them kept the rules the same. Any change of the rules fails the test: re-record the games then, and explain the score
 changes in the commit (`git log testing/replays` lists them).
 
 ## What they play
+
+### Guitar, bass and drums
 
 Two generated songs (`generate/gen.py`): guitar, bass and drums charts in four difficulties with
 chords, tappable runs, sustains, a solo, drum fills, toms and cymbals. Song B ends with a Big Rock
@@ -30,6 +33,23 @@ Notes under the drum fills and the Big Rock Ending give free points; the BRE bon
 chord, after the fill. Every game starts on the default difficulty and then changes it, like a
 player would in the join menu.
 
+### Dance
+
+Two generated StepMania songs (`generate/gen_dance.py`) with taps, jumps, holds, rolls, mines and
+lifts. Song C plays at 120 BPM and uses the miss penalty and an input delay of 80 ms; song D plays at
+150 BPM with two stops (one right on a note) and neither. Scripted dancers, one per game:
+
+| Game | Plays |
+|------|-------|
+| C-dance-single-hard-good | ±30 ms timing, holds held to the end, no mines |
+| C-dance-single-challenge-sloppy | joystick; misses, ±120 ms timing, wrong and extra steps, holds released early, steps on mines |
+| C-dance-double-medium-good | 8 panels |
+| D-dance-single-beginner-sloppy | joystick, sloppy, through the stops |
+| D-dance-single-hard-fast | up to 80 ms off, so that presses fall in the window of a neighbouring note |
+| D-dance-solo-medium-sloppy | 6 panels, sloppy |
+
+The dance rules have no randomness and no animated values: the replay must match exactly.
+
 ## Recording them again
 
 The games are played by the real game, without anyone at the controls:
@@ -38,7 +58,8 @@ The games are played by the real game, without anyone at the controls:
    if they came from a keyboard or joystick, saves the report at the end and quits. It also slows the
    null sound device down to real time. This patch is for test runs only, never commit it.
 2. Build Performous.
-3. Run `generate/record.sh <performous binary>`. It needs python3, ffmpeg and Xvfb, and uses its
+3. Run `generate/record.sh <performous binary>`, or `generate/record.sh <performous binary> .. 'C-dance-*'`
+   for some of the games. It needs python3, ffmpeg and Xvfb, and uses its
    own home, config and data folders (your own config is not touched) with no sound. It takes about
    1.5 minutes per game.
 
