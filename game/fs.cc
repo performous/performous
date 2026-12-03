@@ -16,6 +16,10 @@
 #include <boost/range.hpp>
 
 #if (BOOST_OS_WINDOWS)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>  // Before the other Windows headers, which need its types
 #include <shlobj.h>
 #endif
 
