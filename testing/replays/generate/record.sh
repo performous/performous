@@ -1,16 +1,19 @@
 #!/bin/bash
 # Record the replay test games with a real Performous build (see ../README.md).
-# Usage: record.sh <performous binary built with autoplay.patch> [<output dir, default: ..>]
+# Usage: record.sh <performous binary built with autoplay.patch> [<output dir, default: ..>] [<games, default: *>]
+# The games are a pattern of names such as 'C-dance-*' (the file names of the recordings).
 # Needs python3, ffmpeg and Xvfb. Runs isolated: own HOME and config, no sound (ALSA null device).
 set -eu
 BIN=$(realpath "$1")
 HERE=$(cd "$(dirname "$0")" && pwd)
 DEST=$(realpath "${2:-$HERE/..}")
+GAMES=${3:-*}
 ROOT=$(cd "$HERE/../../.." && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 python3 -I "$HERE/gen.py" "$WORK/out"
+python3 -I "$HERE/gen_dance.py" "$WORK/out"
 for song in "$WORK"/out/songs/*/; do  # 80 s of silence to play along
 	ffmpeg -loglevel error -f lavfi -i anullsrc=r=44100:cl=stereo -t 80 -c:a libvorbis "$song/song.ogg"
 done
@@ -27,7 +30,7 @@ for f in sorted(os.listdir(sys.argv[1])):
 EOF
 
 pgrep -f 'Xvfb :99' >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 2; }
-for spec in "$WORK"/split/*.json; do
+for spec in "$WORK"/split/$GAMES.json; do
 	name=$(basename "$spec")
 	RES="$WORK/run/${name%.json}"
 	mkdir -p "$RES"/{home,cfg/performous,data,cache}

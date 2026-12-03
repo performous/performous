@@ -1,6 +1,7 @@
 #include "gamereplay.hh"
 
 #include "game/animvalue.hh"
+#include "game/danceengine.hh"
 #include "game/guitarengine.hh"
 
 #include <fmt/format.h>
@@ -47,9 +48,81 @@ namespace {
 		double score = 0.0, starmeter = 0.0;
 		int streak = 0, longestStreak = 0;
 	};
+
+	Notes danceNotesOf(nlohmann::json const& chart) {
+		Notes out;
+		for (auto const& n: chart.at("notes")) {
+			Note note;
+			note.begin = n[0].get<double>();
+			note.end = n[1].get<double>();
+			note.note = static_cast<float>(n[2].get<unsigned>());
+			note.type = Note::Type(n[3].get<std::string>().at(0));
+			out.push_back(note);
+		}
+		return out;
+	}
+
+	/// Replay a dance player through DanceEngine: everything must be equal (no animated values or randomness)
+	ReplayResult replayDance(nlohmann::json const& report, nlohmann::json const& player) {
+		DanceEngine::Stops stops;
+		for (auto const& s: report.at("song").at("stops")) stops.emplace_back(s[0].get<double>(), s[1].get<double>());
+		DanceEngine::Listener listener;
+		DanceEngine engine(listener, stops);
+		engine.settings.missPenalty = player.at("settings").at("game/instrument_miss_penalty").get<bool>();
+
+		ReplayResult result;
+		State expected;
+		bool frameOpen = false;
+		double frameTime = 0.0;
+		auto compare = [&](State const& want, char const* where, std::size_t index) {
+			++result.checks;
+			result.maxScoreDiff = std::max(result.maxScoreDiff, std::abs(engine.score() - want.score) / std::max(1.0, std::abs(want.score)));
+			if (engine.score() == want.score && engine.streak() == want.streak && engine.longestStreak() == want.longestStreak) return;
+			if (result.mismatches++ < 5) {
+				result.firstMismatches.push_back(fmt::format(
+				  "entry {} ({}) at chart time {:.3f}: score {} vs recorded {}, streak {}/{} vs {}/{}",
+				  index, where, frameTime, engine.score(), want.score, engine.streak(), engine.longestStreak(),
+				  want.streak, want.longestStreak));
+			}
+		};
+		auto endFrame = [&](std::size_t index, bool stateFollows) {
+			if (!frameOpen) return;
+			engine.update(frameTime);
+			frameOpen = false;
+			if (!stateFollows) compare(expected, "frame", index);
+		};
+		auto const& entries = player.at("events");
+		for (std::size_t i = 0; i < entries.size(); ++i) {
+			auto const& e = entries[i];
+			std::string const type = e[0].get<std::string>();
+			if (type == "f") {
+				endFrame(i, false);
+				frameTime = engine.beginFrame(e[1].get<double>());
+				frameOpen = true;
+				++result.frames;
+			} else if (type == "i") {
+				engine.input(frameTime, e[1].get<unsigned>(), e[2].get<double>() != 0.0);
+			} else if (type == "s") {
+				endFrame(i, true);
+				expected = {e[1].get<double>(), 0.0, e[2].get<int>(), e[3].get<int>()};
+				compare(expected, "state", i);
+			} else if (type == "c") {
+				engine.setNotes(danceNotesOf(player.at("charts").at(e[1].get<std::size_t>())));
+			} else if (type == "j") {
+				engine.resetScore();
+			} else {
+				throw std::runtime_error("Unknown entry type " + type);
+			}
+		}
+		endFrame(entries.size(), false);
+		result.finalScore = engine.score();
+		result.longestStreak = engine.longestStreak();
+		return result;
+	}
 }
 
 ReplayResult replayPlayer(nlohmann::json const& report, nlohmann::json const& player, double scoreTolerance) {
+	if (player.at("instrument").get<std::string>() == "dance") return replayDance(report, player);
 	ClockOverride clock;  // Before the engine: its AnimValues read the clock when constructed
 	GuitarEngine::Listener listener;
 	bool const drums = player.at("instrument").get<std::string>() == "drums";
