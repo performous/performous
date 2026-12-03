@@ -19,6 +19,7 @@
 #include <list>
 #include <set>
 #include <stdexcept>
+#include <vector>
 
 #define PORTAUDIO_CHECKED(func, args) portaudio::internal::check(func args, #func)
 

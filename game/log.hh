@@ -42,7 +42,7 @@ class SpdLogger {
 	// A format string and its arguments, checked at compile time, like spdlog's own log().
 	template <typename... Args>
 	static void log(LogSystem::Values subsystem, spdlog::level::level_enum level, fmt::format_string<Args...> format, Args &&...args) {
-#if FMT_VERSION >= 90000
+#if FMT_VERSION >= 100000  // format_string::get() is new in fmt 10
 		vlog(subsystem, level, format.get(), fmt::make_format_args(args...));
 #else
 		vlog(subsystem, level, format, fmt::make_format_args(args...));
