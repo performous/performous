@@ -30,26 +30,10 @@ namespace {
 		float a = static_cast<float>(clamp(1.0 - t / future)); // Note: we want 1.0 alpha already at zero t.
 		return std::pow(a, 0.8f); // Nicer curve
 	}
-	const double maxTolerance = 0.15; // Maximum error in seconds
-	int getNextBigStreak(int prev) { return prev + 10; }
-
-	/// Get an accuracy value [0, 1] for the error offset (in seconds)
-	double accuracy(double error) { return 1.0 - (std::abs(error) / maxTolerance); }
-
-	/// Gives points based on error from a perfect hit
-	double points(double error) {
-		double ac = accuracy(error);
-		if (ac > .90) return 50.0;  // Perfect
-		if (ac > .80) return 40.0;  // Excellent
-		if (ac > .70) return 30.0;  // Great
-		if (ac > .60) return 20.0;  // Good
-		if (ac > .40) return 15.0;  // OK
-		if (ac > .20) return 10.0;  // Late/Early
-		return 5.0;  // Way off
-	}
+	const double maxTolerance = DanceEngine::maxTolerance;
 
 	std::string getRank(double error) {
-		double ac = accuracy(error);
+		double ac = DanceEngine::accuracy(error);
 		if (error < 0.0) {
 			if (ac > .90) return _("Perfect!");
 			if (ac > .80) return _("Excellent!-");
@@ -68,12 +52,6 @@ namespace {
 			return _("Way off!");
 		}
 	}
-
-	struct lessEnd {
-		bool operator()(const DanceNote& left, const DanceNote& right) {
-			return left.note.end < right.note.end;
-		}
-	};
 }
 
 
@@ -81,16 +59,15 @@ namespace {
 DanceGraph::DanceGraph(Game &game, Audio& audio, Song const& song, input::DevicePtr dev):
   InstrumentGraph(game, audio, song, dev),
   m_level(DanceDifficulty::BEGINNER),
+  m_engine(*this, song.stops),
   m_beat(findFile("dancebeat.svg")),
   m_arrows(findFile("arrows.svg")),
   m_arrows_cursor(findFile("arrows_cursor.svg")),
   m_arrows_hold(findFile("arrows_hold.svg")),
-  m_mine(findFile("mine.svg")),
-  m_insideStop()
+  m_mine(findFile("mine.svg"))
 {
 	// Initialize some arrays
 	for (size_t i = 0; i < max_panels; i++) {
-		m_activeNotes[i] = m_notes.end();
 		m_pressed_anim[i] = AnimValue(0.0, 4.0);
 		m_arrow_map[i] = -1;
 	}
@@ -222,16 +199,9 @@ bool DanceGraph::difficulty(DanceDifficulty level, bool check_only) {
 	// TODO: error handling
 	DanceDifficultyMap const& ddm = m_song.danceTracks.find(m_gamingMode)->second;
 	if (ddm.find(level) == ddm.end()) return false;	else if (check_only) return true;
-	m_notes.clear();
-	DanceTrack const& track = ddm.find(level)->second;
-	for (auto const& n: track.notes) m_notes.push_back(DanceNote(n));
-	std::sort(m_notes.begin(), m_notes.end(), lessEnd()); // for engine's iterators
-	m_notesIt = m_notes.begin();
+	m_engine.setNotes(ddm.find(level)->second.notes);
 	m_level = level;
 	m_recorder.chart(m_gamingMode, static_cast<unsigned>(to_underlying(level)));
-	for (auto& noteIt: m_activeNotes) noteIt = m_notes.end();
-	m_scoreFactor = 1;
-	if (!m_notes.empty()) m_scoreFactor = 10000.0 / (50 * static_cast<double>(m_notes.size())); // maxpoints / (notepoint * notes)
 	updateJoinMenu();
 	return true;
 }
@@ -242,22 +212,8 @@ void DanceGraph::engine() {
 	time -= config["audio/controller_delay"].f();
 	doUpdates();
 	m_recorder.frame(time);
-	// Handle stops
-	bool outsideStop = true;
-	for (auto const& stop: m_song.stops) {
-		if (stop.first >= time) break;
-		if (time < stop.first + stop.second) {  // Inside stop
-			time = stop.first;
-			if (!m_insideStop) {
-				m_popups.push_back(Popup(_("STOP!"),  Color(1.0f, 0.8f, 0.0f), 2.0f, m_popupText.get()));
-				m_insideStop = true;
-			}
-			outsideStop = false;
-			break;
-		}
-		time -= stop.second;
-	}
-	if (outsideStop && m_insideStop) m_insideStop = false;
+	m_engine.settings.missPenalty = config["game/instrument_miss_penalty"].b();
+	time = m_engine.beginFrame(time);
 	bool difficulty_changed = false;
 	// Handle all events
 	for (input::Event ev; m_dev->getEvent(ev); ) {
@@ -274,7 +230,7 @@ void DanceGraph::engine() {
 			if (m_selectedTrack.so() != m_gamingMode) setTrack(m_selectedTrack.so());
 			else if (std::stoi(m_selectedDifficulty.so()) != to_underlying(m_level))
 				difficulty(DanceDifficulty(std::stoi(m_selectedDifficulty.so())));
-			else if (m_rejoin.b()) { unjoin(); m_recorder.rejoin(); setupJoinMenu(); m_dev->pushEvent(input::Event()); /* FIXME: HACK? */ }
+			else if (m_rejoin.b()) { unjoin(); m_engine.resetScore(); m_recorder.rejoin(); setupJoinMenu(); m_dev->pushEvent(input::Event()); /* FIXME: HACK? */ }
 			// Sync dynamic stuff
 			updateJoinMenu();
 			continue;  // Menu navigation must not also hit notes or mines
@@ -286,51 +242,32 @@ void DanceGraph::engine() {
 		if (buttonId < static_cast<decltype(buttonId)>(max_panels)) {
 			// Gaming controls
 			m_recorder.input(buttonId, ev.value, 0.0);
-			if (ev.value == 0.0) {
-				m_pressed[buttonId] = false;
-				dance(time, ev);
-				m_pressed_anim[buttonId].setTarget(0.0);
-			} else if (ev.value != 0.0) {
-				m_pressed[buttonId] = true;
-				dance(time, ev);
-				m_pressed_anim[buttonId].setValue(1.0);
-			}
+			m_engine.input(time, static_cast<unsigned>(buttonId), ev.value != 0.0);
+			if (ev.value == 0.0) m_pressed_anim[buttonId].setTarget(0.0);
+			else m_pressed_anim[buttonId].setValue(1.0);
 		}
 	}
 
 	// Countdown to start
-	handleCountdown(time, time < getNotesBeginTime() ? getNotesBeginTime() : m_jointime+1);
+	double const notesBegin = m_engine.getNotesBeginTime();
+	handleCountdown(time, time < notesBegin ? notesBegin : m_jointime+1);
 
-	// Notes gone by
-	for (DanceNotes::iterator& it = m_notesIt; it != m_notes.end() && time > it->note.end + maxTolerance; it++) {
-		if(!it->isHit) { // Missed
-			if (it->note.type != Note::Type::MINE) m_streak = 0;
-		} else { // Hit, add score
-			if(it->note.type != Note::Type::MINE) m_score += it->score;
-			if(!it->releaseTime) it->releaseTime = time;
-		}
-		if (!joining(time)) ++m_dead;  // Increment dead counter (but not while joining)
-	}
+	m_engine.update(time);
 	if (difficulty_changed) m_dead = 0; // if difficulty is changed, m_dead would get incorrect
+	m_recorder.state(m_engine.score(), m_engine.streak(), m_engine.longestStreak(), 0.0);
+}
 
-	// Holding button when mine comes?
-	for (auto it = m_notesIt; it != m_notes.end() && time <= it->note.begin + maxTolerance; ++it) {
-		if(!it->isHit && it->note.type == Note::Type::MINE && m_pressed[static_cast<unsigned>(it->note.note)] &&
-		  it->note.begin >= time - maxTolerance && it->note.end <= time + maxTolerance) {
-			it->isHit = true;
-			if (config["game/instrument_miss_penalty"].b()) {
-				m_score -= points(0);
-			}
-		}
-	}
+void DanceGraph::onStop() {
+	m_popups.push_back(Popup(_("STOP!"),  Color(1.0f, 0.8f, 0.0f), 2.0f, m_popupText.get()));
+}
 
-	// Check if a long streak goal has been reached
-	if (m_streak >= getNextBigStreak(m_bigStreak)) {
-		m_bigStreak = getNextBigStreak(m_bigStreak);
-		m_popups.push_back(Popup(std::to_string(unsigned(m_bigStreak)) + "\n" + _("Streak!"),
-		  Color(1.0f, 0.0f, 0.0f), 1.0f, m_popupText.get()));
-	}
-	m_recorder.state(m_score, m_streak, m_longestStreak, 0.0);
+void DanceGraph::onBigStreak(int streak) {
+	m_popups.push_back(Popup(std::to_string(unsigned(streak)) + "\n" + _("Streak!"),
+	  Color(1.0f, 0.0f, 0.0f), 1.0f, m_popupText.get()));
+}
+
+void DanceGraph::onNotePassed(double time) {
+	if (!joining(time)) ++m_dead;  // Increment dead counter (but not while joining)
 }
 
 void DanceGraph::saveReport() {
@@ -353,44 +290,6 @@ void DanceGraph::saveReport() {
 	}};
 	writeReport(report);
 }
-
-/// Handles scoring and such
-void DanceGraph::dance(double time, input::Event const& ev) {
-	// Handle release events
-	if (ev.value == 0.0) {
-		auto it = m_activeNotes[to_underlying(ev.button.id)];
-		if(it != m_notes.end()) {
-			if(!it->releaseTime && it->note.end > time + maxTolerance) {
-				it->releaseTime = time;
-				it->score = 0;
-				m_streak = 0;
-			}
-		}
-		return;
-	}
-
-	auto buttonId = to_underlying(ev.button.id);
-	// So it was a PRESS event
-	for (auto it = m_notesIt; it != m_notes.end() && time <= it->note.end + maxTolerance; ++it) {
-		if(!it->isHit && std::abs(time - it->note.begin) <= maxTolerance && buttonId == static_cast<decltype(buttonId)>(it->note.note)) {
-			it->isHit = true;
-			if (it->note.type != Note::Type::MINE) {
-				it->score = static_cast<int>(points(it->note.begin - time));
-				it->error = it->note.begin - time;
-				m_streak++;
-				if (m_streak > m_longestStreak) m_longestStreak = m_streak;
-			} else { // Mine!
-				if (config["game/instrument_miss_penalty"].b()) {
-					m_score -= points(0);
-				}
-				m_streak = 0;
-			}
-			m_activeNotes[buttonId] = it;
-			break;
-		}
-	}
-}
-
 
 namespace {
 	const float arrowSize = 0.4f; // Half width of an arrow
@@ -458,7 +357,7 @@ void DanceGraph::draw(double time) {
 
 		// Draw the notes
 		if (time == time) { // Check that time is not NaN
-			for (auto& n: m_notes) {
+			for (auto& n: m_engine.notes()) {
 				if (n.note.end - time < past) continue;
 				if (n.note.begin - time > future) continue;
 				drawNote(n, time); // Let's just do all the calculating in the sub, instead of passing them as a long list
@@ -579,8 +478,8 @@ void DanceGraph::drawInfo(double /*time*/, Dimensions dimensions) {
 		m_text.dimensions.screenBottom(-0.35f).middle(0.32f * dimensions.w());
 		m_text.draw(window, std::to_string(unsigned(getScore())));
 		m_text.dimensions.screenBottom(-0.32f).middle(0.32f * dimensions.w());
-		m_text.draw(window, std::to_string(unsigned(m_streak)) + "/"
-		  + std::to_string(unsigned(m_longestStreak)));
+		m_text.draw(window, std::to_string(unsigned(m_engine.streak())) + "/"
+		  + std::to_string(unsigned(m_engine.longestStreak())));
 	}
 	drawPopups();
 }
