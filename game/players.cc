@@ -5,6 +5,7 @@
 #include "libxml++.hh"
 #include "log.hh"
 #include "unicode.hh"
+#include "util.hh"
 
 #include <algorithm>
 #include <unicode/stsearch.h>
@@ -25,7 +26,16 @@ void Players::load(xmlpp::NodeSet const& n) {
 			auto tn = xmlpp::get_first_child_text(dynamic_cast<xmlpp::Element&>(**n2.begin()));
 			picture = tn->get_content();
 		}
-		addPlayer(a_name->get_value(), picture, id);
+
+		std::string name = trim(a_name->get_value());
+		if (name.empty()) {
+			// Older versions created a player with an empty name when START was pressed with an empty search box
+			// (now refused in addPlayer). The id-0 bug in assign_id_internal() then sent later scores to that
+			// player too. Keep it so its scores stay attached, but give it a visible name.
+			name = "Player " + std::to_string(id.value_or(assign_id_internal()));
+			SpdLogger::notice(LogSystem::DATABASE, "Player with empty name (id={}) found while loading the database, renaming to '{}'.", id.value_or(0), name);
+		}
+		addPlayer(name, picture, id);
 	}
 	filter_internal();
 }
@@ -56,13 +66,27 @@ std::optional<PlayerId> Players::lookup(std::string const& name) const {
 
 std::optional<std::string> Players::lookup(const PlayerId& id) const {
 	const auto it = m_players.find(PlayerItem(id));
-	if (it == m_players.end()) 
+	if (it == m_players.end())
 		return std::nullopt;
 
 	return it->name;
 }
 
-void Players::addPlayer (std::string const& name, std::string const& picture, std::optional<PlayerId> id) {
+void Players::addPlayer (std::string const& rawName, std::string const& picture, std::optional<PlayerId> id) {
+	std::string name = trim(rawName);
+	if (name.empty()) {
+		// Refuse blank names outright: a Player with an empty name is indistinguishable
+		// from "nothing selected" (see Players::current()/Database::addHiscore)
+		SpdLogger::error(LogSystem::DATABASE, "Refusing to add a player with an empty name (id={}).", id.value_or(0));
+		return;
+	}
+	if (lookup(name)) {
+		// Names must be unique to be told apart on screen; e.g. "Bob" and "Bob " in an older database both trim to "Bob"
+		std::string const base = name;
+		for (unsigned n = 2; lookup(name); ++n) name = fmt::format("{} ({})", base, n);
+		SpdLogger::notice(LogSystem::DATABASE, "Player name '{}' is already taken, renaming to '{}'.", base, name);
+	}
+
 	PlayerItem pi;
 	pi.name = name;
 	pi.picture = picture;
@@ -84,7 +108,11 @@ void Players::addPlayer (std::string const& name, std::string const& picture, st
 	if (!ret.second)
 	{
 		pi.id = assign_id_internal();
-		m_players.insert(pi); // now do the insert with the fresh id
+		const auto ret2 = m_players.insert(pi); // now do the insert with the fresh id
+		if (!ret2.second) {
+			SpdLogger::error(LogSystem::DATABASE, "Player '{}' could not be added - id assignment collided twice (id={}, already owned by '{}'). "
+				"Player was not added, will not be filtered, saved, or scoreable.", pi.name, pi.id, ret2.first->name);
+		}
 	}
 }
 
@@ -96,10 +124,10 @@ void Players::setFilter(std::string const& val) {
 
 PlayerId Players::assign_id_internal() {
 	const auto it = std::max_element(m_players.begin(),m_players.end());
-	
-	if (it != m_players.end() && it->id) 
+
+	if (it != m_players.end())
 		return it->id + 1;
-	
+
 	return 0;
 }
 
@@ -155,6 +183,7 @@ PlayerItem Players::operator[](ssize_t pos) const {
 	return m_filtered[static_cast<size_t>( index )];
 }
 
+/// Moves the current selection by diff steps, wrapping around the filtered list.
 void Players::advance(std::ptrdiff_t diff) {
 	const unsigned size = count();
 	if (size == 0) return; // Do nothing if no players are available
@@ -165,8 +194,20 @@ void Players::advance(std::ptrdiff_t diff) {
 	math_cover.setTarget(current, count());
 }
 
+/// Selects the player with the given id, if present in the filtered list.
+void Players::advanceToId(PlayerId id) {
+	auto const it = std::find_if(m_filtered.begin(), m_filtered.end(), [id](PlayerItem const& p) { return p.id == id; });
+	if (it != m_filtered.end()) math_cover.setTarget(it - m_filtered.begin(), count());
+}
+
+std::optional<PlayerId> Players::currentId() const {
+	auto const idx = math_cover.getTarget();
+	if (idx < 0 || idx >= static_cast<std::ptrdiff_t>(m_filtered.size())) return std::nullopt;
+	return m_filtered[static_cast<size_t>(idx)].id;
+}
+
 PlayerItem Players::current() const {
 	if (math_cover.getTarget() < static_cast<ptrdiff_t>(m_filtered.size())) return m_filtered[static_cast<unsigned>(math_cover.getTarget())];
-	
+
 	return PlayerItem();
 }

@@ -35,9 +35,8 @@ void ScreenPlayers::enter() {
 	m_players.setFilter(m_search.text);
 	m_audio.fadeout(getGame());
 	m_quitTimer.setValue(config["game/highscore_timeout"].ui());
-	if (m_database.scores.empty() || !m_database.reachedHiscore(m_song)) {
-		getGame().activateScreen("Playlist");
-	}
+
+	checkoutNewScore();
 }
 
 void ScreenPlayers::exit() {
@@ -64,23 +63,18 @@ void ScreenPlayers::manageEvent(input::NavEvent const& event) {
 		// The screen may still get events in the frame after enter() redirected to Playlist (no scores)
 		if (m_database.scores.empty()) return;
 		if (m_players.isEmpty()) {
+			if (trim(m_search.text).empty()) return; // stay; the screen already prompts for a name
 			m_players.addPlayer(m_search.text);
-			m_players.setFilter(m_search.text);
+			m_players.setFilter(trim(m_search.text));
 			m_players.update();
 			// the current player is the new created one
+			if (m_players.isEmpty()) return; // add was refused, keep the score pending
 		}
+
 		m_database.addHiscore(m_song);
 		m_database.scores.pop_front();
 
-		if (m_database.scores.empty() || !m_database.reachedHiscore(m_song)) {
-			// no more highscore, we are now finished
-			getGame().activateScreen("Playlist");
-		} else {
-			m_search.text.clear();
-			m_players.setFilter("");
-			// add all players which reach highscore because if score is very near or same it might be
-			// frustrating for second one that he cannot enter, so better go for next one...
-		}
+		checkoutNewScore();
 	}
 	else if (m_players.isEmpty()) return;
 	else if (nav == input::NavButton::PAUSE) m_audio.togglePause();
@@ -96,14 +90,31 @@ void ScreenPlayers::manageEvent(SDL_Event event) {
 	keyPressed = true;
 	if (event.type == SDL_TEXTINPUT) {
 		m_search += event.text.text;
-		m_players.setFilter(m_search.text);
+		m_players.setFilter(trim(m_search.text));
 	}
 	else if (event.type == SDL_KEYDOWN) {
 		int key = event.key.keysym.scancode;
 		if (key == SDL_SCANCODE_BACKSPACE) {
 			m_search.backspace();
-			m_players.setFilter(m_search.text);
+			m_players.setFilter(trim(m_search.text));
 		}
+	}
+}
+
+void ScreenPlayers::checkoutNewScore() {
+	if (m_database.scores.empty() || !m_database.reachedHiscore(m_song)) {
+		// no more highscore, we are now finished
+		getGame().activateScreen("Playlist");
+	}
+	else {
+		m_search.text.clear();
+		m_players.setFilter("");
+		// add all players which reach highscore because if score is very near or same it might be
+		// frustrating for second one that he cannot enter, so better go for next one...
+
+		// Pre-select the player that was previously used with this score's source device, if known.
+		auto const rememberedPlayer = m_database.rememberedPlayerForDevice(m_database.scores.front().player_id);
+		if (rememberedPlayer) m_players.advanceToId(*rememberedPlayer);
 	}
 }
 
