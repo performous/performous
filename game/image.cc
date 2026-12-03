@@ -11,6 +11,7 @@
 #include <string>
 #include <cstring>
 #include <algorithm>
+#include <array>
 
 namespace {
 	void writePngHelper(png_structp pngPtr, png_bytep data, png_size_t length) {
