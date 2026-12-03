@@ -14,13 +14,13 @@ class DanceGraph: public InstrumentGraph, private DanceEngine::Listener {
 	/** draws DanceGraph
 	 * @param time at which time to draw
 	 */
-	void draw(double time);
-	void engine();
-	std::string getTrack() const;
-	std::string getDifficultyString() const;
-	std::string getModeId() const;
-	void changeTrack(int dir = 1);
-	void changeDifficulty(int dir = 1);
+	void draw(double time) override;
+	void engine() override;
+	std::string getTrack() const override;
+	std::string getDifficultyString() const override;
+	std::string getModeId() const override;
+	void changeTrack(int dir = 1) override;
+	void changeDifficulty(int dir = 1) override;
 	unsigned getScore() const override { return static_cast<unsigned>(clamp(m_engine.score() * m_engine.scoreFactor(), 0.0, 10000.0)); }
 	bool canSaveReport() const override { return true; }
 	void saveReport() override;
