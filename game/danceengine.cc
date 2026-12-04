@@ -62,6 +62,8 @@ double DanceEngine::beginFrame(double time) {
 		time -= stop.second;
 	}
 	if (outsideStop && m_insideStop) m_insideStop = false;
+	// Before the presses of this frame, so that they are checked against the notes still in their window
+	passNotes(time);
 	return time;
 }
 
@@ -101,8 +103,7 @@ void DanceEngine::input(double time, unsigned panel, bool pressed) {
 	}
 }
 
-void DanceEngine::update(double time) {
-	// Notes gone by
+void DanceEngine::passNotes(double time) {
 	for (DanceNotes::iterator& it = m_notesIt; it != m_notes.end() && time > it->note.end + maxTolerance; it++) {
 		if(!it->isHit) { // Missed
 			if (it->note.type != Note::Type::MINE) m_streak = 0;
@@ -112,7 +113,9 @@ void DanceEngine::update(double time) {
 		}
 		m_listener.onNotePassed(time);
 	}
+}
 
+void DanceEngine::update(double time) {
 	// Holding button when mine comes?
 	for (auto it = m_notesIt; it != m_notes.end() && time <= it->note.begin + maxTolerance; ++it) {
 		if(!it->isHit && it->note.type == Note::Type::MINE && m_pressed[static_cast<unsigned>(it->note.note)] &&

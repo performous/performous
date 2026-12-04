@@ -51,9 +51,8 @@ namespace {
 			engine.update(time);
 			return time;
 		}
-		/// Press and release a panel. A frame first lets the notes gone by pass: a press in the same frame
-		/// as a note leaving its window is not checked against the later notes.
-		void step(double t, unsigned panel) { frame(t); frame(t, {{panel, true}}); frame(t + 0.01, {{panel, false}}); }
+		/// Press and release a panel
+		void step(double t, unsigned panel) { frame(t, {{panel, true}}); frame(t + 0.01, {{panel, false}}); }
 	};
 }
 
@@ -88,6 +87,16 @@ TEST(DanceEngine, PressesOutsideTheWindowOrOnTheWrongPanelDoNotHit) {
 	p.frame(1.5);
 	EXPECT_EQ(p.engine.score(), 10.0);
 	EXPECT_EQ(p.engine.streak(), 1);
+}
+
+TEST(DanceEngine, APressInTheFrameInWhichANoteLeavesItsWindowStillHits) {
+	Player p(makeNotes({tap(0, 1.0), tap(1, 1.3)}));
+	p.frame(0.9);
+	// At 1.2 the first note (missed) leaves its window, and the second one is 100 ms ahead
+	p.frame(1.2, {{1, true}});
+	EXPECT_EQ(p.engine.streak(), 1);
+	p.frame(1.5);
+	EXPECT_EQ(p.engine.score(), 10.0);
 }
 
 TEST(DanceEngine, AMissEndsTheStreak) {
