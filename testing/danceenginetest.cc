@@ -99,6 +99,15 @@ TEST(DanceEngine, APressInTheFrameInWhichANoteLeavesItsWindowStillHits) {
 	EXPECT_EQ(p.engine.score(), 10.0);
 }
 
+TEST(DanceEngine, APressHitsTheClosestNoteInItsWindow) {
+	Player p(makeNotes({tap(0, 1.0), tap(0, 1.1)}));
+	p.step(1.09, 0);  // 90 ms after the first note, 10 ms before the second one
+	p.frame(1.5);
+	EXPECT_FALSE(p.engine.notes()[0].isHit);
+	EXPECT_TRUE(p.engine.notes()[1].isHit);
+	EXPECT_EQ(p.engine.score(), 50.0);
+}
+
 TEST(DanceEngine, AMissEndsTheStreak) {
 	Player p(makeNotes({tap(0, 1.0), tap(1, 1.5), tap(2, 2.0)}));
 	p.step(1.0, 0);

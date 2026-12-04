@@ -82,25 +82,28 @@ void DanceEngine::input(double time, unsigned panel, bool pressed) {
 		return;
 	}
 
-	// So it was a PRESS event
+	// So it was a PRESS event: it hits the closest note of this panel in the window. The notes are sorted
+	// by their end, so a hold that begins close to the press may come after a farther tap.
+	auto hit = m_notes.end();
 	for (auto it = m_notesIt; it != m_notes.end() && time <= it->note.end + maxTolerance; ++it) {
-		if(!it->isHit && std::abs(time - it->note.begin) <= maxTolerance && panel == static_cast<unsigned>(it->note.note)) {
-			it->isHit = true;
-			if (it->note.type != Note::Type::MINE) {
-				it->score = static_cast<int>(points(it->note.begin - time));
-				it->error = it->note.begin - time;
-				m_streak++;
-				if (m_streak > m_longestStreak) m_longestStreak = m_streak;
-			} else { // Mine!
-				if (settings.missPenalty) {
-					m_score -= points(0);
-				}
-				m_streak = 0;
-			}
-			m_activeNotes[panel] = it;
-			break;
-		}
+		if (it->isHit || panel != static_cast<unsigned>(it->note.note)) continue;
+		double const error = std::abs(time - it->note.begin);
+		if (error <= maxTolerance && (hit == m_notes.end() || error < std::abs(time - hit->note.begin))) hit = it;
 	}
+	if (hit == m_notes.end()) return;
+	hit->isHit = true;
+	if (hit->note.type != Note::Type::MINE) {
+		hit->score = static_cast<int>(points(hit->note.begin - time));
+		hit->error = hit->note.begin - time;
+		m_streak++;
+		if (m_streak > m_longestStreak) m_longestStreak = m_streak;
+	} else { // Mine!
+		if (settings.missPenalty) {
+			m_score -= points(0);
+		}
+		m_streak = 0;
+	}
+	m_activeNotes[panel] = hit;
 }
 
 void DanceEngine::passNotes(double time) {
