@@ -253,7 +253,7 @@ if(cpprestsdk_FOUND OR CppRest_FOUND)
 endif()
 
 # QR codes on screen (the webserver's address), with Nayuki's qrcodegen:
-#   AUTO: only if qrcodegen is installed; nothing is downloaded.
+#   AUTO: (default) only if qrcodegen is installed; nothing is downloaded.
 #   ON:   required; if it is not installed, a pinned copy is downloaded and SHA-256 verified (FindQrCodeGen.cmake).
 #   OFF:  not built.
 set(ENABLE_QRCODE AUTO CACHE STRING "QR codes on screen")
