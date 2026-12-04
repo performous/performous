@@ -98,17 +98,17 @@ index a55d1766..540e82d9 100644
  
  void DanceGraph::onStop() {
 diff --git a/game/dancegraph.hh b/game/dancegraph.hh
-index e0e2fc76..e0a6f249 100644
+index 624a1aa7..a9033841 100644
 --- a/game/dancegraph.hh
 +++ b/game/dancegraph.hh
 @@ -16,6 +16,7 @@ class DanceGraph: public InstrumentGraph, private DanceEngine::Listener {
  	 */
- 	void draw(double time);
- 	void engine();
+ 	void draw(double time) override;
+ 	void engine() override;
 +	void autoplay(nlohmann::json const& player, double end);
- 	std::string getTrack() const;
- 	std::string getDifficultyString() const;
- 	std::string getModeId() const;
+ 	std::string getTrack() const override;
+ 	std::string getDifficultyString() const override;
+ 	std::string getModeId() const override;
 @@ -63,5 +64,8 @@ class DanceGraph: public InstrumentGraph, private DanceEngine::Listener {
  
  	// Misc
