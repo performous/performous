@@ -48,6 +48,7 @@ AppDir:
       - libpng16-16
       - libportaudio2
       - libportmidi0
+      - libqrcodegencpp1
       - librsvg2-2
       - libsdl2-2.0-0
       - libssl3
