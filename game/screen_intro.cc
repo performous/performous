@@ -227,11 +227,11 @@ namespace {
 	}
 }
 
-/// The webserver notice blinks: on for 7 s, off for 7 s.
+/// The webserver notice blinks for MESSAGE_PERIOD: on for some seconds, then off for the same
 void ScreenIntro::draw_webserverNotice() {
 	if(m_webserverNoticeTimeout.get() == 0) {
 		m_drawNotice = !m_drawNotice;
-		m_webserverNoticeTimeout.setValue(7);
+		m_webserverNoticeTimeout.setValue(ScreenIntro::MESSAGE_PERIOD); 
 	}
 	if((webserversetting == 1 || webserversetting == 2) && m_drawNotice) {
 		std::string message = getGame().subscribeWebserverMessages();
