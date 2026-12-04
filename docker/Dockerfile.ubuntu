@@ -46,6 +46,11 @@ RUN <<EOR
 		libportmidi-dev libopencv-dev libaubio-dev libwebp-dev \
 		ca-certificates file libgtest-dev libgmock-dev google-mock libspdlog-dev
 		apt-get -y satisfy "libfmt-dev (>= 8)" "Conflicts: libspdlog-dev (<< 1.12)"
+	# QR codes (ENABLE_QRCODE): 20.04's qrcodegen 1.5 has no pkg-config file, so the build cannot use it
+	. /etc/os-release
+	if [[ "${VERSION_ID}" != "20.04" ]]; then
+		apt-get install -y --no-install-recommends libqrcodegencpp-dev
+	fi
 	apt-get clean
 	mkdir -p /root/performous
 EOR

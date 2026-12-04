@@ -14,6 +14,9 @@ file(GLOB HEADER_FILES
 	"utils/*.hh"
 	"libda/*.hpp"
 )
+# Added further down only with QR code support (ENABLE_QRCODE)
+list(REMOVE_ITEM SOURCE_FILES "${CMAKE_CURRENT_SOURCE_DIR}/qrcode.cc")
+list(REMOVE_ITEM HEADER_FILES "${CMAKE_CURRENT_SOURCE_DIR}/qrcode.hh")
 
 if(WIN32)
 	# We want to support all these version numbers:
@@ -247,6 +250,41 @@ if(cpprestsdk_FOUND OR CppRest_FOUND)
 	endif()
 	target_link_libraries(performous PRIVATE Boost::boost Boost::chrono OpenSSL::SSL OpenSSL::Crypto)
 	add_definitions("-DUSE_WEBSERVER")
+endif()
+
+# QR codes on screen (the webserver's address), with Nayuki's qrcodegen:
+#   AUTO: (default) only if qrcodegen is installed; nothing is downloaded.
+#   ON:   required; if it is not installed, a pinned copy is downloaded and SHA-256 verified (FindQrCodeGen.cmake).
+#   OFF:  not built.
+set(ENABLE_QRCODE AUTO CACHE STRING "QR codes on screen")
+set_property(CACHE ENABLE_QRCODE PROPERTY STRINGS AUTO ON OFF)
+if(ENABLE_QRCODE STREQUAL "AUTO")
+	set(QRCODEGEN_ALLOW_DOWNLOAD OFF)
+	find_package(QrCodeGen MODULE)
+elseif(ENABLE_QRCODE)
+	set(QRCODEGEN_ALLOW_DOWNLOAD ON)
+	find_package(QrCodeGen REQUIRED MODULE)
+else()
+	set(QrCodeGen_FOUND FALSE)
+endif()
+if(QrCodeGen_FOUND)
+	target_sources(performous PRIVATE qrcode.cc qrcode.hh)
+	target_link_libraries(performous PRIVATE QrCodeGen::QrCodeGen)
+	target_compile_definitions(performous PRIVATE USE_QRCODE)
+	message(STATUS "QR code support: Enabled")
+else()
+	# NOTICE, not STATUS, so that leaving an optional feature out stands out from the rest of the output
+	if(ENABLE_QRCODE STREQUAL "AUTO")
+		set(QRCODE_REASON "qrcodegen was not found")
+		set(QRCODE_HINT "To build it, install qrcodegen (libqrcodegencpp-dev on Debian and Ubuntu, libqrcodegencpp-devel on Fedora), or configure with -DENABLE_QRCODE=ON to download it.")
+	else()
+		set(QRCODE_REASON "ENABLE_QRCODE is OFF")
+		set(QRCODE_HINT "To build it, configure with -DENABLE_QRCODE=AUTO or -DENABLE_QRCODE=ON.")
+	endif()
+	message(NOTICE
+		"QR code support: Disabled: ${QRCODE_REASON}, so this optional feature is left out.\n"
+		"   The main menu will show the webserver's address as text only, without a QR code to scan.\n"
+		"   ${QRCODE_HINT}")
 endif()
 
 if(WIN32)
