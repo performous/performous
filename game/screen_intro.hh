@@ -39,7 +39,7 @@ class ScreenIntro : public Screen {
 	AnimValue m_submenuAnim;
 	AnimValue m_webserverNoticeTimeout;
 	int webserversetting = 0;
-    const int MESSAGE_PERIOD = 7;  ///< time period for showing messages - seconds of on-time, then off-time
+    const int MESSAGE_PERIOD = 7;  ///< time for showing messages - seconds of on-time, then off-time
 #ifdef USE_WEBSERVER
 	void draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText);
 	bool m_drawNotice = false;
