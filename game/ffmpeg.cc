@@ -294,7 +294,8 @@ FFmpeg::FFmpeg(fs::path const& _filename, int mediaType) : m_filename(_filename)
 	}
 
 	decltype(m_codecContext) pCodecCtx{avcodec_alloc_context3(codec), avcodec_free_context};
-	avcodec_parameters_to_context(pCodecCtx.get(), m_formatContext->streams[m_streamId]->codecpar);
+	if (!pCodecCtx) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
+	FFMPEG_CHECKED(avcodec_parameters_to_context, (pCodecCtx.get(), m_formatContext->streams[m_streamId]->codecpar), __PRETTY_FUNCTION__);
 	{
 		static std::mutex s_avcodec_mutex;
 		// ffmpeg documentation is clear on the fact that avcodec_open2 is not thread safe.
@@ -471,6 +472,7 @@ void FFmpeg::handleOneFrame() {
 	bool read_one = false;
 	do {
 				std::unique_ptr<AVPacket, std::function<void(AVPacket*)>> pkt(av_packet_alloc(), [] (auto *pkt) { av_packet_free(&pkt); });
+		if (!pkt) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
 		auto ret = av_read_frame(m_formatContext.get(), pkt.get());
 		if(ret == AVERROR_EOF) {
 			// End of file: no more data to read.
@@ -513,6 +515,7 @@ void FFmpeg::handleSomeFrames() {
 		int ret;
 		do {
 		uFrame frame{av_frame_alloc()};
+		if (!frame) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
 		ret = avcodec_receive_frame(m_codecContext.get(), frame.get());
 		if (ret == AVERROR_EOF) {
 			// End of file: no more data.
@@ -552,19 +555,26 @@ void VideoFFmpeg::processFrame(uFrame frame) {
 
 void AudioFFmpeg::processFrame(uFrame frame) {
 	// resample to output
-	std::int16_t *output;
 	int out_samples = swr_get_out_samples(m_resampleContext.get(), frame->nb_samples);
-	av_samples_alloc((std::uint8_t**)&output, nullptr, AUDIO_CHANNELS, out_samples,
-			AV_SAMPLE_FMT_S16, 0);
-	out_samples = swr_convert(m_resampleContext.get(), (std::uint8_t**)&output, out_samples,
-			(const std::uint8_t**)&frame->data[0], frame->nb_samples);
-	// The output is now an interleaved array of 16-bit samples
-	if (m_position_in_48k_frames == -1) {
-		m_position_in_48k_frames = static_cast<std::int64_t>(m_position * m_rate + 0.5f);
+	check(out_samples, __PRETTY_FUNCTION__);
+	if (out_samples > 0) { // av_samples_alloc() rejects 0 samples
+		std::int16_t *output = nullptr;
+		FFMPEG_CHECKED(av_samples_alloc, ((std::uint8_t**)&output, nullptr, AUDIO_CHANNELS, out_samples,
+				AV_SAMPLE_FMT_S16, 0), __PRETTY_FUNCTION__);
+		out_samples = swr_convert(m_resampleContext.get(), (std::uint8_t**)&output, out_samples,
+				(const std::uint8_t**)&frame->data[0], frame->nb_samples);
+		if (out_samples < 0) {
+			av_freep(&output);
+			check(out_samples, __PRETTY_FUNCTION__);
+		}
+		// The output is now an interleaved array of 16-bit samples
+		if (m_position_in_48k_frames == -1) {
+			m_position_in_48k_frames = static_cast<std::int64_t>(m_position * m_rate + 0.5f);
+		}
+		handleAudioData(output, out_samples * AUDIO_CHANNELS, m_position_in_48k_frames * AUDIO_CHANNELS /* pass in samples */);
+		av_freep(&output);
+		m_position_in_48k_frames += out_samples;
 	}
-	handleAudioData(output, out_samples * AUDIO_CHANNELS, m_position_in_48k_frames * AUDIO_CHANNELS /* pass in samples */);
-	av_freep(&output);
-	m_position_in_48k_frames += out_samples;
 	m_position += frame->nb_samples * av_q2d(m_formatContext->streams[m_streamId]->time_base);
 }
 
