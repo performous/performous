@@ -1,6 +1,7 @@
 # Nayuki's QR Code generator, C++ version (MIT): https://www.nayuki.io/page/qr-code-generator-library
 #
-# An installed copy is preferred: Debian/Ubuntu libqrcodegencpp-dev (pkg-config qrcodegencpp). Otherwise the
+# An installed copy is preferred: pkg-config qrcodegencpp (Debian/Ubuntu libqrcodegencpp-dev, Fedora
+# libqrcodegencpp-devel), or vcpkg's nayuki-qr-code-generator port (a CMake package). Otherwise the
 # pinned release source is downloaded over HTTPS, its SHA-256 is checked before it is used, and the one source
 # file is built here (the project has no CMake build of its own).
 # Pinned: GitHub's archive of the v1.8.0 tag (the project publishes no C++ release asset). Its SHA-256 is the one
@@ -21,11 +22,18 @@ find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
 	pkg_check_modules(QRCODEGENCPP QUIET IMPORTED_TARGET GLOBAL qrcodegencpp)
 endif()
+if(NOT QRCODEGENCPP_FOUND)
+	find_package(unofficial-nayuki-qr-code-generator CONFIG QUIET)
+endif()
 
 if(QRCODEGENCPP_FOUND)
 	add_library(QrCodeGen::QrCodeGen ALIAS PkgConfig::QRCODEGENCPP)
 	set(QrCodeGen_VERSION "${QRCODEGENCPP_VERSION}")
 	message(STATUS "QR code generator: using installed ${QRCODEGENCPP_VERSION}")
+elseif(TARGET unofficial::nayuki-qr-code-generator::nayuki-qr-code-generator)
+	set_target_properties(unofficial::nayuki-qr-code-generator::nayuki-qr-code-generator PROPERTIES IMPORTED_GLOBAL TRUE)
+	add_library(QrCodeGen::QrCodeGen ALIAS unofficial::nayuki-qr-code-generator::nayuki-qr-code-generator)
+	message(STATUS "QR code generator: using installed unofficial-nayuki-qr-code-generator (vcpkg)")
 elseif(DEFINED QRCODEGEN_ALLOW_DOWNLOAD AND NOT QRCODEGEN_ALLOW_DOWNLOAD AND NOT FETCHCONTENT_SOURCE_DIR_QRCODEGEN)
 	set(QrCodeGen_FOUND FALSE)
 	if(QrCodeGen_FIND_REQUIRED)
