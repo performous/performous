@@ -272,10 +272,19 @@ if(QrCodeGen_FOUND)
 	target_link_libraries(performous PRIVATE QrCodeGen::QrCodeGen)
 	target_compile_definitions(performous PRIVATE USE_QRCODE)
 	message(STATUS "QR code support: Enabled")
-elseif(ENABLE_QRCODE STREQUAL "AUTO")
-	message(STATUS "QR code support: Disabled (qrcodegen is not installed; -DENABLE_QRCODE=ON downloads it)")
 else()
-	message(STATUS "QR code support: Disabled")
+	# NOTICE, not STATUS, so that leaving an optional feature out stands out from the rest of the output
+	if(ENABLE_QRCODE STREQUAL "AUTO")
+		set(QRCODE_REASON "qrcodegen was not found")
+		set(QRCODE_HINT "To build it, install qrcodegen (libqrcodegencpp-dev on Debian and Ubuntu, libqrcodegencpp-devel on Fedora), or configure with -DENABLE_QRCODE=ON to download it.")
+	else()
+		set(QRCODE_REASON "ENABLE_QRCODE is OFF")
+		set(QRCODE_HINT "To build it, configure with -DENABLE_QRCODE=AUTO or -DENABLE_QRCODE=ON.")
+	endif()
+	message(NOTICE
+		"QR code support: Disabled: ${QRCODE_REASON}, so this optional feature is left out.\n"
+		"   The main menu will show the webserver's address as text only, without a QR code to scan.\n"
+		"   ${QRCODE_HINT}")
 endif()
 
 if(WIN32)
