@@ -92,5 +92,9 @@ class SpdLogger {
 	static void initializeSinks(spdlog::level::level_enum const& consoleLevel = spdlog::level::info);
 	static LoggerPtr constructLogger(const LogSystem system);
 	static std::unique_ptr<StderrGrabber> grabber;
+	/// Point to the log file and flush the logs
+	static void finish();
+	/// At exit(), when ~SpdLogger has not run: a library ended the program (Xlib does on an X error)
+	static void onExit();
 
 };

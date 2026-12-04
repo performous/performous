@@ -22,6 +22,7 @@
 #include <cerrno>
 #include <chrono>
 #include <cstddef>
+#include <cstdlib>
 #include <cstdio>
 #include <ctime>
 #include <fstream>
@@ -116,12 +117,17 @@ struct StderrGrabber {
 		logger = std::async(std::launch::async, [fdpipe = fd[0]] {
 			std::string line;
 			unsigned count = 0;
+			bool inError = false;  // The indented lines after an error belong to it (like Xlib's request details)
 			for (char ch; read(fdpipe, &ch, 1) == 1;) {
 				line += ch;
 				if (ch != '\n') continue;
 
 				if (line.substr(9,4) != "]:::" && line.find(" / ERROR") == std::string::npos) { // Don't forward our own errors.
-					SpdLogger::info(LogSystem::STDERR, fmt::format("stderr redirect: {}", line));
+					// Errors of libraries show on the console too (such as Xlib's, just before it exits)
+					inError = line.find("rror") != std::string::npos || (inError && line.front() == ' ');
+					std::string_view const text(line.data(), line.size() - 1);  // Without the newline
+					if (inError) SpdLogger::warn(LogSystem::STDERR, "stderr redirect: {}", text);
+					else SpdLogger::info(LogSystem::STDERR, "stderr redirect: {}", text);
 					++count;
 				}
 				line.clear();
@@ -164,6 +170,7 @@ SpdLogger::SpdLogger (spdlog::level::level_enum const& consoleLevel) {
 		constructLogger(system);
 	}
 	grabber = std::make_unique<StderrGrabber>();
+	std::atexit(onExit);  // Runs before the statics above are destroyed
 }
 
 LoggerPtr SpdLogger::constructLogger(const LogSystem system) {
@@ -275,8 +282,22 @@ void SpdLogger::writeLogHeader(spdlog::filename_t filename, std::FILE* fd, std::
 }
 
 SpdLogger::~SpdLogger() {
-	notice(LogSystem::LOGGER, "More details might be available in {}", PathCache::getLogFilename().u8string());
 	grabber.reset();
+	finish();
+}
+
+void SpdLogger::onExit() {
+	if (!grabber) return;  // Normal end: ~SpdLogger has run
+	// A library called exit() while Performous runs, so other threads are still running too. Log what the
+	// library printed (the reason) and say what happened, then end without destroying the statics under them.
+	grabber.reset();  // Logs the rest of stderr
+	error(LogSystem::STDERR, "A library ended Performous, see the messages above.");
+	finish();
+	std::_Exit(EXIT_FAILURE);
+}
+
+void SpdLogger::finish() {
+	notice(LogSystem::LOGGER, "More details might be available in {}", PathCache::getLogFilename().u8string());
 	spdlog::shutdown();
 }
 
