@@ -209,8 +209,9 @@ namespace {
 			bendInfo.append(" not found; but this is normal if 'Auto' is selected."); // Auto is not a real PaHostApiTypeId, so it will always return paHostApiNotFound
 		}
 		SpdLogger::info(LogSystem::AUDIO, bendInfo);
-		if ((hostApi != paHostApiNotFound) || (val == portaudio::AutoBackendType)) {
-			std::string backendName = (val != portaudio::AutoBackendType) ? Pa_GetHostApiInfo(hostApi)->name : "Auto";
+		PaHostApiInfo const* hostApiInfo = Pa_GetHostApiInfo(hostApi); // nullptr for Auto, or if the index is not valid
+		if (hostApiInfo || (val == portaudio::AutoBackendType)) {
+			std::string backendName = hostApiInfo ? hostApiInfo->name : "Auto";
 			SpdLogger::info(LogSystem::AUDIO, "Currently selected audio backend is: {}", backendName);
 			return backendName;
 		}
