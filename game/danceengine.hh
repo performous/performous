@@ -54,7 +54,8 @@ class DanceEngine {
 	void resetScore();
 
 	// Call these once per frame, in this order: beginFrame, input for each panel press or release, update
-	/// Start a frame at a song time; returns the chart time that the other calls take (the song stands still in stops)
+	/// Start a frame at a song time: apply the stops and score the notes that have left their window.
+	/// Returns the chart time that the other calls take (the song stands still in stops).
 	double beginFrame(double songTime);
 	void input(double time, unsigned panel, bool pressed);
 	void update(double time);
@@ -71,6 +72,9 @@ class DanceEngine {
 	int longestStreak() const { return m_longestStreak; }
 
   private:
+	/// Score the notes that have left their timing window
+	void passNotes(double time);
+
 	Listener& m_listener;
 	Stops const& m_stops;
 	DanceNotes m_notes; /// contains the dancing notes for current game mode and difficulty
