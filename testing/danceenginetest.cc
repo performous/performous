@@ -139,6 +139,15 @@ TEST(DanceEngine, ReleasingAHoldEarlyScoresNothing) {
 	EXPECT_EQ(*p.engine.notes().front().releaseTime, 1.5);
 }
 
+TEST(DanceEngine, AHoldReleasedWithinTheToleranceOfItsEndStillScores) {
+	Player p(makeNotes({hold(0, 1.0, 2.0)}));
+	p.frame(1.0, {{0, true}});
+	p.frame(1.9, {{0, false}});  // 100 ms early: within maxTolerance (150 ms)
+	EXPECT_EQ(p.engine.streak(), 1);
+	p.frame(2.3);
+	EXPECT_EQ(p.engine.score(), 50.0);
+}
+
 TEST(DanceEngine, SteppingOnAMineCostsPointsWithTheMissPenalty) {
 	Player p(makeNotes({tap(0, 1.0), mine(1, 1.5)}));
 	p.step(1.0, 0);
