@@ -2214,11 +2214,12 @@ msgstr "Wciśnij ENTER, aby dodać nowego gracza!"
 msgid "No players worth mentioning!"
 msgstr "Brak graczy do wyróżnienia!"
 
+#. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 #: ../game/screen_players.cc:144
 #, fuzzy
 #| msgid "You reached %1% points!"
-msgid "You reached {0} points!"
-msgstr "Zdobyłeś %1% punktów!"
+msgid "{0} reached {1} points!"
+msgstr "{0} zdobywa {1} punktów!"
 
 #: ../game/screen_players.cc:145
 msgid "Change player with arrow keys."

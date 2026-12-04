@@ -31,6 +31,7 @@ void ScreenPlayers::enter() {
 	m_layout_singer = std::make_unique<LayoutSinger>(m_song->getVocalTrack(0u), m_database, scaler);
 	theme = std::make_unique<ThemeSongs>();
 	m_emptyCover = std::make_unique<Texture>(findFile("no_player_image.svg"));
+	m_trackText = std::make_unique<SvgTxtTheme>(findFile("songs_song.svg"), config["graphic/text_lod"].f());
 	m_search.text.clear();
 	m_players.setFilter(m_search.text);
 	m_audio.fadeout(getGame());
@@ -45,6 +46,7 @@ void ScreenPlayers::exit() {
 
 	m_covers.clear();
 	m_emptyCover.reset();
+	m_trackText.reset();
 	theme.reset();
 	m_video.reset();
 	m_songbg.reset();
@@ -128,6 +130,7 @@ void ScreenPlayers::draw() {
 	std::string music, songbg, video;
 	double videoGap = 0.0;
 	std::string oss_song, oss_order;
+	std::vector<TZoomText> scoreLine; // used instead of oss_song while a score is being entered
 	// Test if there are no players currently selected
 	if (m_players.isEmpty()) {
 		// Format the song information text
@@ -143,7 +146,18 @@ void ScreenPlayers::draw() {
 	} else {
 		// Format the player information text
 
-		oss_song =  fmt::format("{}\n{}", m_database.scores.front().track, fmt::format(_("You reached {0} points!"), m_database.scores.front().score));
+		// A marker glyph in the score's color stands in for "You", reminding players whose score this is
+		ScoreItem const& score = m_database.scores.front();
+		std::string const marker = "\xE2\x96\xA0"; // U+25A0 BLACK SQUARE, as UTF-8 (portable across compiler charsets)
+		// TRANSLATORS: {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
+		std::string const line = fmt::format(_("{0} reached {1} points!"), marker, score.score);
+		auto const pos = line.find(marker);
+		if (pos == std::string::npos) scoreLine.emplace_back(line); // translation without the marker
+		else {
+			if (pos > 0) scoreLine.emplace_back(line.substr(0, pos));
+			scoreLine.emplace_back(marker, score.color);
+			if (pos + marker.size() < line.size()) scoreLine.emplace_back(line.substr(pos + marker.size()));
+		}
 		oss_order = fmt::format("{}\n{} {}\n", _("Change player with arrow keys."), _("Name:"), m_players.current().name);
 		//m_database.queryPerPlayerHiscore(oss_order);
 		oss_order.append("\n");
@@ -199,7 +213,13 @@ void ScreenPlayers::draw() {
 	}
 
 	// Draw song and order texts
-	theme->song.draw(window, oss_song);
+	if (scoreLine.empty()) theme->song.draw(window, oss_song);
+	else {
+		// Segments are drawn side by side at one height, so the track name gets its own line, just above
+		theme->song.draw(window, scoreLine);
+		m_trackText->dimensions.center(theme->song.dimensions.y1() - theme->song.h());
+		m_trackText->draw(window, m_database.scores.front().track);
+	}
 	theme->order.draw(window, oss_order);
 
 	// Schedule playback change if the chosen song has changed
