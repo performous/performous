@@ -11,7 +11,7 @@
 #include <vector>
 
 struct DanceNote {
-	DanceNote(Note note) :
+	DanceNote(Note const& note) :
 		note(note), hitAnim(0.0, 5.0), releaseTime(), error(getNaN()), score(0), isHit(false) {}
 	Note note;
 	AnimValue hitAnim; /// for animating hits (graphics only)

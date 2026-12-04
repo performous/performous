@@ -14,12 +14,12 @@ namespace {
 
 double DanceEngine::points(double error) {
 	double ac = accuracy(error);
-	if (ac > .90) return 50.0;  // Perfect
-	if (ac > .80) return 40.0;  // Excellent
-	if (ac > .70) return 30.0;  // Great
-	if (ac > .60) return 20.0;  // Good
-	if (ac > .40) return 15.0;  // OK
-	if (ac > .20) return 10.0;  // Late/Early
+	if (ac > 0.90) return 50.0;  // Perfect
+	if (ac > 0.80) return 40.0;  // Excellent
+	if (ac > 0.70) return 30.0;  // Great
+	if (ac > 0.60) return 20.0;  // Good
+	if (ac > 0.40) return 15.0;  // OK
+	if (ac > 0.20) return 10.0;  // Late/Early
 	return 5.0;  // Way off
 }
 
