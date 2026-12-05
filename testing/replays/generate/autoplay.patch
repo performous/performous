@@ -1,0 +1,263 @@
+diff --git a/game/audio.cc b/game/audio.cc
+index f1c534e3..738b0e17 100644
+--- a/game/audio.cc
++++ b/game/audio.cc
+@@ -1,3 +1,5 @@
++#include <thread>
++#include <cstdlib>
+ #include "audio.hh"
+ 
+ #include "chrono.hh"
+@@ -467,6 +469,13 @@ int Device::operator()(float const* inbuf, float* outbuf, std::ptrdiff_t frames)
+ 		mics[i]->input(it, it + frames);
+ 	}
+ 	if (outptr) outptr->callback(outbuf, outbuf + 2 * frames, rate);
++	// AUTOPLAY: the null sound device takes samples as fast as it can, play them in real time instead
++	if (outptr && std::getenv("PERFORMOUS_AUTOPLAY")) {
++		static auto const start = std::chrono::steady_clock::now();
++		static double played = 0.0;
++		played += static_cast<double>(frames) / rate;
++		std::this_thread::sleep_until(start + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(played)));
++	}
+ 	return paContinue;
+ } catch (std::exception& e) {
+ 
+diff --git a/game/autoplay.hh b/game/autoplay.hh
+new file mode 100644
+index 00000000..7ee3344d
+--- /dev/null
++++ b/game/autoplay.hh
+@@ -0,0 +1,17 @@
++#pragma once
++// TEST HARNESS ONLY (never committed): plays a scripted game so that the old gameplay code produces reports.
++#include <nlohmann/json.hpp>
++#include <cstdlib>
++#include <fstream>
++#include <optional>
++
++inline nlohmann::json const* autoplaySpec() {
++	static std::optional<nlohmann::json> spec = []() -> std::optional<nlohmann::json> {
++		char const* file = std::getenv("PERFORMOUS_AUTOPLAY");
++		if (!file) return std::nullopt;
++		std::ifstream f(file);
++		return nlohmann::json::parse(f);
++	}();
++	return spec ? &*spec : nullptr;
++}
++inline int g_autoplayPending = 0;
+diff --git a/game/dancegraph.cc b/game/dancegraph.cc
+index a55d1766..540e82d9 100644
+--- a/game/dancegraph.cc
++++ b/game/dancegraph.cc
+@@ -1,4 +1,6 @@
+ #include "dancegraph.hh"
++#include "autoplay.hh"
++#include "log.hh"
+ #include "configuration.hh"
+ #include "song.hh"
+ #include "i18n.hh"
+@@ -212,6 +214,18 @@ void DanceGraph::engine() {
+ 	time -= config["audio/controller_delay"].f();
+ 	doUpdates();
+ 	m_recorder.frame(time);
++	// AUTOPLAY: feed the scripted events that are due (song time before the stops)
++	while (m_autoPos < m_autoEvents.size() && std::get<0>(m_autoEvents[m_autoPos]) <= time) {
++		input::Event ev;
++		ev.source = m_dev->source;
++		ev.devType = m_dev->type;
++		ev.button = input::ButtonId(std::get<1>(m_autoEvents[m_autoPos]));
++		ev.value = std::get<2>(m_autoEvents[m_autoPos]);
++		ev.time = Clock::now();
++		m_dev->pushEvent(ev);
++		++m_autoPos;
++	}
++	double const autoTime = time;
+ 	m_engine.settings.missPenalty = config["game/instrument_miss_penalty"].b();
+ 	time = m_engine.beginFrame(time);
+ 	bool difficulty_changed = false;
+@@ -255,6 +269,21 @@ void DanceGraph::engine() {
+ 	m_engine.update(time);
+ 	if (difficulty_changed) m_dead = 0; // if difficulty is changed, m_dead would get incorrect
+ 	m_recorder.state(m_engine.score(), m_engine.streak(), m_engine.longestStreak(), 0.0);
++	if (m_autoEnd > 0.0 && autoTime > m_autoEnd) {
++		m_autoEnd = -1.0;
++		saveReport();
++		if (--g_autoplayPending == 0) std::_Exit(0);
++	}
++}
++
++void DanceGraph::autoplay(nlohmann::json const& p, double end) {
++	setTrack(p["track"].get<std::string>());
++	if (!difficulty(DanceDifficulty(p["level"].get<int>()))) { SpdLogger::error(LogSystem::INSTRUMENTS, "AUTOPLAY: no such difficulty"); std::_Exit(4); }
++	for (auto const& e: p["events"]) m_autoEvents.emplace_back(e[0].get<double>(), e[1].get<unsigned>(), e[2].get<double>());
++	m_autoEnd = end;
++	m_jointime = -1.0;  // Joined from the start (the audio position is not known yet)
++	setupJoinMenu();
++	m_menu.close();
+ }
+ 
+ void DanceGraph::onStop() {
+diff --git a/game/dancegraph.hh b/game/dancegraph.hh
+index 624a1aa7..a9033841 100644
+--- a/game/dancegraph.hh
++++ b/game/dancegraph.hh
+@@ -16,6 +16,7 @@ class DanceGraph: public InstrumentGraph, private DanceEngine::Listener {
+ 	 */
+ 	void draw(double time) override;
+ 	void engine() override;
++	void autoplay(nlohmann::json const& player, double end);
+ 	std::string getTrack() const override;
+ 	std::string getDifficultyString() const override;
+ 	std::string getModeId() const override;
+@@ -63,5 +64,8 @@ class DanceGraph: public InstrumentGraph, private DanceEngine::Listener {
+ 
+ 	// Misc
+ 	float m_arrow_map[max_panels]; /// game mode dependant mapping of arrows' ordering at cursor
++	std::vector<std::tuple<double, unsigned, double>> m_autoEvents;
++	std::size_t m_autoPos = 0;
++	double m_autoEnd = -1.0;
+ 	GameRecorder m_recorder; /// what happened, for bug reports
+ };
+diff --git a/game/guitargraph.cc b/game/guitargraph.cc
+index 3a34b032..2ab00a86 100644
+--- a/game/guitargraph.cc
++++ b/game/guitargraph.cc
+@@ -3,6 +3,7 @@
+ #include "configuration.hh"
+ #include "fs.hh"
+ #include "log.hh"
++#include "autoplay.hh"
+ #include "song.hh"
+ #include "i18n.hh"
+ #include "graphic/view_trans.hh"
+@@ -288,6 +289,17 @@ void GuitarGraph::engine() {
+ 	// Countdown to start
+ 	double const notesBegin = m_engine.getNotesBeginTime();
+ 	handleCountdown(time, time < notesBegin ? notesBegin : m_jointime+1);
++	// AUTOPLAY: feed the scripted events that are due
++	while (m_autoPos < m_autoEvents.size() && std::get<0>(m_autoEvents[m_autoPos]) <= time) {
++		input::Event ev;
++		ev.source = m_dev->source;
++		ev.devType = m_dev->type;
++		ev.button = input::ButtonId(std::get<1>(m_autoEvents[m_autoPos]));
++		ev.value = std::get<2>(m_autoEvents[m_autoPos]);
++		ev.time = Clock::now();
++		m_dev->pushEvent(ev);
++		++m_autoPos;
++	}
+ 	// Handle all events
+ 	for (input::Event ev; m_dev->getEvent(ev); ) {
+ 		// Lefty mode flip of buttons
+@@ -363,6 +375,22 @@ void GuitarGraph::engine() {
+ 	}
+ 	m_engine.update(time);
+ 	m_recorder.state(m_engine.score(), m_engine.streak(), m_engine.longestStreak(), m_engine.starmeter());
++	if (m_autoEnd > 0.0 && time > m_autoEnd) {
++		m_autoEnd = -1.0;
++		saveReport();
++		if (--g_autoplayPending == 0) std::_Exit(0);
++	}
++}
++
++void GuitarGraph::autoplay(nlohmann::json const& p, double end) {
++	if (!m_drums && !p["track"].get<std::string>().empty()) setTrack(p["track"].get<std::string>());
++	if (!difficulty(Difficulty(p["level"].get<int>()))) { SpdLogger::error(LogSystem::INSTRUMENTS, "AUTOPLAY: no such difficulty"); std::_Exit(4); }
++	m_leftymode.b() = p.value("lefty", false);
++	for (auto const& e: p["events"]) m_autoEvents.emplace_back(e[0].get<double>(), e[1].get<unsigned>(), e[2].get<double>());
++	m_autoEnd = end;
++	m_jointime = -1.0;  // Joined from the start (the audio position is not known yet)
++	setupJoinMenu();
++	m_menu.close();
+ }
+ 
+ void GuitarGraph::saveReport() {
+diff --git a/game/guitargraph.hh b/game/guitargraph.hh
+index ebae4d1c..f2691d05 100644
+--- a/game/guitargraph.hh
++++ b/game/guitargraph.hh
+@@ -19,6 +19,7 @@ class GuitarGraph: public InstrumentGraph, private GuitarEngine::Listener {
+ 	 */
+ 	void draw(double time) override;
+ 	void engine() override;
++	void autoplay(nlohmann::json const& player, double end);
+ 	std::string getTrack() const override;
+ 	std::string getDifficultyString() const override;
+ 	std::string getModeId() const override;
+@@ -99,5 +100,8 @@ class GuitarGraph: public InstrumentGraph, private GuitarEngine::Listener {
+ 	AnimValue m_errorMeterFlash;
+ 	AnimValue m_errorMeterFade;
+ 	AnimValue m_drumJump;
++	std::vector<std::tuple<double, unsigned, double>> m_autoEvents;
++	std::size_t m_autoPos = 0;
++	double m_autoEnd = -1.0;
+ 	GameRecorder m_recorder; /// what happened, for bug reports
+ };
+diff --git a/game/main.cc b/game/main.cc
+index 364d5728..c138e678 100644
+--- a/game/main.cc
++++ b/game/main.cc
+@@ -15,6 +15,7 @@
+ #include "graphic/window.hh"
+ #include "webcam.hh"
+ #include "webserver.hh"
++#include "autoplay.hh"
+ 
+ // Screens
+ #include "screen_intro.hh"
+@@ -150,6 +151,20 @@ void mainLoop(std::string const& songlist) {
+ 	while (!gm.isFinished()) {
+ 		Profiler prof("mainloop");
+ 		bool benchmarking = config["graphic/fps"].b();
++		if (static bool autoStarted = false; !autoStarted && songs.doneLoading && autoplaySpec()) {
++			autoStarted = true;
++			songs.update();
++			bool found = false;
++			for (std::size_t i = 0; i < songs.size(); ++i) {
++				if (songs[i]->path.string().find((*autoplaySpec())["song"].get<std::string>()) == std::string::npos) continue;
++				auto& ss = dynamic_cast<ScreenSing&>(*gm.getScreen("Sing"));
++				ss.setSong(songs[i]);
++				gm.activateScreen("Sing");
++				found = true;
++				break;
++			}
++			if (!found) { SpdLogger::error(LogSystem::LOGGER, "AUTOPLAY: song not found"); std::_Exit(3); }
++		}
+ 		if (songs.doneLoading == true && songs.displayedAlert == false) {
+ 			gm.dialog(fmt::format(_("Done Loading!\n Loaded {0} songs."), songs.loadedSongs()));
+ 			songs.displayedAlert = true;
+diff --git a/game/screen_sing.cc b/game/screen_sing.cc
+index 35d65cc7..190660a1 100644
+--- a/game/screen_sing.cc
++++ b/game/screen_sing.cc
+@@ -1,4 +1,5 @@
+ #include "screen_sing.hh"
++#include "autoplay.hh"
+ 
+ #include "backgrounds.hh"
+ #include "dancegraph.hh"
+@@ -534,6 +535,25 @@ namespace {
+ }
+ 
+ void ScreenSing::prepare() {
++	if (static bool autoCreated = false; !autoCreated && autoplaySpec()) {
++		autoCreated = true;
++		unsigned n = 0;
++		for (auto const& p: (*autoplaySpec())["players"]) {
++			bool drums = p["drums"].get<bool>();
++			auto source = input::SourceId(p["keyboard"].get<bool>() ? input::SourceType::KEYBOARD : input::SourceType::JOYSTICK, 7, n++);
++			if (p.value("dance", false)) {
++				auto dev = std::make_shared<input::Device>(source, input::DevType::DANCEPAD);
++				m_instruments.push_back(std::make_unique<DanceGraph>(getGame(), m_audio, *m_song, dev));
++				dynamic_cast<DanceGraph&>(*m_instruments.back()).autoplay(p, (*autoplaySpec())["end"].get<double>());
++				++g_autoplayPending;
++				continue;
++			}
++			auto dev = std::make_shared<input::Device>(source, drums ? input::DevType::DRUMS : input::DevType::GUITAR);
++			m_instruments.push_back(std::make_unique<GuitarGraph>(getGame(), m_audio, *m_song, dev, m_instruments.size()));
++			dynamic_cast<GuitarGraph&>(*m_instruments.back()).autoplay(p, (*autoplaySpec())["end"].get<double>());
++			++g_autoplayPending;
++		}
++	}
+ 	// Enable/disable controllers as needed (mostly so that keyboard navigation will not be obstructed).
+ 	getGame().controllers.enableEvents(m_song->hasControllers() && !m_menu.isOpen() && !m_score_window.get());
+ 	double time = m_audio.getPosition();

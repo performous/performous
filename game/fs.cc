@@ -16,6 +16,10 @@
 #include <boost/range.hpp>
 
 #if (BOOST_OS_WINDOWS)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>  // Before the other Windows headers, which need its types
 #include <shlobj.h>
 #endif
 
@@ -78,7 +82,9 @@ void PathCache::pathBootstrap() {
 			if (!share.empty()) {
 				break; // Found
 			}
-			base = base.parent_path();
+			// The parent of the root folder is the root folder itself, so stop there: an empty base
+			// makes the next iteration throw.
+			base = (base == base.parent_path()) ? fs::path() : base.parent_path();
 		} while (true);
 		// Use locale .mo files from build folder?
 		if (Platform::currentOS() == Platform::HostOS::OS_WIN) {
@@ -149,7 +155,7 @@ void PathCache::pathBootstrap() {
 				break;
 			default:
 				char const* p = getenv("XDG_DATA_HOME");
-				data = (p ? p / performous : home / ".local" / SHARED_DATA_DIR);
+				data = (p ? p / performous : home / ".local" / performous);
 		}
 	}
 	// Cache

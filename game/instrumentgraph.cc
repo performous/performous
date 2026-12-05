@@ -3,6 +3,10 @@
 #include "graphic/glutil.hh"
 #include "theme.hh"
 #include "graphic/view_trans.hh"
+#include "config.hh"
+#include "gamerecorder.hh"
+#include "log.hh"
+#include "platform.hh"
 
 namespace {
 	const double join_delay = 3.0; // Time after join menu before playing when joining mid-game
@@ -56,6 +60,7 @@ bool InstrumentGraph::dead() const { return m_jointime != m_jointime || m_dead >
 void InstrumentGraph::setupPauseMenu() {
 	m_menu.clear();
 	m_menu.add(MenuOption(_("Resume"), _("Back to performing!")));
+	if (canSaveReport()) m_menu.add(MenuOption(_("Save for a bug report"), _("Save this game so that it\ncan be attached to a bug report"))).call([this] { saveReport(); });
 	m_menu.add(MenuOption(_("Rejoin"), _("Change selections"))).changer(m_rejoin);
 	m_menu.add(MenuOption(_("Restart"), _("Start the song\nfrom the beginning"))).screen("Sing");
 	m_menu.add(MenuOption(_("Quit"), _("Exit to song browser"))).screen("Songs");
@@ -243,4 +248,42 @@ void InstrumentGraph::unjoin() {
 	m_bigStreak = 0;
 	m_countdown = 3;
 	m_ready = false;
+}
+
+nlohmann::json InstrumentGraph::reportBase(fs::path const& notesFile) const {
+	auto os = []() -> std::string {
+		switch (Platform::currentOS()) {
+			case Platform::HostOS::OS_WIN: return "windows";
+			case Platform::HostOS::OS_LINUX: return "linux";
+			case Platform::HostOS::OS_MAC: return "macos";
+			case Platform::HostOS::OS_BSD: return "bsd";
+			default: return "unix";
+		}
+	};
+	return {
+		{"format", "performous-game-report"},
+		{"formatVersion", 1},
+		{"performous", VERSION},
+		{"environment", {{"os", os()}}},
+		{"song", {{"fingerprint", songFingerprint(notesFile)}, {"format", notesFile.extension().string()}}},
+	};
+}
+
+std::string InstrumentGraph::reportDevice() const {
+	switch (m_dev->source.type) {
+		case input::SourceType::KEYBOARD: return "keyboard";
+		case input::SourceType::JOYSTICK: return "joystick";
+		case input::SourceType::MIDI: return "midi";
+		default: return "other";
+	}
+}
+
+void InstrumentGraph::writeReport(nlohmann::json const& report) {
+	try {
+		fs::path file = saveGameReport(report);
+		m_game.flashMessage(_("Saved for a bug report:") + std::string("\n") + file.filename().string());
+	} catch (std::exception const& e) {
+		SpdLogger::error(LogSystem::INSTRUMENTS, "Cannot save the game report: {}", e.what());
+		m_game.flashMessage(_("Could not save the game for a bug report"));
+	}
 }

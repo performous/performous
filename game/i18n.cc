@@ -6,6 +6,7 @@
 #include "log.hh"
 #include "unicode.hh"
 
+#include <boost/locale/util.hpp>
 #include <unicode/locid.h>
 
 std::pair<std::string, std::string> TranslationEngine::m_currentLanguage{"en_US.UTF-8", "English" };

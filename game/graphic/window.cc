@@ -172,7 +172,7 @@ void Window::start() {
 		if (winOrigin.y == 0) {
 			winOrigin.y = SDL_WINDOWPOS_UNDEFINED;
 		}
-		SpdLogger::info(LogSystem::OPENGL, "Creating window, dimensions={}x{} on screen coordinates={},{}", width, height, winOrigin.x, winOrigin.y);
+		SpdLogger::notice(LogSystem::OPENGL, "Creating window, dimensions={}x{} on screen coordinates={},{}", width, height, winOrigin.x, winOrigin.y);
 		screen.reset(SDL_CreateWindow(PACKAGE " " VERSION, winOrigin.x, winOrigin.y, width, height, flags));
 		if (!screen) {
 			throw std::runtime_error(std::string("SDL_CreateWindow failed: ") + SDL_GetError());
@@ -208,6 +208,7 @@ void Window::start() {
 }
 
 Window::~Window() {
+	m_fbo.reset();  // Members are destroyed after glContext is deleted (declaration order): free GL objects while it is current
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindBuffer(GL_UNIFORM_BUFFER, 0);
 	glBindVertexArray(0);
@@ -261,6 +262,7 @@ void Window::createShaders() {
 	  .bindUniformBlocks();
 
 	updateColor();
+	clearLyricHighlight();  // Nothing is recoloured until LyricColorTrans sets real lyric colours
 	view(0);  // For loading screens
 }
 
@@ -278,6 +280,10 @@ void Window::initBuffers() {
 	glBindVertexArray(Window::m_vao);
 	glGenBuffers(1, &Window::m_vbo); // Create VBO.
 	glGenBuffers(1, &Window::m_ubo); // Create UBO.
+	// Allocate the UBO storage once, for all uniform blocks. Its initial contents are undefined;
+	// createShaders() writes defaults into any block that is not otherwise written before use.
+	glBindBuffer(GL_UNIFORM_BUFFER, Window::m_ubo);
+	glBufferData(GL_UNIFORM_BUFFER, glutil::danceNoteUniforms::offset() + glutil::danceNoteUniforms::size(), nullptr, GL_DYNAMIC_DRAW);
 
 	GLsizei stride = glutil::VertexArray::stride();
 	glBindBuffer(GL_ARRAY_BUFFER, Window::m_vbo);
@@ -317,10 +323,9 @@ void Window::updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& 
 	glBufferSubData(GL_UNIFORM_BUFFER, m_lyricColorUniforms.offset(), m_lyricColorUniforms.size(), &m_lyricColorUniforms);
 }
 
-void Window::updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& stroke) {
-	m_lyricColorUniforms.newFill = fill;
-	m_lyricColorUniforms.newStroke = stroke;
-	glBufferSubData(GL_UNIFORM_BUFFER, m_lyricColorUniforms.offset(), m_lyricColorUniforms.size(), &m_lyricColorUniforms);
+void Window::clearLyricHighlight() {
+	glmath::vec4 const noRecolour(-1.0f);
+	updateLyricHighlight(noRecolour, noRecolour, noRecolour, noRecolour);
 }
 
 void Window::updateTransforms() {

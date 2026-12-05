@@ -6,24 +6,40 @@ set(SOURCE_FILES
 	"colortest.cc"
 	"configitemtest.cc"
 	"cycletest.cc"
+	"danceenginetest.cc"
 	"fixednotegraphscalertest.cc"
+	"gamerecordertest.cc"
+	"gamereplay.cc"
+	"gamereplaytest.cc"
+	"guitarenginetest.cc"
 	"microphones_test.cc"
+	"midifiletest.cc"
 	"notegraphscalerfactorytest.cc"
+	"playlisttest.cc"
+	"songparserfactorytest.cc"
+	"smsongparsertest.cc"
+	"txtsongparsertest.cc"
 	"ringbuffertest.cc"
 	"utiltest.cc"
+	"xmlsongparsertest.cc"
 	"imagetypetest.cc"
+	"texturejobqueuetest.cc"
 
 	"main.cc"
 	"printer.cc"
+	"stubs.cc"
 )
 set(GAME_SOURCES
 	"../game/analyzer.cc"
 	"../game/color.cc"
 	"../game/configitem.cc"
+	"../game/danceengine.cc"
 	"../game/dynamicnotegraphscaler.cc"
 	"../game/execname.cc"
 	"../game/fixednotegraphscaler.cc"
 	"../game/fs.cc"
+	"../game/gamerecorder.cc"
+	"../game/guitarengine.cc"
 	"../game/image.cc"
 	"../game/log.cc"
 	"../game/microphones.cc"
@@ -31,8 +47,21 @@ set(GAME_SOURCES
 	"../game/notes.cc"
 	"../game/notegraphscalerfactory.cc"
 	"../game/platform.cc"
+	"../game/playlist.cc"
 	"../game/tone.cc"
 	"../game/util.cc"
+
+	"../game/i18n.cc"
+	"../game/midifile.cc"
+	"../game/midiparser.cc"
+	"../game/song.cc"
+	"../game/songparser-ini.cc"
+	"../game/songparser-sm.cc"
+	"../game/songparser-txt.cc"
+	"../game/songparser-xml.cc"
+	"../game/songparserfactory.cc"
+	"../game/songparserutil.cc"
+	"../game/unicode.cc"
 )
 
 set(GTEST_REQUIRED "")
@@ -47,11 +76,12 @@ if(GTest_FOUND)
 	message(STATUS "Testing enabled: Building test host")
 
 	set(SOURCES ${SOURCE_FILES} ${HEADER_FILES} ${GAME_SOURCES})
-	
-	add_executable(performous_test ${SOURCES})
 
-	find_package(Boost 1.55 REQUIRED COMPONENTS program_options iostreams system locale)
-	target_link_libraries(performous_test PRIVATE ${Boost_LIBRARIES})
+	add_executable(performous_test ${SOURCES})
+	target_compile_definitions(performous_test PRIVATE REPLAY_DIR="${CMAKE_CURRENT_SOURCE_DIR}/replays")
+
+	find_package(Boost 1.70 CONFIG REQUIRED COMPONENTS program_options iostreams locale)
+	target_link_libraries(performous_test PRIVATE Boost::boost Boost::iostreams Boost::program_options Boost::locale)
 
 	find_package(fmt 8.1 REQUIRED CONFIG)
 	target_link_libraries(performous_test PRIVATE fmt::fmt)
@@ -64,6 +94,12 @@ if(GTest_FOUND)
 	find_package(ICU 65 REQUIRED uc data i18n io)
 	target_link_libraries(performous_test PRIVATE ICU::uc ICU::data ICU::i18n ICU::io)
 
+	find_package(LibXML++ REQUIRED)
+	target_include_directories(performous_test SYSTEM PRIVATE ${LibXML++_INCLUDE_DIRS})
+	target_link_libraries(performous_test PRIVATE ${LibXML++_LIBRARIES})
+
+	find_package(Ced REQUIRED)
+	target_link_libraries(performous_test PRIVATE ced)
 
 	find_package(Spdlog REQUIRED MODULE)
 
@@ -74,12 +110,10 @@ if(GTest_FOUND)
 
 	target_include_directories(performous_test PRIVATE ".." "../game" "${Performous_BINARY_DIR}/game")
 
-	if(WIN32 AND MSVC)
-#		target_compile_options(performous_test PUBLIC /WX)
-	else()
-		target_compile_options(performous_test PUBLIC -Werror)
+	if(PERFORMOUS_WERROR)
+		target_compile_options(performous_test PUBLIC ${PERFORMOUS_WERROR_FLAG})
 	endif()
-	
+
 	find_package(SDL2 REQUIRED)
 	if (TARGET SDL2::SDL2)
 		target_link_libraries(performous_test PRIVATE SDL2::SDL2)

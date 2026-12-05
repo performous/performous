@@ -6,6 +6,7 @@
 #include "audio.hh"
 #include "animvalue.hh"
 #include "notes.hh"
+#include "playevent.hh"
 #include "controllers.hh"
 #include "texture.hh"
 #include "opengl_text.hh"
@@ -16,6 +17,8 @@
 #include "util.hh"
 #include "graphic/color_trans.hh"
 #include "graphic/transform.hh"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <cstdint>
 
@@ -60,8 +63,6 @@ class Popup {
 };
 
 
-const unsigned max_panels = 10; // Maximum number of arrow lines / guitar frets
-
 class Audio;
 class Game;
 class Song;
@@ -87,6 +88,8 @@ public:
 	// General shared functions
 	bool dead() const;
 	void setupPauseMenu();
+	virtual bool canSaveReport() const { return false; } ///< Can this player's game be saved for a bug report?
+	virtual void saveReport() {}
 	void doUpdates();
 	void drawMenu();
 	void toggleMenu(int forcestate = -1); // 0 = close, 1 = open, -1 = auto/toggle
@@ -100,8 +103,8 @@ public:
 	bool menuOpen() const { return m_menu.isOpen(); }
 	void position(float cx, float width) { m_cx.setTarget(cx); m_width.setTarget(width); }
 	size_t stream() const { return m_stream; }
-	double correctness() const { return m_correctness.get(); }
-	unsigned getScore() const { return static_cast<unsigned>(clamp(m_score * m_scoreFactor, 0.0, 10000.0)); }
+	virtual double correctness() const { return m_correctness.get(); }
+	virtual unsigned getScore() const { return static_cast<unsigned>(clamp(m_score * m_scoreFactor, 0.0, 10000.0)); }
 	input::DevType getGraphType() const { return m_dev->type; }
 	virtual double getWhammy() const { return 0; }
 	bool isKeyboard() const { return m_dev->source.isKeyboard(); }
@@ -114,16 +117,7 @@ public:
 	size_t m_stream; /// audio stream number
 	input::DevicePtr m_dev;
 	AnimValue m_cx, m_width; /// controls horizontal position and width smoothly
-	struct Event {
-		double time;
-		AnimValue glow;
-		AnimValue whammy;
-		unsigned type; // 0 = miss (pick), 1 = tap, 2 = pick
-		int fret;
-		Duration const* dur;
-		double holdTime;
-		Event(double t, unsigned ty, int f = -1, Duration const* d = nullptr): time(t), glow(0.0, 5.0), whammy(0.0, 0.5), type(ty), fret(f), dur(d), holdTime(d ? d->begin : getNaN()) { if (type > 0) glow.setValue(1.0); }
-	};
+	using Event = PlayEvent;
 	typedef std::vector<Event> Events;
 	Events m_events;
 	typedef std::vector<Popup> Popups;
@@ -133,6 +127,12 @@ public:
 	// Shared functions for derived classes
 	void drawPopups();
 	void handleCountdown(double time, double beginTime);
+	/// A game report (see GameRecorder) with what does not depend on the instrument, for the song in notesFile
+	nlohmann::json reportBase(fs::path const& notesFile) const;
+	/// The player's controller, as named in game reports
+	std::string reportDevice() const;
+	/// Save a game report and tell the player where
+	void writeReport(nlohmann::json const& report);
 
 	// Functions not really shared, but needed here
 	Color const& color(unsigned fret) const;

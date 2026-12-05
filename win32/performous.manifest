@@ -1,19 +1,45 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-    <application xmlns="urn:schemas-microsoft-com:asm.v3">
-        <windowsSettings>
-            <longPathAware>true</longPathAware>
-            <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
-        </windowsSettings>
-    </application>
+<!--
+  Performous application manifest (Windows).
 
-    <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
-        <application>
-            <supportedOS Id="{35138b9a-5d96-4fbd-8e2d-a2440225f93a}"/> <!-- Win7 -->
-            <supportedOS Id="{1f676c76-80e1-4239-95bb-83d0f6d0da78}"/> <!-- Win8 -->
-            <supportedOS Id="{4a2f28e3-53b9-4441-ba9c-d69d4a4a6e38}"/> <!-- Win8.1 -->
-            <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/> <!-- Win10 -->
-            <supportedOS Id="{d6a1f02d-8b3a-4b2e-85b7-69b98c31f4a7}"/> <!-- Win11 -->
-        </application>
-    </compatibility>
+  activeCodePage=UTF-8 makes the process ANSI code page UTF-8 (Windows 10 1903+; ignored on older
+  versions). Narrow-string APIs - std::filesystem::path::string(), getenv(), fopen(), and the
+  libraries we bundle - can then represent any path. Without it, a path containing a character outside
+  the system's legacy code page (e.g. Japanese on a Polish system) makes path::string() throw
+  "No mapping for the Unicode character exists in the target multi-byte code page" (issue #1093).
+
+  longPathAware lifts the 260-character MAX_PATH limit, where the system's LongPathsEnabled policy allows it
+  (Windows 10 1607+). dpiAware true/pm makes the process per-monitor DPI aware, so Windows does not scale it up
+  as a blurry bitmap on high-DPI monitors.
+
+  trustInfo and compatibility mirror the defaults the toolchains would otherwise provide, because on
+  MinGW this manifest replaces the default one (on MSVC it is merged, with /MANIFESTUAC:NO).
+-->
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+      <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+    </windowsSettings>
+  </application>
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+    <security>
+      <requestedPrivileges>
+        <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <!-- Windows 10 and 11 -->
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+      <!-- Windows 8.1 -->
+      <supportedOS Id="{1f676c76-80e1-4239-95bb-83d0f6d0da78}"/>
+      <!-- Windows 8 -->
+      <supportedOS Id="{4a2f28e3-53b9-4441-ba9c-d69d4a4a6e38}"/>
+      <!-- Windows 7 -->
+      <supportedOS Id="{35138b9a-5d96-4fbd-8e2d-a2440225f93a}"/>
+    </application>
+  </compatibility>
 </assembly>

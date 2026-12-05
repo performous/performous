@@ -2,8 +2,15 @@ version: ''
 prefix: '/opt/local'
 variants:
   select:
+    - clang18
+    - gfortran
+    - ffmpeg7
+    - python314
     - quartz
   deselect:
+    - python313
+    - python315
     - x11
     - universal
+    - dbus
 ports:

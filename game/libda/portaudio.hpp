@@ -16,25 +16,27 @@
 #include <cstdlib>
 #include <future>
 #include <iostream>
-#include <regex>
+#include <list>
 #include <set>
 #include <stdexcept>
+#include <vector>
 
 #define PORTAUDIO_CHECKED(func, args) portaudio::internal::check(func args, #func)
+
+namespace portaudio {
 
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wconversion"
-const PaHostApiTypeId V1337 = PaHostApiTypeId(1337);
+	inline const PaHostApiTypeId AutoBackendType = PaHostApiTypeId(1337);
 #pragma GCC diagnostic pop
 #else
 #pragma warning(push)
 #pragma warning(disable: 4244)  // C4244  "possible loss of data"
-const PaHostApiTypeId V1337 = PaHostApiTypeId(1337);
+	inline const PaHostApiTypeId AutoBackendType = PaHostApiTypeId(1337);
 #pragma warning(pop)
 #endif
 
-namespace portaudio {
 	class Error: public std::runtime_error {
 	public:
 		Error(PaError code_, char const* func_):
@@ -78,52 +80,11 @@ namespace portaudio {
 	typedef std::vector<DeviceInfo> DeviceInfos;
 	struct AudioDevices {
 		static int count() { return Pa_GetDeviceCount(); }
-		static const PaHostApiTypeId AutoBackendType {V1337};
 		static PaHostApiTypeId defaultBackEnd() {
 			return PaHostApiTypeId(Platform::defaultBackEnd());
 		}
 		/// Constructor gets the PA devices into a vector
-		AudioDevices(PaHostApiTypeId backend = AutoBackendType) {
-			PaHostApiIndex backendIndex = Pa_HostApiTypeIdToHostApiIndex((backend == AutoBackendType ? defaultBackEnd() : backend));
-			if (backendIndex == paHostApiNotFound) backendIndex = Pa_HostApiTypeIdToHostApiIndex(defaultBackEnd());
-			for (int i = 0, end = Pa_GetHostApiInfo(backendIndex)->deviceCount; i != end; ++i) {
-				PaDeviceInfo const* info = Pa_GetDeviceInfo(Pa_HostApiDeviceIndexToDeviceIndex(backendIndex, i));
-				if (!info) continue;
-				std::string name = UnicodeUtil::convertToUTF8(info->name);
-				/// Omit some useless legacy devices of PortAudio/ALSA from our list
-				for (auto const& dev: { "front", "surround40", "surround41", "surround50", "surround51", "surround71", "iec958", "spdif", "dmix" }) {
-					if (name.find(dev) != std::string::npos) name.clear();
-				}
-				if (name.empty()) continue;  // No acceptable device found
-				// Verify that the name is unique (haven't seen duplicate names occur though)
-				std::string n = name;
-				while (true) {
-					int num = 1;
-					for (auto& dev: devices) if (dev.name == n) goto rename;  // FIXME: Possibly use std::find_if instead?
-					break;
-				rename:
-					n = fmt::format("{} #{}", name, ++num);
-				};
-				devices.push_back(DeviceInfo(i, name, info->maxInputChannels, info->maxOutputChannels, Pa_HostApiDeviceIndexToDeviceIndex(backendIndex, i)));
-			}
-			for (auto& dev: devices) {
-				// Array of regex - replacement pairs
-				static char const* const replacements[][2] = {
-					{ "\\(hw:\\d+,", "(hw:," },  // Remove ALSA device numbers
-					{ " \\(.*\\)", "" },  // Remove the parenthesis part entirely
-				};
-				for (auto const& rep: replacements) {
-					std::string flex = std::regex_replace(dev.flex, std::regex(rep[0]), rep[1]);
-					if (flex == dev.flex) continue;  // Nothing changed
-					// Verify that flex doesn't find any wrong devices
-					bool fail = false;
-					try {
-						if (find(flex, false, 0).idx != dev.idx) fail = true;
-					} catch (...) {}  // Failure to find anything is success
-					if (!fail) dev.flex = flex;
-				}
-			}
-		}
+		AudioDevices(PaHostApiTypeId backend = portaudio::AutoBackendType);
 		/// Get a printable dump of the devices
 		std::string dump() const {
 			std::string dump;

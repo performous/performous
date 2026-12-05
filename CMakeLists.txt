@@ -11,6 +11,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/Modules/")
 
+if(APPLE)
+	include(DarwinVersionedPortPrefixes)
+endif()
+
 if(NOT PERFORMOUS_VERSION)
     message("No project version specified. Determining latest tag..")
     include(GetGitRevisionDescription)
@@ -42,6 +46,20 @@ endif(NOT DEFINED CMAKE_BUILD_TYPE)
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
 	add_definitions("-DNDEBUG")
 endif()
+
+if(MSVC)
+	set(PERFORMOUS_WERROR_FLAG /WX)
+else()
+	set(PERFORMOUS_WERROR_FLAG -Werror)
+endif()
+if(DEFINED CMAKE_COMPILE_WARNING_AS_ERROR)
+	set(_default_werror ${CMAKE_COMPILE_WARNING_AS_ERROR})
+elseif(WIN32 AND MSVC)
+	set(_default_werror OFF)
+else()
+	set(_default_werror ON)
+endif()
+option(PERFORMOUS_WERROR "Treat warnings as errors" ${_default_werror})
 
 if(WIN32)
 	if (MINGW)
@@ -144,6 +162,8 @@ set_property(CACHE BUILD_TESTS PROPERTY STRINGS AUTO ON OFF)
 
 
 if(BUILD_TESTS STREQUAL "AUTO" OR BUILD_TESTS STREQUAL "ON")
+	# Show what a failing test printed when running the test target (ninja test), as CI does
+	set(CMAKE_CTEST_ARGUMENTS --output-on-failure)
 	enable_testing()
 	add_subdirectory(testing)
 endif()
@@ -188,14 +208,9 @@ set(CPACK_NSIS_MUI_HEADERIMAGE "${CMAKE_CURRENT_SOURCE_DIR}/win32/nsis\\\\header
 set(CPACK_NSIS_MANIFEST_DPI_AWARE ON)
 set(CPACK_NSIS_BRANDING_TEXT "Performous installer ${PROJECT_VERSION} 2009-${YEAR}")
 
-# macOS specific settings
-set(CPACK_BUNDLE_NAME "Performous")
-set(CPACK_BUNDLE_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/osx-utils/resources/Info.plist")
-set(CPACK_BUNDLE_ICON "${CMAKE_CURRENT_SOURCE_DIR}/osx-utils/resources/Performous.icns")
-
 if (APPLE)
 	set(CPACK_SOURCE_GENERATOR "")
-	set(CPACK_GENERATOR "Bundle")
+	set(CPACK_GENERATOR "")
 	set(CMAKE_XCODE_ATTRIBUTE_MARKETING_VERSION "${PROJECT_VERSION}")
 	set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.performous.Performous")
 	set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO")

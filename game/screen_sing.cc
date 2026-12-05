@@ -14,7 +14,7 @@
 #include "microphones.hh"
 #include "platform.hh"
 #include "screen_players.hh"
-#include "songparser.hh"
+#include "songparserutil.hh"
 #include "util.hh"
 #include "video.hh"
 #include "webcam.hh"
@@ -23,9 +23,11 @@
 #include "graphic/video_driver.hh"
 
 #include <fmt/format.h>
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <cmath>
+#include <thread>
 #include <utility>
 
 namespace {
@@ -121,12 +123,21 @@ void ScreenSing::setupVocals() {
 		Engine::VocalTrackPtrs selectedTracks;
 		auto& analyzers = m_audio.analyzers();
 		//size_t players = (analyzers.empty() ? 1 : analyzers.size());  // Always at least 1; should be number of mics
-		std::set<VocalTrack*> shownTracks;  // Tracks to be included in layout_singer (stored by name for proper sorting and merging duplicates)
+		std::vector<VocalTrack*> shownTracks;  // Tracks to be included in layout_singer (preserve player order, merge duplicates)
 		for (size_t player = 0; player < players(); ++player) {
 			VocalTrack* vocal = &m_song->getVocalTrack(m_vocalTracks[(m_duet.ui() == 0u ? player : 0u)].ui());
 			selectedTracks.push_back(vocal);
-			shownTracks.insert(vocal);
+			if (std::find(shownTracks.begin(), shownTracks.end(), vocal) == shownTracks.end()) {
+				shownTracks.push_back(vocal);
+			}
 		}
+
+		std::string shownTracksStr;
+		for (size_t i = 0; i < shownTracks.size(); ++i) {
+			if (!shownTracksStr.empty()) shownTracksStr += ", ";
+			shownTracksStr += shownTracks[i]->name;
+		}
+		SpdLogger::debug(LogSystem::SINGING, "Vocal layout order={} (top-to-bottom)", shownTracksStr);
 
 		//if (shownTracks.size() > 2) throw std::runtime_error("Too many tracks chosen. Only two vocal tracks can be used simultaneously.")
 		for (auto const& trk: shownTracks) {
@@ -195,6 +206,7 @@ void ScreenSing::exit() {
 	m_song->dropNotes();
 	m_menuTheme.reset();
 	theme.reset();
+	m_exitFadingOut = false;
 	m_audio.fadeout(getGame(), 0);
 	if (m_audio.isPaused()) m_audio.togglePause();
 	getGame().showLogo();
@@ -307,7 +319,13 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 	Song::Status status = m_song->status(time, this);
 	// When score window is displayed
 	if (m_score_window.get()) {
-		if (nav == input::NavButton::START || nav == input::NavButton::CANCEL) activateNextScreen();
+		if (nav == input::NavButton::START || nav == input::NavButton::CANCEL) {
+			// Fade the outro out before leaving; a second press during the fade leaves immediately
+			if (!m_exitFadingOut && m_audio.isPlaying() && !m_audio.isPaused()) {
+				m_audio.fadeoutCurrent();
+				m_exitFadingOut = true;
+			} else activateNextScreen();
+		}
 		return;  // The rest are only available when score window is not displayed
 	}
 	// Instant quit with CANCEL at the very beginning
@@ -481,9 +499,19 @@ void ScreenSing::manageEvent(SDL_Event event) {
 			for (unsigned i = 0; i < m_layout_singer.size(); ++i)
 				m_layout_singer[i]->reset();
 		// Reload current song
-		if (key == SDL_SCANCODE_R) {
-			exit(); m_song->reload(); enter();
-			m_audio.seek(time);
+		if (key == SDL_SCANCODE_R && event.key.keysym.mod & KMOD_SHIFT) {
+			exit();
+			m_song->reload();
+			enter();
+			m_audio.pause();
+			std::this_thread::sleep_for(500ms);
+			m_audio.seekPos(time);
+		}
+		// Just restart
+		else if (key == SDL_SCANCODE_R) {
+			exit();
+			m_song->reload();
+			enter();
 		}
 	}
 }
@@ -640,10 +668,15 @@ void ScreenSing::draw() {
 	} else {
 		if (m_score_window.get()) {
 			// Score window has been created (we are near the end)
+			if (m_exitFadingOut && !m_audio.isPlaying()) { activateNextScreen(); return; }  // Exit fade finished
 			if (m_score_window->empty()) {  // No players to display scores for
 				if (!m_audio.isPlaying()) { activateNextScreen(); return; }
 			} else {  // Window being displayed
-				if (m_quitTimer.get() == 0.0 && !m_audio.isPaused()) { activateNextScreen(); return; }
+				if (m_quitTimer.get() == 0.0 && !m_audio.isPaused() && !m_exitFadingOut) {
+					// Results timeout: fade the outro out too, then leave once the fade finishes (handled above)
+					if (m_audio.isPlaying()) { m_audio.fadeoutCurrent(); m_exitFadingOut = true; }
+					else { activateNextScreen(); return; }
+				}
 				m_score_window->draw();
 			}
 		}

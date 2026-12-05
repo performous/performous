@@ -174,7 +174,7 @@ AudioBuffer::AudioBuffer(fs::path const& file, unsigned rate, size_t size):
 				if (m_seek_asked) {
 					m_seek_asked = false;
 					m_write_pos = m_read_pos;
-					auto seek_pos = static_cast<double>(m_read_pos) / double(AV_TIME_BASE);
+					auto seek_pos = static_cast<double>(m_read_pos) / double(m_sps);  // m_read_pos counts interleaved samples
 
 					UnlockGuard<decltype(l)> unlocked(l); // release lock during seek
 					ffmpeg->seek(seek_pos);
@@ -193,9 +193,17 @@ AudioBuffer::AudioBuffer(fs::path const& file, unsigned rate, size_t size):
 					// was asked and return back reading frames
 					m_cond.wait(l, [this]{ return m_quit || m_seek_asked; });
 				} catch (const std::exception& e) {
-					UnlockGuard<decltype(l)> unlocked(l); // unlock while doing IOs
-					SpdLogger::error(LogSystem::FFMPEG, "Error={}.", e.what());
-					if (++errors > 2) SpdLogger::error(LogSystem::FFMPEG, "Terminating due to multiple errors.");
+					{
+						UnlockGuard<decltype(l)> unlocked(l); // unlock while doing IOs
+						SpdLogger::error(LogSystem::FFMPEG, "Error={}.", e.what());
+					}
+					if (++errors > 2) {
+						SpdLogger::error(LogSystem::FFMPEG, "Terminating due to multiple errors.");
+						// Stop decoding as if at EOF instead of retrying forever; a seek may still restart it
+						m_eof_pos = m_write_pos;
+						m_cond.wait(l, [this]{ return m_quit || m_seek_asked; });
+						errors = 0;
+					}
 				}
 			}
 		});
@@ -323,13 +331,24 @@ bool FFmpeg::readReplayGain(const AVStream *stream)
 
 	// Only use Replay Gain if the option for normalisation is enabled
 	if (stream != nullptr && config["audio/normalize_songs"].b() == true) {
-// Note: as-of 2024-12-29 this is required for the Linux build
+#if (LIBAVFORMAT_VERSION_MAJOR) < 61 // arrived at experimentally with the pipeline
 #if (LIBAVFORMAT_VERSION_MAJOR) <= 58
 		int replay_gain_size;
 #else
 		size_t replay_gain_size;
-#endif
+#endif // <=58
 		const AVReplayGain *replay_gain = (AVReplayGain *)av_stream_get_side_data(stream, AV_PKT_DATA_REPLAYGAIN, &replay_gain_size);
+#else
+        // av_packet_side_data_get() appears first in VERSION 58
+		size_t replay_gain_size = 0;
+        const AVReplayGain *replay_gain = nullptr;
+	    const AVCodecParameters *cp = stream->codecpar;
+	    const AVPacketSideData *psd = av_packet_side_data_get(cp->coded_side_data, cp->nb_coded_side_data, AV_PKT_DATA_REPLAYGAIN);
+        if (psd) {
+            replay_gain_size = psd->size;
+            replay_gain = static_cast<const AVReplayGain*>(static_cast<const void *>(psd->data)); // double-cast ... is there a better way?
+        }
+#endif // <60
 		if (replay_gain_size > 0 && replay_gain != nullptr) {
 			m_replayGainDecibels = static_cast<double>(replay_gain->track_gain);
 			m_replayGainDecibels /= 100000.0;   // convert from microbels to decibels
@@ -445,7 +464,6 @@ void FFmpeg::avformat_close_input(AVFormatContext *fctx) {
 }
 void FFmpeg::avcodec_free_context(AVCodecContext *avctx) {
 	if (avctx == nullptr) return;
-	avcodec_close(avctx);
 	::avcodec_free_context(&avctx);
 }
 
