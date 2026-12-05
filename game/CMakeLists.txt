@@ -13,6 +13,9 @@ file(GLOB HEADER_FILES
 	"utils/*.hh"
 	"libda/*.hpp"
 )
+# Added further down only with QR code support (ENABLE_QRCODE)
+list(REMOVE_ITEM SOURCE_FILES "${CMAKE_CURRENT_SOURCE_DIR}/qrcode.cc")
+list(REMOVE_ITEM HEADER_FILES "${CMAKE_CURRENT_SOURCE_DIR}/qrcode.hh")
 
 if(WIN32)
 	# We want to support all these version numbers:
@@ -246,6 +249,52 @@ if(cpprestsdk_FOUND OR CppRest_FOUND)
 	endif()
 	target_link_libraries(performous PRIVATE Boost::boost Boost::chrono OpenSSL::SSL OpenSSL::Crypto)
 	add_definitions("-DUSE_WEBSERVER")
+endif()
+
+# QR codes on screen (the webserver's address), with Nayuki's qrcodegen:
+#   AUTO: (default) only if qrcodegen is installed; nothing is downloaded.
+#   ON:   required; if it is not installed, a pinned copy is downloaded and SHA-256 verified (FindQrCodeGen.cmake).
+#   OFF:  not built.
+set(ENABLE_QRCODE AUTO CACHE STRING "QR codes on screen")
+set_property(CACHE ENABLE_QRCODE PROPERTY STRINGS AUTO ON OFF)
+if(ENABLE_QRCODE STREQUAL "AUTO")
+	set(QRCODEGEN_ALLOW_DOWNLOAD OFF)
+	find_package(QrCodeGen MODULE)
+elseif(ENABLE_QRCODE)
+	set(QRCODEGEN_ALLOW_DOWNLOAD ON)
+	find_package(QrCodeGen REQUIRED MODULE)
+else()
+	set(QrCodeGen_FOUND FALSE)
+endif()
+if(QrCodeGen_FOUND)
+	target_sources(performous PRIVATE qrcode.cc qrcode.hh)
+	target_link_libraries(performous PRIVATE QrCodeGen::QrCodeGen)
+	target_compile_definitions(performous PRIVATE USE_QRCODE)
+	message(STATUS "QR code support: Enabled")
+elseif(ENABLE_QRCODE STREQUAL "AUTO")
+	message(STATUS "QR code support: Disabled (qrcodegen is not installed; -DENABLE_QRCODE=ON downloads it)")
+else()
+	message(STATUS "QR code support: Disabled")
+endif()
+
+# Net Mike network microphones, from the submodule 3rdparty/netmike. AUTO: only if the submodule is checked out and
+# its libraries are installed; ON: downloads missing ones (pinned and SHA-256 verified, see
+# 3rdparty/netmike/cmake/NetMikeDeps.cmake), which needs CMake 3.28. NETMIKE_SOURCE_DIR builds another checkout of
+# Net Mike instead, for working on both at once.
+set(ENABLE_NETMIKE AUTO CACHE STRING "Net Mike network microphones")
+set_property(CACHE ENABLE_NETMIKE PROPERTY STRINGS AUTO ON OFF)
+set(NETMIKE_SOURCE_DIR "${PROJECT_SOURCE_DIR}/3rdparty/netmike" CACHE PATH "Net Mike's source: the submodule, or another checkout")
+set(NETMIKE_INTEGRATION_DIR "${NETMIKE_SOURCE_DIR}/integrations/performous")
+if(EXISTS "${NETMIKE_INTEGRATION_DIR}/NetMikeGame.cmake")
+	include("${NETMIKE_INTEGRATION_DIR}/NetMikeGame.cmake")
+	target_include_directories(performous PRIVATE "${NETMIKE_INTEGRATION_DIR}")  # netmikes.hh
+elseif(NOT ENABLE_NETMIKE OR ENABLE_NETMIKE STREQUAL "OFF")
+	message(STATUS "Net Mike network microphones: Disabled")
+elseif(ENABLE_NETMIKE STREQUAL "AUTO")
+	message(STATUS "Net Mike network microphones: Disabled (no Net Mike in ${NETMIKE_SOURCE_DIR}: "
+		"git submodule update --init)")
+else()
+	message(FATAL_ERROR "ENABLE_NETMIKE=ON: no Net Mike in ${NETMIKE_SOURCE_DIR} (git submodule update --init)")
 endif()
 
 if(WIN32)

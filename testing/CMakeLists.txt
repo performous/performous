@@ -25,7 +25,6 @@ set(SOURCE_FILES
 	"texturejobqueuetest.cc"
 
 	"main.cc"
-	"printer.cc"
 	"stubs.cc"
 )
 set(GAME_SOURCES

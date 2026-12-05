@@ -352,6 +352,9 @@ struct Output {
 	std::unordered_map<std::string, std::unique_ptr<Sample>> samples;
 	std::vector<Command> commands;
 	std::atomic<bool> paused{ false };
+	std::atomic<bool> singing{ false };  // A song is being sung or practiced
+	std::mutex passThroughSourceMutex;
+	Audio::PassThroughSource passThroughSource;  // Microphone audio from elsewhere than the sound cards
 	Output(): paused(false) {}
 
 	void callbackUpdate() {
@@ -402,15 +405,20 @@ struct Output {
 			}
 			else { ++i; }
 		}
-		// Mix in microphones (if pass-through is enabled)
-		if (mics.size() > 0 && config["audio/pass-through"].b()) {
-			// Decrease music volume
-			float amp = 1.0f / config["audio/pass-through_ratio"].f();
-			if (amp != 1.0f) 
-				for (auto& s : make_iterator_range(begin, end)) 
-					s *= amp;
-			// Do the mixing
-			for (auto& m: mics) if (m) m->output(begin, end, rate);
+		// Mix in microphones (if pass-through is enabled), from the sound cards and from elsewhere
+		if (config["audio/pass-through"].b()) {
+			std::unique_lock<std::mutex> l(passThroughSourceMutex, std::try_to_lock);
+			bool const source = l.owns_lock() && passThroughSource;
+			if (mics.size() > 0 || source) {
+				// Decrease music volume
+				float amp = 1.0f / config["audio/pass-through_ratio"].f();
+				if (amp != 1.0f)
+					for (auto& s : make_iterator_range(begin, end))
+						s *= amp;
+				// Do the mixing
+				for (auto& m: mics) if (m) m->output(begin, end, rate);
+				if (source) passThroughSource(begin, end, rate);
+			}
 		}
 		// Mix in the samples currently playing
 		{
@@ -614,6 +622,7 @@ ConfigItem& Audio::backendConfig() {
 void Audio::restart() {
 	close();
 	self = std::make_unique<Impl>();
+	self->output.passThroughSource = m_passThroughSource;
 }
 
 void Audio::close() {
@@ -732,6 +741,14 @@ void Audio::seekPos(double pos) {
 
 void Audio::pause(bool state) { self->output.paused = state; }
 bool Audio::isPaused() const { return self->output.paused; }
+void Audio::setSinging(bool singing) { self->output.singing = singing; }
+bool Audio::isSinging() const { return self->output.singing; }
+
+void Audio::setPassThroughSource(PassThroughSource source) {
+	m_passThroughSource = source;
+	std::lock_guard<std::mutex> l(self->output.passThroughSourceMutex);
+	self->output.passThroughSource = std::move(source);
+}
 
 void Audio::streamFade(std::string track, double fadeLevel) {
 	Output& o = self->output;

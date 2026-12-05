@@ -10,8 +10,13 @@
 #include "menu.hh"
 #include "game.hh"
 #include "graphic/color_trans.hh"
+#ifdef USE_NETMIKE
+#include "netmikes.hh"
+#endif
 
 #include <SDL_timer.h>
+
+#include <algorithm>
 
 ScreenIntro::ScreenIntro(Game &game, std::string const& name, Audio& audio): Screen(game, name), m_audio(audio), m_first(true) {
 }
@@ -36,11 +41,19 @@ void ScreenIntro::enter() {
 
 void ScreenIntro::reloadGL() {
 	theme = std::make_unique<ThemeIntro>();
+	m_noticeSmallText = std::make_unique<SvgTxtThemeSimple>(findFile("intro_webserver_notice.svg"), config["graphic/text_lod"].f());
+#ifdef USE_QRCODE
+	m_noticeQr.reset();
+#endif
 }
 
 void ScreenIntro::exit() {
 	m_menu.clear();
 	theme.reset();
+	m_noticeSmallText.reset();
+#ifdef USE_QRCODE
+	m_noticeQr.reset();
+#endif
 }
 
 void ScreenIntro::manageEvent(input::NavEvent const& event) {
@@ -157,6 +170,9 @@ void ScreenIntro::draw() {
 	}
 	// Menu
 	draw_menu_options();
+#ifdef USE_NETMIKE
+	netmike::updateMicrophones(m_audio);  // Its setting only changes here, in the main menu
+#endif
 	draw_webserverNotice();
 }
 
@@ -188,6 +204,9 @@ void ScreenIntro::populateMenu() {
 					continue;
 				}
 #endif
+#ifndef USE_NETMIKE
+				if (item == "audio/net_mikes") continue;
+#endif
 				ConfigItem& c = config[item];
 				opts.emplace_back(MenuOption(c.getShortDesc(), c.getLongDesc()));
 				opts.back().changer(c);
@@ -204,21 +223,68 @@ void ScreenIntro::populateMenu() {
 }
 
 #ifdef USE_WEBSERVER
-
-void ScreenIntro::draw_webserverNotice() {
-	auto& window = getGame().getWindow();
-	if(m_webserverNoticeTimeout.get() == 0) {
-		m_drawNotice = !m_drawNotice;
-		m_webserverNoticeTimeout.setValue(5);
-	}
-	std::stringstream m_webserverStatusString;
-	if((webserversetting == 1 || webserversetting == 2) && m_drawNotice) {
-		std::string message = getGame().subscribeWebserverMessages();
-		m_webserverStatusString << _("Webserver active!\n connect to this computer\nusing: ") << message;
-		theme->WebserverNotice.draw(window, m_webserverStatusString.str());
+namespace {
+	/// "1.2.3.4:8000" and the like: what the webserver reports once it runs (anything else is an error message).
+	bool isHostAndPort(std::string const& text) {
+		auto const colon = text.rfind(':');
+		return colon != std::string::npos && colon > 0 && colon + 1 < text.size()
+		  && text.find_first_not_of("0123456789abcdefABCDEF.:[]") == std::string::npos;
 	}
 }
-
-#else
-void ScreenIntro::draw_webserverNotice() {}
 #endif
+
+/// The webserver notice blinks for MESSAGE_PERIOD: on for some seconds, then off for the same. While Net Mike runs,
+/// its notice fills the off phases; on its own it stays up, so that phones have time to scan its code.
+void ScreenIntro::draw_webserverNotice() {
+	if(m_webserverNoticeTimeout.get() == 0) {
+		m_drawNotice = !m_drawNotice;
+		m_webserverNoticeTimeout.setValue(ScreenIntro::MESSAGE_PERIOD);
+	}
+	std::string webserverText, webserverAddress, webserverQr;
+#ifdef USE_WEBSERVER
+	if (webserversetting == 1 || webserversetting == 2) {
+		std::string message = getGame().subscribeWebserverMessages();
+		webserverText = _("Webserver active!\nConnect to this computer");
+		// Until it runs, the webserver reports what it is doing instead
+		webserverAddress = isHostAndPort(message) ? "http://" + message : message;
+		if (isHostAndPort(message)) webserverQr = webserverAddress;
+	}
+#endif
+	std::string netMikeText, netMikeCode, netMikeQr;
+#ifdef USE_NETMIKE
+	if (auto const notice = netmike::menuNotice()) {
+		netMikeText = _("Net Microphones Active");
+		netMikeCode = notice->pairingCode;
+		netMikeQr = notice->pairingUri;
+	}
+#endif
+	if (!webserverText.empty() && m_drawNotice) draw_notice(webserverText, webserverAddress, webserverQr);
+	else if (!netMikeText.empty()) draw_notice(netMikeText, netMikeCode, netMikeQr);
+}
+
+void ScreenIntro::draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText) {
+	auto& window = getGame().getWindow();
+	auto& notice = theme->WebserverNotice;
+	if (smallText.empty()) notice.draw(window, text);
+	else {
+		// A blank last line keeps the notice where the theme puts it; smallText goes there, in a smaller font and
+		// no wider than the text, so that it stays clear of the QR code
+		notice.draw(window, text + "\n ");
+		float const line = notice.h() / static_cast<float>(std::count(text.begin(), text.end(), '\n') + 2);
+		m_noticeSmallText->render(smallText);
+		auto& small = m_noticeSmallText->dimensions();
+		small.fixedHeight(0.7f * line);
+		if (small.w() > notice.w()) small.fixedWidth(notice.w());
+		small.middle(notice.dimensions.x1()).center(notice.dimensions.y1() + 0.5f * (notice.h() - line));
+		m_noticeSmallText->draw(window);
+	}
+#ifdef USE_QRCODE
+	// To the right of the text (the themes centre it on dimensions' x1, y1), level with it, but kept on screen
+	constexpr float size = 0.12f;
+	constexpr float gap = 0.015f;
+	float const x = std::min(notice.dimensions.x1() + 0.5f * notice.w() + gap + 0.5f * size, 0.49f - 0.5f * size);
+	m_noticeQr.draw(window, qrText, x, notice.dimensions.y1() + 0.5f * size, size);
+#else
+	(void)qrText;
+#endif
+}

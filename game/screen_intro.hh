@@ -4,6 +4,9 @@
 #include "menu.hh"
 #include "screen.hh"
 #include "theme.hh"
+#ifdef USE_QRCODE
+#include "qrcode.hh"
+#endif
 
 class Audio;
 class ThemeIntro;
@@ -25,6 +28,7 @@ class ScreenIntro : public Screen {
   private:
 	void draw_menu_options();
 	void draw_webserverNotice();
+	void draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText);
 	void populateMenu();
 	SvgTxtTheme& getTextObject(std::string const& txt);
 
@@ -36,7 +40,10 @@ class ScreenIntro : public Screen {
 	AnimValue m_submenuAnim;
 	AnimValue m_webserverNoticeTimeout;
 	int webserversetting = 0;
-	#ifdef USE_WEBSERVER
+	const int MESSAGE_PERIOD = 7;  ///< time period for showing messages - seconds of on-time, then off-time
 	bool m_drawNotice = false;
-	#endif
+	std::unique_ptr<SvgTxtThemeSimple> m_noticeSmallText;  ///< A notice's second line, smaller
+#ifdef USE_QRCODE
+	QrCodeImage m_noticeQr;
+#endif
 };
