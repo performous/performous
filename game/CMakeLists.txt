@@ -252,15 +252,35 @@ if(cpprestsdk_FOUND OR CppRest_FOUND)
 	add_definitions("-DUSE_WEBSERVER")
 endif()
 
-# QR codes on screen (the webserver's address), with Nayuki's qrcodegen:
+# Net Mike network microphones, from the submodule 3rdparty/netmike. AUTO: only if the submodule is checked out and
+# its libraries are installed; ON: downloads missing ones (pinned and SHA-256 verified, see
+# 3rdparty/netmike/cmake/NetMikeDeps.cmake), which needs CMake 3.28. NETMIKE_SOURCE_DIR builds another checkout of
+# Net Mike instead, for working on both at once. Before the QR codes, which it uses for pairing phones.
+set(ENABLE_NETMIKE AUTO CACHE STRING "Net Mike network microphones")
+set_property(CACHE ENABLE_NETMIKE PROPERTY STRINGS AUTO ON OFF)
+set(NETMIKE_SOURCE_DIR "${PROJECT_SOURCE_DIR}/3rdparty/netmike" CACHE PATH "Net Mike's source: the submodule, or another checkout")
+set(NETMIKE_INTEGRATION_DIR "${NETMIKE_SOURCE_DIR}/integrations/performous")
+if(EXISTS "${NETMIKE_INTEGRATION_DIR}/NetMikeGame.cmake")
+	include("${NETMIKE_INTEGRATION_DIR}/NetMikeGame.cmake")
+	target_include_directories(performous PRIVATE "${NETMIKE_INTEGRATION_DIR}")  # netmikes.hh
+elseif(NOT ENABLE_NETMIKE OR ENABLE_NETMIKE STREQUAL "OFF")
+	message(STATUS "Net Mike network microphones: Disabled")
+elseif(ENABLE_NETMIKE STREQUAL "AUTO")
+	message(STATUS "Net Mike network microphones: Disabled (no Net Mike in ${NETMIKE_SOURCE_DIR}: "
+		"git submodule update --init)")
+else()
+	message(FATAL_ERROR "ENABLE_NETMIKE=ON: no Net Mike in ${NETMIKE_SOURCE_DIR} (git submodule update --init)")
+endif()
+
+# QR codes on screen (the webserver's address, Net Mike's pairing code), with Nayuki's qrcodegen:
 #   AUTO: (default) only if qrcodegen is installed; nothing is downloaded.
 #   ON:   required; if it is not installed, a pinned copy is downloaded and SHA-256 verified (FindQrCodeGen.cmake).
 #   OFF:  not built.
 set(ENABLE_QRCODE AUTO CACHE STRING "QR codes on screen")
 set_property(CACHE ENABLE_QRCODE PROPERTY STRINGS AUTO ON OFF)
-# Only the webserver uses QR codes, so they are left out without it, whatever ENABLE_QRCODE says.
+# Only the webserver and Net Mike use QR codes, so they are left out without both, whatever ENABLE_QRCODE says.
 # Anything else that comes to use them belongs in this condition.
-if(cpprestsdk_FOUND OR CppRest_FOUND)
+if(cpprestsdk_FOUND OR CppRest_FOUND OR TARGET netmike_hub)
 	set(QRCODE_NEEDED TRUE)
 else()
 	set(QRCODE_NEEDED FALSE)
@@ -282,7 +302,7 @@ if(QrCodeGen_FOUND)
 	target_compile_definitions(performous PRIVATE USE_QRCODE)
 	message(STATUS "QR code support: Enabled")
 elseif(NOT QRCODE_NEEDED)
-	message(STATUS "QR code support: Disabled (only the webserver uses it, and that is disabled)")
+	message(STATUS "QR code support: Disabled (only the webserver and Net Mike use it, and both are disabled)")
 else()
 	# NOTICE, not STATUS, so that leaving an optional feature out stands out from the rest of the output
 	if(ENABLE_QRCODE STREQUAL "AUTO")
@@ -294,7 +314,7 @@ else()
 	endif()
 	message(NOTICE
 		"QR code support: Disabled: ${QRCODE_REASON}, so this optional feature is left out.\n"
-		"   The main menu will show the webserver's address as text only, without a QR code to scan.\n"
+		"   The main menu will show the webserver's address and Net Mike's pairing code as text only, without a QR code to scan.\n"
 		"   ${QRCODE_HINT}")
 endif()
 

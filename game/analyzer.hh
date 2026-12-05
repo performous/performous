@@ -5,6 +5,8 @@
 
 #include <cstdint>
 #include <complex>
+#include <functional>
+#include <optional>
 #include <vector>
 #include <list>
 #include <algorithm>
@@ -43,11 +45,22 @@ class Analyzer {
 	void output(float* begin, float* end, double rate);
 	/** Returns the id (color name) of the mic */
 	std::string const& getId() const { return m_id; }
+	/** A tone found elsewhere, e.g. by a network microphone that analyses its own audio. **/
+	struct RemoteTone {
+		double freq = 0.0;  ///< Hz; 0 = no tone
+		double db = -200.0;  ///< Stable level, dB
+	};
+	/** Gives the current tone, or nothing during silence. Called by process(), from whichever thread calls that. **/
+	using RemoteSource = std::function<std::optional<RemoteTone>()>;
+	/** Makes process() report the source's tone instead of analysing input. **/
+	void setRemoteSource(RemoteSource source) { m_remote = std::move(source); }
+	bool isRemote() const { return static_cast<bool>(m_remote); }
 
   private:
 	bool calcFFT();
 	void calcTones();
 	void mergeWithOld(tones_t& tones) const;
+	void processRemote();
 
 	const unsigned m_step;
 	RingBuffer<2 * FFT_N> m_buf;  // Twice the FFT size should give enough room for sliding window and for engine delays
@@ -62,4 +75,5 @@ class Analyzer {
 	double m_peak;
 	tones_t m_tones;
 	mutable double m_oldfreq;
+	RemoteSource m_remote;
 };

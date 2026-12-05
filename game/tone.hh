@@ -14,7 +14,6 @@ struct Tone {
 
 	Tone();
 
-	void print() const; ///< Prints Tone to log.
 	bool operator==(double f) const; ///< Compare for rough frequency match
 	/// Less-than compare by levels (instead of frequencies like operator< does)
 	static bool dbCompare(Tone const& l, Tone const& r) { return l.db < r.db; }
