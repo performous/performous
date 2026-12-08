@@ -5,6 +5,7 @@ set(SOURCE_FILES
 	"analyzertest.cc"
 	"colortest.cc"
 	"configitemtest.cc"
+	"configurationtest.cc"
 	"cycletest.cc"
 	"danceenginetest.cc"
 	"fixednotegraphscalertest.cc"
@@ -33,6 +34,7 @@ set(GAME_SOURCES
 	"../game/analyzer.cc"
 	"../game/color.cc"
 	"../game/configitem.cc"
+	"../game/configuration.cc"
 	"../game/danceengine.cc"
 	"../game/dynamicnotegraphscaler.cc"
 	"../game/execname.cc"
@@ -41,6 +43,7 @@ set(GAME_SOURCES
 	"../game/gamerecorder.cc"
 	"../game/guitarengine.cc"
 	"../game/image.cc"
+	"../game/libxml++-impl.cc"
 	"../game/log.cc"
 	"../game/microphones.cc"
 	"../game/musicalscale.cc"
@@ -129,13 +132,17 @@ if(GTest_FOUND)
 
 	gtest_discover_tests(performous_test PROPERTIES TEST_DISCOVERY_TIMEOUT 30)
 
-	# Image formats
-	foreach(lib PangoCairo LibRSVG ZLIB JPEG PNG WebP)
+	# Image formats, and the libraries whose headers configuration.cc includes through audio.hh and game.hh
+	foreach(lib PangoCairo LibRSVG ZLIB JPEG PNG WebP AVFormat LibEpoxy PortAudio GLM)
 		find_package(${lib} ${${lib}_REQUIRED_VERSION} REQUIRED)
 		message(STATUS "${lib} includes: ${${lib}_INCLUDE_DIRS}")
 		target_include_directories(performous_test SYSTEM PRIVATE ${${lib}_INCLUDE_DIRS})
 		target_link_libraries(performous_test PRIVATE ${${lib}_LIBRARIES})
 	endforeach(lib)
+	target_link_libraries(performous_test PRIVATE aubio) # Found or built by game/CMakeLists.txt
+	if(WIN32)
+		target_compile_definitions(performous_test PRIVATE EPOXY_SHARED)
+	endif()
 
 
 else()

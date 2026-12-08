@@ -2,6 +2,8 @@
 
 #include "common.hh"
 
+#include <limits>
+
 TEST(UnitTest_ConfigItem, i) {
     EXPECT_EQ(0, ConfigItem(0).i());
     EXPECT_EQ(1, ConfigItem(1).i());
@@ -366,4 +368,17 @@ TEST(UnitTest_ConfigItem, stepZeroDoesNotChangeValue) {
     EXPECT_FLOAT_EQ(0.5f, floatItem.f());
     --floatItem;
     EXPECT_FLOAT_EQ(0.5f, floatItem.f());
+}
+
+TEST(UnitTest_ConfigItem, intStepDoesNotOverflow) {
+    auto item = ConfigItem(std::numeric_limits<int>::max());
+    item.m_min = std::numeric_limits<int>::lowest();
+    item.m_max = std::numeric_limits<int>::max();
+    item.m_step = 8;
+    ++item;
+    EXPECT_EQ(std::numeric_limits<int>::max(), item.i());
+
+    item.i() = std::numeric_limits<int>::lowest();
+    --item;
+    EXPECT_EQ(std::numeric_limits<int>::lowest(), item.i());
 }
