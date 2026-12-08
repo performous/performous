@@ -20,55 +20,47 @@
 #endif
 
 namespace {
-	/// Picks an address to show from those of the network interfaces: the first one, but a self-assigned one
-	/// (169.254.x.x) only if there is nothing else.
-	class AddressChoice {
-	  public:
-		void add(sockaddr const* address) {
-			if (!address || address->sa_family != AF_INET) return;  // The webserver listens on IPv4
-			auto const ip = boost::asio::ip::address_v4(ntohl(reinterpret_cast<sockaddr_in const*>(address)->sin_addr.s_addr));
-			if (ip.is_loopback() || ip.is_unspecified()) return;
-			bool const selfAssigned = (ip.to_uint() >> 16) == 0xA9FE;
-			auto& choice = selfAssigned ? m_selfAssigned : m_normal;
-			if (choice.empty()) choice = ip.to_string();
-		}
-		std::string get() const { return m_normal.empty() ? m_selfAssigned : m_normal; }
+	/// The address as text if other devices on the network could connect to it, otherwise empty.
+	std::string usableAddress(sockaddr const* address) {
+		if (!address || address->sa_family != AF_INET) return {};  // The webserver listens on IPv4
+		auto const ip = boost::asio::ip::address_v4(ntohl(reinterpret_cast<sockaddr_in const*>(address)->sin_addr.s_addr));
+		bool const selfAssigned = (ip.to_uint() >> 16) == 0xA9FE;  // 169.254.x.x: there is no working network
+		if (ip.is_loopback() || ip.is_unspecified() || selfAssigned) return {};
+		return ip.to_string();
+	}
 
-	  private:
-		std::string m_normal;
-		std::string m_selfAssigned;
-	};
-
-	/// The IPv4 address of a network interface that is up, empty if there is none. Leaves out loopback and
+	/// The first usable IPv4 address of a network interface that is up, empty if there is none. Leaves out loopback and
 	/// point-to-point interfaces (VPNs), where no phone would be.
 	std::string interfaceAddress() {
-		AddressChoice choice;
+		std::string result;
 #ifdef _WIN32
 		ULONG const flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
 		ULONG size = 16 * 1024;
 		std::vector<IP_ADAPTER_ADDRESSES> buffer;
-		ULONG result = ERROR_BUFFER_OVERFLOW;
-		for (int i = 0; i < 3 && result == ERROR_BUFFER_OVERFLOW; ++i) {  // It sets size to what it needs
+		ULONG status = ERROR_BUFFER_OVERFLOW;
+		for (int i = 0; i < 3 && status == ERROR_BUFFER_OVERFLOW; ++i) {  // It sets size to what it needs
 			buffer.resize(size / sizeof(IP_ADAPTER_ADDRESSES) + 1);
-			result = GetAdaptersAddresses(AF_INET, flags, nullptr, buffer.data(), &size);
+			status = GetAdaptersAddresses(AF_INET, flags, nullptr, buffer.data(), &size);
 		}
-		if (result != NO_ERROR) return {};
-		for (auto const* adapter = buffer.data(); adapter; adapter = adapter->Next) {
+		if (status != NO_ERROR) return {};
+		for (auto const* adapter = buffer.data(); adapter && result.empty(); adapter = adapter->Next) {
 			if (adapter->OperStatus != IfOperStatusUp) continue;
 			if (adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK || adapter->IfType == IF_TYPE_PPP || adapter->IfType == IF_TYPE_TUNNEL) continue;
-			for (auto const* unicast = adapter->FirstUnicastAddress; unicast; unicast = unicast->Next) choice.add(unicast->Address.lpSockaddr);
+			for (auto const* unicast = adapter->FirstUnicastAddress; unicast && result.empty(); unicast = unicast->Next) {
+				result = usableAddress(unicast->Address.lpSockaddr);
+			}
 		}
 #else
 		ifaddrs* list = nullptr;
 		if (getifaddrs(&list) != 0) return {};
-		for (auto const* entry = list; entry; entry = entry->ifa_next) {
+		for (auto const* entry = list; entry && result.empty(); entry = entry->ifa_next) {
 			bool const up = (entry->ifa_flags & IFF_UP) && (entry->ifa_flags & IFF_RUNNING);
 			if (!up || (entry->ifa_flags & IFF_LOOPBACK) || (entry->ifa_flags & IFF_POINTOPOINT)) continue;
-			choice.add(entry->ifa_addr);
+			result = usableAddress(entry->ifa_addr);
 		}
 		freeifaddrs(list);
 #endif
-		return choice.get();
+		return result;
 	}
 }
 
