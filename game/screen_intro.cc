@@ -218,27 +218,16 @@ void ScreenIntro::populateMenu() {
 }
 
 #ifdef USE_WEBSERVER
-namespace {
-	/// "1.2.3.4:8000" and the like: what the webserver reports once it runs (anything else is an error message).
-	bool isHostAndPort(std::string const& text) {
-		auto const colon = text.rfind(':');
-		return colon != std::string::npos && colon > 0 && colon + 1 < text.size()
-		  && text.find_first_not_of("0123456789abcdefABCDEF.:[]") == std::string::npos;
-	}
-}
-
 /// The webserver notice blinks for MESSAGE_PERIOD: on for some seconds, then off for the same
 void ScreenIntro::draw_webserverNotice() {
 	if(m_webserverNoticeTimeout.get() == 0) {
 		m_drawNotice = !m_drawNotice;
-		m_webserverNoticeTimeout.setValue(ScreenIntro::MESSAGE_PERIOD); 
+		m_webserverNoticeTimeout.setValue(ScreenIntro::MESSAGE_PERIOD);
 	}
 	if((webserversetting == 1 || webserversetting == 2) && m_drawNotice) {
-		std::string message = getGame().subscribeWebserverMessages();
-		// Until it runs, the webserver reports what it is doing instead of its address
-		bool const running = isHostAndPort(message);
-		std::string const address = running ? "http://" + message : message;
-		draw_notice(_("Webserver active!\nConnect to this computer"), address, running ? address : std::string());
+		auto const message = getGame().subscribeWebserverMessages();
+		// A QR code only if the phone that scans it can connect
+		draw_notice(_("Webserver active!\nConnect to this computer"), message.text, message.reachable ? message.text : std::string());
 	}
 }
 
