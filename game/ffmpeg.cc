@@ -558,21 +558,19 @@ void AudioFFmpeg::processFrame(uFrame frame) {
 	int out_samples = swr_get_out_samples(m_resampleContext.get(), frame->nb_samples);
 	check(out_samples, __PRETTY_FUNCTION__);
 	if (out_samples > 0) { // av_samples_alloc() rejects 0 samples
-		std::int16_t *output = nullptr;
-		FFMPEG_CHECKED(av_samples_alloc, ((std::uint8_t**)&output, nullptr, AUDIO_CHANNELS, out_samples,
+		std::uint8_t *data = nullptr;
+		FFMPEG_CHECKED(av_samples_alloc, (&data, nullptr, AUDIO_CHANNELS, out_samples,
 				AV_SAMPLE_FMT_S16, 0), __PRETTY_FUNCTION__);
-		out_samples = swr_convert(m_resampleContext.get(), (std::uint8_t**)&output, out_samples,
+		// Frees the buffer on every path, including when handleAudioData() throws
+		std::unique_ptr<std::int16_t, void(*)(void*)> output{reinterpret_cast<std::int16_t*>(data), av_free};
+		out_samples = swr_convert(m_resampleContext.get(), &data, out_samples,
 				(const std::uint8_t**)&frame->data[0], frame->nb_samples);
-		if (out_samples < 0) {
-			av_freep(&output);
-			check(out_samples, __PRETTY_FUNCTION__);
-		}
+		check(out_samples, __PRETTY_FUNCTION__);
 		// The output is now an interleaved array of 16-bit samples
 		if (m_position_in_48k_frames == -1) {
 			m_position_in_48k_frames = static_cast<std::int64_t>(m_position * m_rate + 0.5f);
 		}
-		handleAudioData(output, out_samples * AUDIO_CHANNELS, m_position_in_48k_frames * AUDIO_CHANNELS /* pass in samples */);
-		av_freep(&output);
+		handleAudioData(output.get(), out_samples * AUDIO_CHANNELS, m_position_in_48k_frames * AUDIO_CHANNELS /* pass in samples */);
 		m_position_in_48k_frames += out_samples;
 	}
 	m_position += frame->nb_samples * av_q2d(m_formatContext->streams[m_streamId]->time_base);
