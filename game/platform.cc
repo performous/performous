@@ -13,6 +13,10 @@
 #include <string>
 
 #if (BOOST_OS_WINDOWS)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>  // Before the other Windows headers, which need its types
 #include <errhandlingapi.h>
 #include <fcntl.h>
 #include <IntSafe.h>

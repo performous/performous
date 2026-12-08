@@ -1,45 +1,26 @@
 #pragma once
 
 #include "logger_subsystem.hh"
-#include "platform.hh"
 
 #include <fmt/format.h>
 
+#include <memory>
 #include <shared_mutex>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
-#include <vector>
 
 using namespace std::string_view_literals;
 
+// Must be defined before any spdlog header is included (spdlog/common.h reads it).
 #define SPDLOG_LEVEL_NAMES { "TRACE"sv, "DEBUG"sv, "INFO"sv, "NOTICE"sv, "WARNING"sv, "ERROR"sv, "OFF"sv }
 
-#include <spdlog/async.h>
-#include <spdlog/sinks/basic_file_sink.h>
-#include <spdlog/sinks/dist_sink.h>
-#include <spdlog/sinks/rotating_file_sink.h>
+// Only the level enum: the loggers and sinks are used in log.cc only, so that the rest of
+// the code doesn't compile spdlog (header-only, slow to compile) again and again.
+#include <spdlog/common.h>
 
-#if (BOOST_OS_WINDOWS)
-#include <cstdint>
-
-// These values were gotten from wincon.h
-
-#define LOGGER_BLUE 0x0001
-#define LOGGER_GREEN 0x0002
-#define LOGGER_RED 0x0004
-#define LOGGER_INTENSITY 0x0008
-#define LOGGER_BACKGROUND(color) color<<4
-
-using LoggerColor = std::uint16_t;
-
-#else
-#include <spdlog/sinks/ansicolor_sink.h>
-using LoggerColor = std::string_view;
-#define logger_colors(color) stdout_sink->color
-#endif
+namespace spdlog { class logger; }
 
 using LoggerPtr = std::shared_ptr<spdlog::logger>;
 
@@ -58,17 +39,19 @@ class SpdLogger {
 	SpdLogger(spdlog::level::level_enum const& consoleLevel = spdlog::level::info);
 	~SpdLogger();
 
+	// A format string and its arguments, checked at compile time, like spdlog's own log().
 	template <typename... Args>
-	static void log(LogSystem::Values subsystem, spdlog::level::level_enum level, Args &&...args) {
-		LoggerPtr logger;
-		try {
-			logger = getLogger(subsystem);
-		}
-		catch (std::runtime_error const& e) {
-			logger = m_defaultLogger;
-			logger->log(spdlog::level::critical, e.what());
-		}
-		logger->log(level, std::forward<Args>(args)...);
+	static void log(LogSystem::Values subsystem, spdlog::level::level_enum level, fmt::format_string<Args...> format, Args &&...args) {
+#if FMT_VERSION >= 100000  // format_string::get() is new in fmt 10
+		vlog(subsystem, level, format.get(), fmt::make_format_args(args...));
+#else
+		vlog(subsystem, level, format, fmt::make_format_args(args...));
+#endif
+	}
+	// A single message (or value), printed as is, like spdlog's own log().
+	template <typename T>
+	static void log(LogSystem::Values subsystem, spdlog::level::level_enum level, T const& message) {
+		vlog(subsystem, level, "{}", fmt::make_format_args(message));
 	}
 
 	static void toggleProfilerLogger();
@@ -101,14 +84,17 @@ class SpdLogger {
 	inline static const std::string formatString{"[%T]:::%^%n / %l%$::: %v"};
 	static std::unordered_map<LogSystem, LoggerPtr> builtLoggers;
 	static LoggerPtr getLogger(LogSystem::Values const& loggerName);
-	static std::shared_ptr<spdlog::sinks::basic_file_sink_mt> m_profilerSink;
-	static std::shared_ptr<spdlog::sinks::dist_sink_mt> m_sink;
 	static std::shared_mutex m_LoggerRegistryMutex;
 	static LoggerPtr m_defaultLogger;
 	static LoggerPtr m_ProfilerLogger;
+	static void vlog(LogSystem::Values subsystem, spdlog::level::level_enum level, fmt::string_view format, fmt::format_args args);
 	static void writeLogHeader(spdlog::filename_t filename, std::FILE* fd, std::string header);
 	static void initializeSinks(spdlog::level::level_enum const& consoleLevel = spdlog::level::info);
 	static LoggerPtr constructLogger(const LogSystem system);
 	static std::unique_ptr<StderrGrabber> grabber;
+	/// Point to the log file and flush the logs
+	static void finish();
+	/// At exit(), when ~SpdLogger has not run: a library ended the program (Xlib does on an X error)
+	static void onExit();
 
 };

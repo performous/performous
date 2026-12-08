@@ -2,13 +2,16 @@
 
 #include "configuration.hh"
 #include "fs.hh"
+#include "platform.hh"
 #include "profiler.hh"
 #include "util.hh"
 
 #include <boost/iostreams/device/file_descriptor.hpp>
 #include <boost/iostreams/stream.hpp>
 #include <fmt/chrono.h>
+#include <spdlog/async.h>
 #include <spdlog/sinks/basic_file_sink.h>
+#include <spdlog/sinks/dist_sink.h>
 #include <spdlog/sinks/ostream_sink.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
@@ -19,6 +22,7 @@
 #include <cerrno>
 #include <chrono>
 #include <cstddef>
+#include <cstdlib>
 #include <cstdio>
 #include <ctime>
 #include <fstream>
@@ -30,6 +34,25 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+#if (BOOST_OS_WINDOWS)
+#include <cstdint>
+
+// These values were gotten from wincon.h
+
+#define LOGGER_BLUE 0x0001
+#define LOGGER_GREEN 0x0002
+#define LOGGER_RED 0x0004
+#define LOGGER_INTENSITY 0x0008
+#define LOGGER_BACKGROUND(color) color<<4
+
+using LoggerColor = std::uint16_t;
+
+#else
+#include <spdlog/sinks/ansicolor_sink.h>
+using LoggerColor = std::string_view;
+#define logger_colors(color) stdout_sink->color
+#endif
 
 
 #if defined(__unix__) || defined(__APPLE__)
@@ -94,12 +117,17 @@ struct StderrGrabber {
 		logger = std::async(std::launch::async, [fdpipe = fd[0]] {
 			std::string line;
 			unsigned count = 0;
+			bool inError = false;  // The indented lines after an error belong to it (like Xlib's request details)
 			for (char ch; read(fdpipe, &ch, 1) == 1;) {
 				line += ch;
 				if (ch != '\n') continue;
 
 				if (line.substr(9,4) != "]:::" && line.find(" / ERROR") == std::string::npos) { // Don't forward our own errors.
-					SpdLogger::info(LogSystem::STDERR, fmt::format("stderr redirect: {}", line));
+					// Errors of libraries show on the console too (such as Xlib's, just before it exits)
+					inError = line.find("rror") != std::string::npos || (inError && line.front() == ' ');
+					std::string_view const text(line.data(), line.size() - 1);  // Without the newline
+					if (inError) SpdLogger::warn(LogSystem::STDERR, "stderr redirect: {}", text);
+					else SpdLogger::info(LogSystem::STDERR, "stderr redirect: {}", text);
 					++count;
 				}
 				line.clear();
@@ -123,8 +151,10 @@ struct StderrGrabber {
 
 std::unique_ptr<StderrGrabber> SpdLogger::grabber;
 std::unordered_map<LogSystem, LoggerPtr> SpdLogger::builtLoggers;
-std::shared_ptr<spdlog::sinks::dist_sink_mt> SpdLogger::m_sink;
-std::shared_ptr<spdlog::sinks::basic_file_sink_mt> SpdLogger::m_profilerSink;
+namespace {  // Not in SpdLogger, so that log.hh doesn't need the sink headers.
+	std::shared_ptr<spdlog::sinks::dist_sink_mt> m_sink;
+	std::shared_ptr<spdlog::sinks::basic_file_sink_mt> m_profilerSink;
+}
 std::shared_mutex SpdLogger::m_LoggerRegistryMutex;
 LoggerPtr SpdLogger::m_defaultLogger;
 LoggerPtr SpdLogger::m_ProfilerLogger;
@@ -140,6 +170,7 @@ SpdLogger::SpdLogger (spdlog::level::level_enum const& consoleLevel) {
 		constructLogger(system);
 	}
 	grabber = std::make_unique<StderrGrabber>();
+	std::atexit(onExit);  // Runs before the statics above are destroyed
 }
 
 LoggerPtr SpdLogger::constructLogger(const LogSystem system) {
@@ -251,9 +282,35 @@ void SpdLogger::writeLogHeader(spdlog::filename_t filename, std::FILE* fd, std::
 }
 
 SpdLogger::~SpdLogger() {
-	notice(LogSystem::LOGGER, "More details might be available in {}", PathCache::getLogFilename().u8string());
 	grabber.reset();
+	finish();
+}
+
+void SpdLogger::onExit() {
+	if (!grabber) return;  // Normal end: ~SpdLogger has run
+	// A library called exit() while Performous runs, so other threads are still running too. Log what the
+	// library printed (the reason) and say what happened, then end without destroying the statics under them.
+	grabber.reset();  // Logs the rest of stderr
+	error(LogSystem::STDERR, "A library ended Performous, see the messages above.");
+	finish();
+	std::_Exit(EXIT_FAILURE);
+}
+
+void SpdLogger::finish() {
+	notice(LogSystem::LOGGER, "More details might be available in {}", PathCache::getLogFilename().u8string());
 	spdlog::shutdown();
+}
+
+void SpdLogger::vlog(LogSystem::Values subsystem, spdlog::level::level_enum level, fmt::string_view format, fmt::format_args args) {
+	LoggerPtr logger;
+	try {
+		logger = getLogger(subsystem);
+	}
+	catch (std::runtime_error const& e) {
+		logger = m_defaultLogger;
+		logger->log(spdlog::level::critical, e.what());
+	}
+	if (logger->should_log(level)) logger->log(level, fmt::vformat(format, args));
 }
 
 LoggerPtr SpdLogger::getLogger(LogSystem::Values const& loggerName) {

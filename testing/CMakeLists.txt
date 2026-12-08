@@ -6,6 +6,7 @@ set(SOURCE_FILES
 	"colortest.cc"
 	"configitemtest.cc"
 	"cycletest.cc"
+	"danceenginetest.cc"
 	"fixednotegraphscalertest.cc"
 	"gamerecordertest.cc"
 	"gamereplay.cc"
@@ -31,6 +32,7 @@ set(GAME_SOURCES
 	"../game/analyzer.cc"
 	"../game/color.cc"
 	"../game/configitem.cc"
+	"../game/danceengine.cc"
 	"../game/dynamicnotegraphscaler.cc"
 	"../game/execname.cc"
 	"../game/fixednotegraphscaler.cc"
@@ -107,10 +109,8 @@ if(GTest_FOUND)
 
 	target_include_directories(performous_test PRIVATE ".." "../game" "${Performous_BINARY_DIR}/game")
 
-	if(WIN32 AND MSVC)
-#		target_compile_options(performous_test PUBLIC /WX)
-	else()
-		target_compile_options(performous_test PUBLIC -Werror)
+	if(PERFORMOUS_WERROR)
+		target_compile_options(performous_test PUBLIC ${PERFORMOUS_WERROR_FLAG})
 	endif()
 
 	find_package(SDL2 REQUIRED)

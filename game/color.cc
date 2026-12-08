@@ -1,4 +1,5 @@
 #include "color.hh"
+#include "graphic/glmath.hh"
 #include "log.hh"
 
 #include <cstdio>

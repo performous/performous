@@ -157,8 +157,7 @@ void GuitarEngine::update(double time) {
 	}
 	// Process holds
 	if (!m_drums) {
-		// FIXME: Why do we have per-fret hold handling, why not just as a part of the current chord?
-		// FIXME: Use polyphony from proper chord (which isn't always m_chordIt); now it only counts frets currently held
+		// Holds are per fret: each fret of a chord can be released on its own and scores only while held
 		unsigned count = 0;
 		bool holds = false;
 		for (unsigned fret = 0; fret < m_pads; ++fret) {
@@ -175,7 +174,7 @@ void GuitarEngine::update(double time) {
 			// Calculate how long the note was held this cycle and score it
 			double last = std::min(time, ev.dur->end);
 			double t = last - ev.holdTime;
-			if (t < 0) continue;  // FIXME: What is this for, rewinding?
+			if (t < 0) continue;  // Hit early: holding scores from the beginning of the note (holdTime starts there)
 			// Is the hold being played correctly?
 			// Just holding the fret button sustains the note
 			++count;
@@ -185,11 +184,13 @@ void GuitarEngine::update(double time) {
 			m_starmeter += static_cast<float>(t * 50.0f * ( (ev.whammy.get() > 0.01f) ? 2.0f : 1.0f ));
 			ev.holdTime = time;
 			// If end reached, handle it
-			if (last == ev.dur->end) endHold(fret, time);
+			if (time >= ev.dur->end) endHold(fret, time);
 		}
 		// Set correctness as a percentage of chord being held
 		// m_chordIt is end() while the sustain of the song's last chord is still being held
-		if (holds && m_chordIt != m_chords.end()) m_correctness.setTarget(clamp(double(count) / m_chordIt->polyphony));  // FIXME: polyphony doesn't seem to be set correctly for guitar tracks (workaround by clamping)
+		// FIXME: the held frets can belong to an earlier chord: m_chordIt moves on to the next chord
+		// (maxTolerance after it begins) while a sustain is still held, so count can exceed its polyphony
+		if (holds && m_chordIt != m_chords.end()) m_correctness.setTarget(clamp(double(count) / m_chordIt->polyphony));
 	}
 	// Update solo status
 	m_solo = false;
@@ -204,6 +205,7 @@ void GuitarEngine::update(double time) {
 	}
 	// During GodMode, correctness is full, no matter what
 	if (m_starpower.get() > 0.01) m_correctness.setTarget(1.0, true);
+	updateLookahead(time);
 }
 
 void GuitarEngine::updateLookahead(double time) {
@@ -345,13 +347,11 @@ void GuitarEngine::drumHit(double time, unsigned layer, unsigned fret) {
 	auto best = m_chords.end();
 	// when we get here m_chordIt points to the last best fit chord
 	for (auto it = m_chordIt; it != m_chords.end() && it->begin <= time + tolerance; ++it) {
-		// it->dur[static_cast<size_t>(fret)]          == NULL for a chord that doesn't include the fret played (pad hit)
-		// m_notes[it->dur[static_cast<size_t>(fret)]] != 0    when the fret played (pad hit) was already played
 		if (m_level == Difficulty::KIDS) {
 			// in kiddy mode we don't care about the correct pad
 			// all that matters is that there is still a missing note in that chord
 			if (it->status == it->polyphony) continue;
-		} else if (m_notes[it->dur[fret]]) continue;  // invalid fret/hit or already played
+		} else if (!it->dur[fret] || noteEvent(it->dur[fret])) continue;  // Pad not in the chord, or already played
 
 		// Check Pro Mode stuff...
 		if ( m_proMode ) {
@@ -374,13 +374,13 @@ void GuitarEngine::drumHit(double time, unsigned layer, unsigned fret) {
 			if (m_chordIt->status < m_chordIt->polyphony) endStreak();
 		}
 		++m_chordIt->status;  // One more drum belonging to the chord hit
-		double percentage = clamp(double(m_chordIt->status) / m_chordIt->polyphony); // FIXME: clamping should not be necessary but polyphony seems incorrect
+		double percentage = double(m_chordIt->status) / m_chordIt->polyphony;  // Each pad of the chord counts once
 		m_correctness.setTarget(1.0, true);  // Instantly correct
 		m_correctness.setTarget(percentage);  // ... but keep fading if chord is incomplete
 		Duration const* dur = m_chordIt->dur[fret];
 		// Record the hit event
 		m_events.push_back(PlayEvent(time, 1, static_cast<int>(fret), dur));
-		m_notes[dur] = static_cast<unsigned>(m_events.size());
+		if (dur) m_notes[dur] = static_cast<unsigned>(m_events.size());  // Kids hit any pad, maybe one not in the chord
 		// Scoring - be a little more generous for kids
 		double score = (m_level == Difficulty::KIDS) ? points(tolerance/2.0f) : points(tolerance);
 		m_chordIt->score += static_cast<float>(score);
@@ -391,9 +391,6 @@ void GuitarEngine::drumHit(double time, unsigned layer, unsigned fret) {
 		if (fret == to_underlying(input::ButtonId::DRUMS_KICK)) m_listener.onDrumKick(); // Do a jump for bass drum
 		// All drums of the chord hit already?
 		if (m_chordIt->status == m_chordIt->polyphony) {
-			//m_score -= m_chordIt->score;
-			//m_chordIt->score *= m_chordIt->polyphony;
-			//m_score += m_chordIt->score;
 			m_streak += 1;
 			if (m_streak > m_longestStreak) m_longestStreak = m_streak;
 			// Handle Big Rock Ending scoring

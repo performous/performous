@@ -211,10 +211,11 @@ TEST(GuitarEngine, HoldingTheLastChordToTheEndIsSafe) {
 	EXPECT_NEAR(p.engine.score(), 50.0 + 2.0 * 50.0, 1e-6);
 }
 
-TEST(GuitarEngine, LookaheadMarksChordsPassed) {
+TEST(GuitarEngine, UpdateMarksChordsPassed) {
+	// Without drawing anything: this rule used to run while drawing the notes
 	auto track = makeTrack({{0, 1.0, 1.0}, {1, 2.0, 2.0}});
 	Player p(track);
-	p.engine.updateLookahead(1.5);
+	p.frame(1.5);
 	EXPECT_TRUE(p.engine.chords()[0].passed);
 	EXPECT_FALSE(p.engine.chords()[1].passed);
 }
@@ -251,15 +252,25 @@ TEST(GuitarEngine, KidsModeAcceptsAnyDrumPad) {
 	EXPECT_TRUE(p.listener.misses.empty());
 }
 
-TEST(GuitarEngine, CurrentBehaviour_FirstWrongDrumPadOnTimeCountsAsAHit) {
-	// FIXME: characterisation of a bug found while extracting the engine. A pad that is not in the
-	// chord has dur == nullptr, and m_notes[nullptr] is 0 until the first such hit, so the first
-	// wrong pad within the tolerance is scored as a hit (and later ones are rejected).
+TEST(GuitarEngine, WrongDrumPadOnTimeIsAMiss) {
+	// A pad that is not in the chord used to count as a hit the first time (m_notes[nullptr] was 0)
 	auto track = makeTrack({{0, 1.0, 1.0}, {0, 2.0, 2.0}, {0, 3.0, 3.0}});
 	Player p(track, true);
 	p.hit(1.0, B::DRUMS_YELLOW);
-	EXPECT_TRUE(p.listener.misses.empty());
-	EXPECT_EQ(p.engine.streak(), 1);
+	ASSERT_EQ(p.listener.misses.size(), 1u);
+	EXPECT_EQ(p.engine.streak(), 0);
+	EXPECT_EQ(p.engine.chords()[0].status, 0u);
 	p.hit(2.0, B::DRUMS_YELLOW);
-	EXPECT_EQ(p.listener.misses.size(), 1u);
+	EXPECT_EQ(p.listener.misses.size(), 2u);
+}
+
+TEST(GuitarEngine, DrumChordCountsEachPadOnce) {
+	// The wrong pad used to raise the status of a chord above its polyphony
+	auto track = makeTrack({{0, 1.0, 1.0}, {0, 2.0, 2.0}});
+	Player p(track, true);
+	p.hit(1.0, B::DRUMS_YELLOW);
+	p.hit(1.01, B::DRUMS_KICK);
+	p.hit(1.02, B::DRUMS_KICK);
+	EXPECT_EQ(p.engine.chords()[0].status, 1u);
+	EXPECT_EQ(p.listener.misses.size(), 2u);  // The wrong pad and the second kick
 }
