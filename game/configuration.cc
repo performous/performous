@@ -96,15 +96,17 @@ namespace {
 	}
 
 	/// Keep a copy of a bad config file, because the next save would overwrite it with only the good items
-	void backupBadConfig(fs::path const& file) {
+	void backupBadConfig(fs::path const& file, unsigned mode) {
 		fs::path backup = file;
 		backup += ".bad";
 		std::error_code ec;
 		fs::copy_file(file, backup, fs::copy_options::overwrite_existing, ec);
-		if (ec)
-			SpdLogger::error(LogSystem::CONFIG, "Could not save a copy of the bad configuration file as {} ({})", backup, ec.message());
-		else
+		if (!ec)
 			SpdLogger::notice(LogSystem::CONFIG, "Saved a copy of the bad configuration file as {}", backup);
+		else if (mode == 1) // Normal for the system config: its folder is usually read-only for the user
+			SpdLogger::notice(LogSystem::CONFIG, "Did not save a copy of the bad system configuration file as {} ({})", backup, ec.message());
+		else
+			SpdLogger::error(LogSystem::CONFIG, "Could not save a copy of the bad configuration file as {} ({})", backup, ec.message());
 	}
 }
 
@@ -117,6 +119,12 @@ template <typename T> void ConfigItemXMLLoader::updateNumeric(ConfigItem& item, 
 	if (ns.empty())
 		throw xmlpp::XMLError(elem, "child element limits missing");
 	auto& limits = dynamic_cast<xmlpp::Element&>(*ns[0]);
+	// A missing min or max means no limit. It must still hold a T, because incdec() reads it as one.
+	// An enum item already has its limits, from the number of options.
+	if (item.getEnum().empty()) {
+		item.m_min = std::numeric_limits<T>::lowest();
+		item.m_max = std::numeric_limits<T>::max();
+	}
 	setLimits<T>(limits, item);
 	item.m_hasRange = limits.get_attribute("min") && limits.get_attribute("max");
 	if (item.m_hasRange && std::get<T>(item.m_min) > std::get<T>(item.m_max))
@@ -416,7 +424,7 @@ void readConfigXML(fs::path const& file, unsigned mode) {
 		while (!reason.empty() && std::isspace(static_cast<unsigned char>(reason.back())))
 			reason.pop_back();
 		SpdLogger::error(LogSystem::CONFIG, "Bad configuration file {}, using defaults for all of its items ({})", file, reason);
-		backupBadConfig(file);
+		backupBadConfig(file, mode);
 		return;
 	}
 	bool bad = false; // A bad item was found in a system or user config
@@ -492,7 +500,7 @@ void readConfigXML(fs::path const& file, unsigned mode) {
 			}
 		}
 		if (bad)
-			backupBadConfig(file);
+			backupBadConfig(file, mode);
 	}
 	catch (xmlpp::XMLError& e) {
 		int line = e.elem.get_line();

@@ -5,6 +5,7 @@
 
 #include <fmt/format.h>
 #include <algorithm>
+#include <cstdint>
 #include <future>
 #include <iomanip>
 #include <stdexcept>
@@ -44,7 +45,9 @@ ConfigItem& ConfigItem::incdec(int dir) {
 		int& val = std::get<int>(m_value);
 		int step = std::get<int>(m_step);
 		if (step == 0) return *this;
-		val = clamp(((val + dir * step)/ step) * step, std::get<int>(m_min), std::get<int>(m_max));
+		// 64-bit, because an item with no min or max can be close enough to the limits of int to overflow
+		std::int64_t const value = (std::int64_t{val} + std::int64_t{dir} * step) / step * step;
+		val = static_cast<int>(clamp<std::int64_t>(value, std::get<int>(m_min), std::get<int>(m_max)));
 	} else if (m_type == "uint") {
 		unsigned short& val = std::get<unsigned short>(m_value);
 		int value = static_cast<int>(val);
