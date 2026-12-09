@@ -29,91 +29,69 @@ class Dimensions {
 	SpdLogger::notice(LogSystem::IMAGE, "initialized dimensions from: x1: {}, y1: {}, w: {}, h: {}... ar is: {}", x1, y1, w, h, m_ar);
 	}
 	/// sets middle
-	Dimensions& middle(XScreenPos x = 0.0f) { m_x = x; m_xAnchor = XAnchor::MIDDLE; return *this; }
+	Dimensions& middle(XScreenPos x = 0.0f, bool keepAnchor = false);
 	/// sets left
-	Dimensions& left(XScreenPos x = 0.0f) { m_x = x; m_xAnchor = XAnchor::LEFT; return *this; }
+	Dimensions& left(XScreenPos x = 0.0f, bool keepAnchor = false);
 	/// sets right
-	Dimensions& right(XScreenPos x = 0.0f) { m_x = x; m_xAnchor = XAnchor::RIGHT; return *this; }
+	Dimensions& right(XScreenPos x = 0.0f, bool keepAnchor = false);
 	/// sets center
-	Dimensions& center(YScreenPos y = 0.0f) { m_y = y; m_yAnchor = YAnchor::CENTER; return *this; }
+	Dimensions& center(YScreenPos y = 0.0f, bool keepAnchor = false);
 	/// sets top
-	Dimensions& top(YScreenPos y = 0.0f) { m_y = y; m_yAnchor = YAnchor::TOP; return *this; }
+	Dimensions& top(YScreenPos y = 0.0f, bool keepAnchor = false);
 	/// sets bottom
-	Dimensions& bottom(YScreenPos y = 0.0f) { m_y = y; m_yAnchor = YAnchor::BOTTOM; return *this; }
+	Dimensions& bottom(YScreenPos y = 0.0f, bool keepAnchor = false);
 	/// reset aspect ratio and switch to fixed width mode
-	Dimensions& ar(float ar) { m_ar = ar; return fixedWidth(m_w); }
+	Dimensions& ar(float ar);
 	/// fixes width
-	Dimensions& fixedWidth(XScreenPos w) {
-		if (floatingEqual(m_ar, 0.0f)) return *this; // no-op if Dimensions not actually initialized.
-		m_w = w;
-		m_h = (w / m_ar).rawValue();
-	}
+	Dimensions& fixedWidth(XScreenPos w);
 	/// fixes height
-	Dimensions& fixedHeight(YScreenPos h) {
-		if (floatingEqual(m_ar, 0.0f)) return *this; // no-op if Dimensions not actually initialized.
-		m_w = h.adjustedValue() * m_ar;
-		m_h = h;
-		return *this;
-	}
+	Dimensions& fixedHeight(YScreenPos h);
 	/// implementation of fit functions.
 	Dimensions& fitInternal(XScreenPos w, YScreenPos h, bool outside = false);
 	/// fits inside
-	Dimensions& fitInside(XScreenPos w = 1.0f, YScreenPos h = 1.0f) { return fitInternal(w, h, false); }
+	Dimensions& fitInside(XScreenPos w = 1.0f, YScreenPos h = 1.0f);
 	/// fits outside
-	Dimensions& fitOutside(XScreenPos w = 1.0f, YScreenPos h = 1.0f) { return fitInternal(w, h, true); }
+	Dimensions& fitOutside(XScreenPos w = 1.0f, YScreenPos h = 1.0f);
 	/// stretches dimensions
-	Dimensions& stretch(XScreenPos w, YScreenPos h) { m_w = w; m_h = h; m_ar = w / h.rawValue(); return *this; }
+	Dimensions& stretch(XScreenPos w, YScreenPos h);
 	/// sets screen center
-	Dimensions& screenCenter(YScreenPos y = 0.0f) { m_screenYAnchor = YAnchor::CENTER; center(y); return *this; }
+	Dimensions& screenCenter(YScreenPos y = 0.0f);
 	/// sets screen top
-	Dimensions& screenTop(YScreenPos y = 0.0f) { m_screenYAnchor = YAnchor::TOP; top(y); return *this; }
+	Dimensions& screenTop(YScreenPos y = 0.0f);
 	/// sets screen bottom
-	Dimensions& screenBottom(YScreenPos y = 0.0f) { m_screenYAnchor = YAnchor::BOTTOM; bottom(y); return *this; }
+	Dimensions& screenBottom(YScreenPos y = 0.0f);
 	/// sets screen middle
-	Dimensions& screenMiddle(XScreenPos x = 0.0f) { m_screenXAnchor = XAnchor::MIDDLE; middle(x); return *this; }
+	Dimensions& screenMiddle(XScreenPos x = 0.0f);
 	/// sets screen left
-	Dimensions& screenLeft(XScreenPos x = 0.0f) { m_screenXAnchor = XAnchor::LEFT; left(x); return *this; }
+	Dimensions& screenLeft(XScreenPos x = 0.0f);
 	/// sets screen right
-	Dimensions& screenRight(XScreenPos x = 0.0f) { m_screenXAnchor = XAnchor::RIGHT; right(x); return *this; }
+	Dimensions& screenRight(XScreenPos x = 0.0f);
 	/// move the object without affecting anchoring
-	Dimensions& move(XScreenPos x, YScreenPos y) { m_x += x; m_y += y; return *this; }
-	/// returns ar XXX
-	float ar() const { return m_ar; }
+	Dimensions& move(XScreenPos x, YScreenPos y);
+	/// returns ar
+	float ar() const;
 	/// returns left
-	XScreenPos x1() const {
-		switch (m_xAnchor) {
-		  case XAnchor::LEFT: return screenX() + m_x;
-		  case XAnchor::MIDDLE: return screenX() + m_x - 0.5f * m_w;
-		  case XAnchor::RIGHT: return screenX() + m_x - m_w;
-		}
-		throw std::logic_error("Unknown value in Dimensions::m_xAnchor");
-	}
+	XScreenPos x1() const;
 	/// returns top
-	YScreenPos y1() const {
-		switch (m_yAnchor) {
-		  case YAnchor::TOP: return screenY() + m_y;
-		  case YAnchor::CENTER: return screenY() + m_y - 0.5f * m_h;
-		  case YAnchor::BOTTOM: return screenY() + m_y - m_h;
-		}
-		throw std::logic_error("Unknown value in Dimensions::m_yAnchor");
-	}
+	YScreenPos y1() const;
 	/// returns right
-	XScreenPos x2() const { return x1() + w(); }
+	XScreenPos x2() const;
 	/// returns bottom
-	YScreenPos y2() const { return y1() + h(); }
+	YScreenPos y2() const;
 	/// returns x center
-	XScreenPos xc() const { return x1() + 0.5f * w(); }
+	XScreenPos xc() const;
 	/// returns y center
-	YScreenPos yc() const { return y1() + 0.5f * h(); }
-	/// returns width
-	XScreenPos w() const { return m_w; }
+	YScreenPos yc() const;
+	/// returns widths
+	XScreenPos w() const;
 	/// returns height
-	YScreenPos h() const { return m_h; }
+	YScreenPos h() const;
+	friend struct fmt::formatter<class Dimensions>;
 
-  private:
 	XScreenPos screenX() const;
 	YScreenPos screenY() const;
-	float m_ar;
+  private:
+	float m_ar = 0.0f;
 	XScreenPos m_x, m_w;
 	YScreenPos m_y, m_h;
 	enum class XAnchor { MIDDLE, LEFT, RIGHT } m_xAnchor, m_screenXAnchor;

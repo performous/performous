@@ -11,6 +11,7 @@
 #include "util.hh"
 
 #include <cctype>
+#include <cmath>
 #include <stdexcept>
 #include <sstream>
 #include <type_traits>
@@ -50,25 +51,183 @@ Dimensions::InitStates Dimensions::initialized() const {
 	return InitStates::NONE;
 }
 
+Dimensions& Dimensions::middle(XScreenPos x, bool keepAnchor) {
+	m_x = x;
+	if (!keepAnchor) m_screenXAnchor = XAnchor::MIDDLE;
+	m_xAnchor = XAnchor::MIDDLE;
+	return *this;
+}
+Dimensions& Dimensions::left(XScreenPos x, bool keepAnchor) {
+	m_x = x;
+	if (!keepAnchor) m_screenXAnchor = XAnchor::MIDDLE;
+	m_xAnchor = XAnchor::LEFT;
+	return *this;
+}
+Dimensions& Dimensions::right(XScreenPos x, bool keepAnchor) {
+	m_x = x;
+	if (!keepAnchor) m_screenXAnchor = XAnchor::MIDDLE;
+	m_xAnchor = XAnchor::RIGHT;
+	return *this;
+}
+Dimensions& Dimensions::screenMiddle(XScreenPos x) {
+	m_screenXAnchor = XAnchor::MIDDLE;
+	middle(x, true);
+	return *this;
+}
+Dimensions& Dimensions::screenLeft(XScreenPos x) {
+	m_screenXAnchor = XAnchor::LEFT;
+	left(x, true);
+	return *this;
+}
+Dimensions& Dimensions::screenRight(XScreenPos x) {
+	m_screenXAnchor = XAnchor::RIGHT;
+	right(x, true);
+	return *this;
+}
+Dimensions& Dimensions::center(YScreenPos y, bool keepAnchor) {
+	m_y = y;
+	if (!keepAnchor) m_screenYAnchor = YAnchor::CENTER;
+	m_yAnchor = YAnchor::CENTER;
+	return *this;
+}
+Dimensions& Dimensions::top(YScreenPos y, bool keepAnchor) {
+	m_y = y;
+	if (!keepAnchor) m_screenYAnchor = YAnchor::CENTER;
+	m_yAnchor = YAnchor::TOP;
+	return *this;
+}
+Dimensions& Dimensions::bottom(YScreenPos y, bool keepAnchor) {
+	m_y = y;
+	if (!keepAnchor) m_screenYAnchor = YAnchor::CENTER;	
+	m_yAnchor = YAnchor::BOTTOM;
+	return *this;
+}
+Dimensions& Dimensions::screenCenter(YScreenPos y) {
+	m_screenYAnchor = YAnchor::CENTER;
+	center(y, true);
+	return *this;
+}
+Dimensions& Dimensions::screenTop(YScreenPos y) {
+	m_screenYAnchor = YAnchor::TOP;
+	top(y, true);
+	return *this;
+}
+Dimensions& Dimensions::screenBottom(YScreenPos y) {
+	m_screenYAnchor = YAnchor::BOTTOM;
+	bottom(y, true);
+	return *this;
+}
+Dimensions& Dimensions::ar(float ar) {
+	m_ar = ar;
+	return fixedWidth(m_w);
+}
+
+Dimensions& Dimensions::fixedWidth(XScreenPos w) {
+		if (almostEqual(m_ar, 0.0f) || w < 0.0f) return *this; // no-op if Dimensions not actually initialized.
+// 		SpdLogger::notice(LogSystem::IMAGE, "fixedWidth() before, w={}, Dimensions={}", w, *this);
+		m_w = w;
+		m_h = (w / m_ar).rawValue();
+// 		SpdLogger::notice(LogSystem::IMAGE, "fixedWidth() after, w={}, Dimensions={}", w, *this);
+		return *this;
+	}
+
+Dimensions& Dimensions::fitInside(XScreenPos w, YScreenPos h) {
+	return fitInternal(w, h, false);
+}
+/// fits outside
+Dimensions& Dimensions::fitOutside(XScreenPos w, YScreenPos h) {
+	return fitInternal(w, h, true);
+}
+
+Dimensions& Dimensions::fixedHeight(YScreenPos h) {
+		if (almostEqual(m_ar, 0.0f) || h < 0.0f) return *this; // no-op if Dimensions not actually initialized.
+// 		SpdLogger::notice(LogSystem::IMAGE, "fixedHeight() before, h={}, Dimensions={}", h, *this);
+		m_w = h * m_ar;
+		m_h = h;
+// 		SpdLogger::notice(LogSystem::IMAGE, "fixedHeight() after, h={}, Dimensions={}", h, *this);
+		return *this;
+	}
+	
+Dimensions& Dimensions::move(XScreenPos x, YScreenPos y) {
+	m_x += x;
+	m_y += y;
+	return *this;
+}
+	float Dimensions::ar() const {
+	return m_ar;
+}
+XScreenPos Dimensions::x1() const {
+	switch (m_xAnchor) {
+	  case XAnchor::LEFT: return screenX() + m_x;
+	  case XAnchor::MIDDLE: return screenX() + m_x - 0.5f * m_w;
+	  case XAnchor::RIGHT: return screenX() + m_x - m_w;
+	}
+	throw std::logic_error("Unknown value in Dimensions::m_xAnchor");
+	}
+YScreenPos Dimensions::y1() const {
+	switch (m_yAnchor) {
+	  case YAnchor::TOP: return screenY() + m_y;
+	  case YAnchor::CENTER: return screenY() + m_y - 0.5f * m_h;
+	  case YAnchor::BOTTOM: return screenY() + m_y - m_h;
+	}
+	throw std::logic_error("Unknown value in Dimensions::m_yAnchor");
+	}
+XScreenPos Dimensions::x2() const {
+	return x1() + w();
+}
+YScreenPos Dimensions::y2() const {
+	return y1() + h();
+}
+XScreenPos Dimensions::xc() const {
+	return x1() + 0.5f * w();
+}
+YScreenPos Dimensions::yc() const {
+	return y1() + 0.5f * h();
+}
+XScreenPos Dimensions::w() const {
+	return m_w;
+}
+YScreenPos Dimensions::h() const {
+	return m_h;
+}
+
+Dimensions& Dimensions::stretch(XScreenPos w, YScreenPos h) {
+	std::string logMsg{"Dimensions::stretch(XScreenPos, YScreenPos)..."};
+	fmt::format_to(std::back_inserter(logMsg), " w: {}, h: {}, ar: {}", m_w, m_h, ar());
+	m_w = w;
+	m_h = h;
+	if (!almostEqual(h.rawValue(), 0.0f)) {
+		m_ar = w / h.rawValue();
+	}
+	fmt::format_to(std::back_inserter(logMsg), ", new w: {}, new h: {}, new ar: {}", m_w, m_h, ar());
+	SpdLogger::notice(LogSystem::IMAGE, "{}", logMsg);
+	return *this;
+}
+
 Dimensions& Dimensions::fitInternal(XScreenPos w, YScreenPos h, bool outside) {
-	float xRatio, yRatio, factor;
+	float xRatio = 1.0f;
+	float yRatio = 1.0f;
+	float factor = 1.0f;
 	float containerWidth = w;
 	float containerHeight = h.rawValue();
-
+	std::string logMsg{"fitInternal() "};
 	switch (initialized()) {
 		case InitStates::NONE: return *this; // No-op if uninitialized.
 		case InitStates::ALL: [[fallthrough]];
 		case InitStates::HEIGHTWIDTH:
+			logMsg += ", initialized state: HEIGHTWIDTH";
 			xRatio = containerWidth / m_w;
 			yRatio = containerHeight / m_h.rawValue();
 			break;
 		case InitStates::AR: // Use dummy height and width, we only care about AR.
+			logMsg += ", initialized state: AR";
 			m_h = h;
 			yRatio = 1.0f;
 			xRatio = yRatio * m_ar;
-			m_w = h * m_ar;
+			m_w = h.adjustedValue() * m_ar;
 			break;
 	}
+	fmt::format_to(std::back_inserter(logMsg), ", m_w={}, m_h={}", m_w, m_h);
 	if (outside) {
 		factor = std::fmax(xRatio, yRatio);
 	}
@@ -77,6 +236,8 @@ Dimensions& Dimensions::fitInternal(XScreenPos w, YScreenPos h, bool outside) {
 	}
 	m_w *= factor;
 	m_h *= factor;
+	fmt::format_to(std::back_inserter(logMsg), ", containerWidth={}, containerHeight={}, xRatio={:.4f}, yRatio={:.4f}, factor={:.4f}, containerWidth={:.4f}, containerHeight={:.4f}, *this={}", containerWidth, containerHeight, xRatio, yRatio, factor, containerWidth, containerHeight, *this);
+	SpdLogger::notice(LogSystem::IMAGE, "{}", logMsg);
 	return *this;
 }
 
