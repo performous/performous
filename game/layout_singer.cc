@@ -33,7 +33,7 @@ void LayoutSinger::drawScore(Window& window, PositionMode position) {
 	unsigned int i = 0;
 	float j = 0.0f;
 	for (std::list<Player>::const_iterator p = m_database.cur.begin(); p != m_database.cur.end(); ++p, ++i) {
-		if (p->m_vocal.name != m_vocal.name) continue;
+		if (p->m_engine.vocal().name != m_vocal.name) continue;
 		Color color(p->m_color.r, p->m_color.g, p->m_color.b, p->activity());
 		if (color.a == 0.0f) continue;
 		m_score_text[i % 4]->render(fmt::format("{:04d}", p->getScore()));
@@ -68,14 +68,14 @@ void LayoutSinger::drawScore(Window& window, PositionMode position) {
 		}
 		// Give some feedback on how well the last lyrics row went
 		double fact = p->m_feedbackFader.get();
-		if (p->m_prevLineScore > 0.5 && fact > 0) {
+		if (p->m_engine.prevLineScore() > 0.5 && fact > 0) {
 			std::string prevLineRank;
 			double fzoom = 3.0 / (2.0 + fact);
-			if (p->m_prevLineScore > 0.95) prevLineRank = _("Perfect");
-			else if (p->m_prevLineScore > 0.9) prevLineRank = _("Excellent");
-			else if (p->m_prevLineScore > 0.8) prevLineRank = _("Great");
-			else if (p->m_prevLineScore > 0.6) prevLineRank = _("Good");
-			else if (p->m_prevLineScore > 0.4) prevLineRank = _("OK");
+			if (p->m_engine.prevLineScore() > 0.95) prevLineRank = _("Perfect");
+			else if (p->m_engine.prevLineScore() > 0.9) prevLineRank = _("Excellent");
+			else if (p->m_engine.prevLineScore() > 0.8) prevLineRank = _("Great");
+			else if (p->m_engine.prevLineScore() > 0.6) prevLineRank = _("Good");
+			else if (p->m_engine.prevLineScore() > 0.4) prevLineRank = _("OK");
 			m_line_rank_text[i%4]->render(prevLineRank);
 			switch(position) {
 				case LayoutSinger::PositionMode::FULL:

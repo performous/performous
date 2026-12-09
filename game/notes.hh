@@ -77,8 +77,12 @@ struct Note {
 	double clampDuration(double b, double e) const;
 	/// Score when singing over time period (a, b), which needs not to be entirely within the note
 	double score(double freq, double b, double e) const;
+	/// Same, with the thresholds given instead of read from the configuration
+	double score(double freq, double b, double e, double thresholdFull, double thresholdNonzero) const;
 	/// How precisely the note is hit (always 1.0 for freestyle, 0..1 for others)
 	float powerFactor(double note) const;
+	/// Same, with the thresholds given instead of read from the configuration
+	float powerFactor(double note, double thresholdFull, double thresholdNonzero) const;
 	/// Compares begin of two notes
 	static bool ltBegin(Note const& a, Note const& b) {
 		if (a.begin == b.begin) {

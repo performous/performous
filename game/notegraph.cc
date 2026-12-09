@@ -218,14 +218,14 @@ void NoteGraph::drawWaves(Window& window, Database const& database) {
 	if (m_vocal.notes.empty()) return; // Cannot draw without notes
 	UseTexture tblock(window, m_wave);
 	auto sortedPlayers = std::list<std::reference_wrapper<const Player>>(database.cur.begin(), database.cur.end());
-	sortedPlayers.sort([](const Player& playerOne, const Player& playerTwo) {return playerOne.m_score < playerTwo.m_score; });
+	sortedPlayers.sort([](const Player& playerOne, const Player& playerTwo) {return playerOne.m_engine.score() < playerTwo.m_engine.score(); });
 	for (const Player& player: sortedPlayers) {
-		if (player.m_vocal.name != m_vocal.name)
+		if (player.m_engine.vocal().name != m_vocal.name)
 			continue;
 		float const texOffset = static_cast<float>(2.0 * m_time); // Offset for animating the wave texture
-		Player::pitch_t const& pitch = player.m_pitch;
+		VocalEngine::Pitch const& pitch = player.m_engine.pitch();
 		size_t const beginIdx = static_cast<size_t>(std::max(0.0, m_time - 0.5 / pixUnit) / Engine::TIMESTEP); // At which pitch idx to start displaying the wave
-		size_t const endIdx = player.m_pos;
+		size_t const endIdx = player.m_engine.pos();
 		size_t idx = beginIdx;
 		// Go back until silence (NaN freq) to allow proper wave phase to be calculated
 		if (beginIdx < endIdx) while (idx > 0 && pitch[idx].first == pitch[idx].first) --idx;

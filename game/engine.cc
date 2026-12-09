@@ -6,10 +6,11 @@
 #include "database.hh"
 #include "configuration.hh"
 #include "log.hh"
+#include "vocalengine.hh"
 #include <iostream>
 #include <list>
 
-const double Engine::TIMESTEP = 0.01;
+const double Engine::TIMESTEP = VocalEngine::TIMESTEP;
 
 Engine::Engine(Audio& audio, VocalTrackPtrs vocals, Database& database):
   m_audio(audio), m_time(), m_quit(), m_database(database)

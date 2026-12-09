@@ -3,6 +3,7 @@
 #include "fs.hh"
 #include "notes.hh"
 #include "animvalue.hh"
+#include "vocalengine.hh"
 
 #include <optional>
 #include <string>
@@ -12,35 +13,16 @@
 class Song;
 class Analyzer;
 
+/// A singer: a microphone, and the scoring of its vocal track
 struct Player {
-	/// currently played vocal track
-	VocalTrack& m_vocal;
 	/// sound analyzer
 	Analyzer& m_analyzer;
 	/// player color for bars, waves, scores
 	Color m_color;
-	/// typedef for pitch
-	typedef std::vector<std::pair<double, double> > pitch_t;
-	/// player's pitch
-	pitch_t m_pitch;
-	/// current position in pitch vector (first unused spot)
-	size_t m_pos;
-	/// score for current song
-	double m_score;
-	/// score for current note
-	double m_noteScore;
-	/// score for current line
-	double m_lineScore;
-	/// maximum score for the previous line
-	double m_maxLineScore;
-	/// score for the previous line (normalized [0,1])
-	double m_prevLineScore;
+	/// scoring of the vocal track
+	VocalEngine m_engine;
 	/// fader for text feedback display
 	AnimValue m_feedbackFader;
-	/// activity timer
-	unsigned m_activitytimer;
-	/// score iterator
-	Notes::const_iterator m_scoreIt;
 	/// constructor
 	Player(VocalTrack& vocal, Analyzer& analyzer, size_t frames);
 
@@ -50,18 +32,16 @@ struct Player {
 	void prepare();
 	/// updates player stats
 	void update();
-	/// calculate how well last lyrics row went
-	void calcRowRank();
 	/// player activity singing
-	float activity() const { return static_cast<float>(m_activitytimer / 300.0); }
+	float activity() const { return static_cast<float>(m_engine.activityTimer() / 300.0); }
 	/// get player's score
 	unsigned getScore() const {
-		return static_cast<unsigned>(10000.0 * m_score);
+		return static_cast<unsigned>(10000.0 * m_engine.score());
 	}
 	/**Operator for sorting by score.*/
 	bool operator < (Player const& other) const
 	{
-		return other.m_score < m_score;
+		return other.m_engine.score() < m_engine.score();
 	}
 };
 
