@@ -349,7 +349,7 @@ namespace {
 	}
 }
 
-void Texture::load(Bitmap const& bitmap, bool isText) {
+void Texture::load(Bitmap const& bitmap) {
 	glutil::GLErrorChecker glerror("Texture::load");
 	// Initialize dimensions
 	m_width = static_cast<float>(bitmap.width);
@@ -363,10 +363,10 @@ void Texture::load(Bitmap const& bitmap, bool isText) {
 	glBindTexture(type(), id());
 
 	// When texture area is small, bilinear filter the closest mipmap
-	glTexParameteri(type(), GL_TEXTURE_MIN_FILTER, isText ? GL_LINEAR : GL_LINEAR_MIPMAP_NEAREST);
+	glTexParameteri(type(), GL_TEXTURE_MIN_FILTER, bitmap.isText() ? GL_NEAREST : GL_LINEAR_MIPMAP_NEAREST);
 	// When texture area is large, bilinear filter the original
-	glTexParameteri(type(), GL_TEXTURE_MAG_FILTER, isText ? GL_NEAREST : GL_LINEAR);
-	if (!isText) glTexParameteri(type(), GL_TEXTURE_MAX_LEVEL, 4);
+	glTexParameteri(type(), GL_TEXTURE_MAG_FILTER, bitmap.isText() ? GL_NEAREST : GL_LINEAR);
+	if (!bitmap.isText()) glTexParameteri(type(), GL_TEXTURE_MAX_LEVEL, 4);
 	glerror.check("glTexParameteri");
 
 	// Anisotropy is potential trouble maker
@@ -379,7 +379,7 @@ void Texture::load(Bitmap const& bitmap, bool isText) {
 	PixFmt const& f = getPixFmt(bitmap.fmt);
 	glPixelStorei(GL_UNPACK_SWAP_BYTES, f.swap);
 	glTexImage2D(type(), 0, internalFormat(bitmap.linearPremul), bitmap.width, bitmap.height, 0, f.format, f.type, bitmap.data());
-	if (!isText) glGenerateMipmap(type());
+	if (!bitmap.isText()) glGenerateMipmap(type());
 }
 
 void Texture::draw(Window& window) const {

@@ -246,7 +246,7 @@ public:
 	void draw(Window&, glmath::mat3 const&) const;
 	using OpenGLTexture<GL_TEXTURE_2D>::draw;
 	/// loads texture into buffer
-	void load(Bitmap const& bitmap, bool isText = false);
+	void load(Bitmap const& bitmap);
 	float width() const { return m_width; }
 	float height() const { return m_height; }
 private:

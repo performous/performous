@@ -188,6 +188,7 @@ OpenGLText TextRenderer::render(std::string const& text, TextStyle const& style,
 	if (style.fill_col.a > 0.0f) {
 		cairo_set_source_rgba(dc.get(), style.fill_col.r, style.fill_col.g, style.fill_col.b, style.fill_col.a);
 		cairo_fill_preserve(dc.get());
+		Bitmap bitmap(cairo_image_surface_get_data(renderSurface.get()), true);
 	}
 	// Render text border
 	if (style.stroke_col.a > 0.0f) {

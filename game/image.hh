@@ -31,7 +31,7 @@ struct Bitmap {
 	pix::Format fmt;
 	bool linearPremul;  // Is the data linear RGB and premultiplied (as opposed to sRGB and non-premultiplied)
 	bool bottomFirst;  // Upside-down (only used for taking screenshots)
-	Bitmap(unsigned char* ptr = nullptr): ptr(ptr), width(), height(), ar(), timestamp(), fmt(pix::Format::CHAR_RGBA), linearPremul(), bottomFirst() {}
+	Bitmap(unsigned char* ptr = nullptr, bool _isText = false): ptr(ptr), width(), height(), ar(), timestamp(), fmt(pix::Format::CHAR_RGBA), linearPremul(), bottomFirst(), m_isText(_isText) {}
 	void resize(unsigned w, unsigned h) {
 		const uint64_t sizeCheck = static_cast<uint64_t>(w) * h * 4;
 		if (sizeCheck > std::numeric_limits<uint32_t>::max()) throw std::runtime_error("Image too large: " + std::to_string(w) + "x" + std::to_string(h));
@@ -48,12 +48,16 @@ struct Bitmap {
 		std::swap(ar, b.ar);
 		std::swap(timestamp, b.timestamp);
 		std::swap(fmt, b.fmt);
+		std::swap(m_isText, b.m_isText);
 	}
 	unsigned char const* data() const { return ptr ? ptr : buf.data(); }
 	unsigned char* data() { return ptr ? ptr : buf.data(); }
 	void copyFromCairo(cairo_surface_t* surface);
 	void crop(const unsigned newWidth, const unsigned newHeight, const unsigned x, const unsigned y);
 	void cropToSquare();  ///< Keep the middle. Pictures that are nearly square already are left as they are.
+	bool isText() const { return m_isText; }
+  private:
+	bool m_isText;
 };
 
 enum class ImageType { UNKNOWN, BMP, GIF, ICON, PNG, JPEG, SVG, WEBP,  _INVALID };  // Types of images we can identify
