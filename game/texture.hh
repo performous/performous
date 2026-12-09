@@ -22,9 +22,12 @@ class Dimensions {
 
   public:
 	/** Initialize with aspect ratio but no size, centered at screen center. **/
-	Dimensions(float ar_ = 0.0f): m_ar(ar_), m_x(), m_w(), m_y(), m_h(), m_xAnchor(), m_screenXAnchor(), m_yAnchor(), m_screenYAnchor()  {}
+	Dimensions(float ar_ = 0.0f): m_ar(ar_), m_x(), m_w(-1337.0f), m_y(), m_h(-1337.0f), m_xAnchor(), m_screenXAnchor(), m_yAnchor(), m_screenYAnchor()  {}
 	/** Initialize with top-left corner and width & height **/
-	Dimensions(XScreenPos x1, YScreenPos y1, XScreenPos w, YScreenPos h): m_ar(), m_x(x1), m_w(w), m_y(y1), m_h(h), m_xAnchor(XAnchor::LEFT), m_screenXAnchor(), m_yAnchor(YAnchor::TOP), m_screenYAnchor() {}
+	Dimensions(XScreenPos x1, YScreenPos y1, XScreenPos w, YScreenPos h): m_ar(), m_x(x1), m_w(w), m_y(y1), m_h(h), m_xAnchor(XAnchor::LEFT), m_screenXAnchor(), m_yAnchor(YAnchor::TOP), m_screenYAnchor() {
+	m_ar = m_w.rawValue() / m_h.rawValue();
+	SpdLogger::notice(LogSystem::IMAGE, "initialized dimensions from: x1: {}, y1: {}, w: {}, h: {}... ar is: {}", x1, y1, w, h, m_ar);
+	}
 	/// sets middle
 	Dimensions& middle(XScreenPos x = 0.0f) { m_x = x; m_xAnchor = XAnchor::MIDDLE; return *this; }
 	/// sets left

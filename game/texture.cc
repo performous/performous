@@ -40,10 +40,10 @@ YScreenPos Dimensions::screenY() const {
 }
 
 Dimensions::InitStates Dimensions::initialized() const {
-	bool _ar = !floatingEqual(m_ar, 0.0f);
-	bool _w = !floatingEqual(m_w, 0.0f);
-	bool _h = !floatingEqual(m_h, 0.0f);
-
+	bool _ar = !almostEqual(m_ar, 0.0f) && !std::isnan(m_ar);
+	bool _w = (m_w >= 0.0f) && !std::isnan(m_w);
+	bool _h = (m_h >= 0.0f) && !std::isnan(m_h);
+	SpdLogger::notice(LogSystem::IMAGE, "Dimensions::initialized(): ar={:.4f}, width={}, height={}, _ar={}, _w={}, _h={}", m_ar, m_w, m_h, _ar, _w, _h);
 	if (_ar && _w && _h) return InitStates::ALL;
 	if (_w && _h) return InitStates::HEIGHTWIDTH;
 	if (_ar) return InitStates::AR;
