@@ -9,9 +9,6 @@
 #include <glm/gtx/matrix_operation.hpp>
 #include <algorithm>
 #include <cmath>
-#include <iomanip>
-#include <iostream>
-#include <sstream>
 
 namespace glmath {
 
