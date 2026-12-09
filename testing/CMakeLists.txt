@@ -24,6 +24,7 @@ set(SOURCE_FILES
 	"txtsongparsertest.cc"
 	"ringbuffertest.cc"
 	"utiltest.cc"
+	"vocalenginetest.cc"
 	"xmlsongparsertest.cc"
 	"imagetypetest.cc"
 	"texturejobqueuetest.cc"
@@ -56,6 +57,7 @@ set(GAME_SOURCES
 	"../game/playlist.cc"
 	"../game/tone.cc"
 	"../game/util.cc"
+	"../game/vocalengine.cc"
 
 	"../game/i18n.cc"
 	"../game/midifile.cc"
