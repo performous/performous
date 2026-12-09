@@ -2,9 +2,11 @@
 
 #include "graphic/glutil.hh"
 #include "image.hh"
+#include "log.hh"
 #include "screenpos.hh"
 
 #include <cairo.h>
+#include <fmt/format.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -270,6 +272,82 @@ private:
 	float m_width = 0.f;
 	float m_height = 0.f;
 	bool m_premultiplied = true;
+	std::string _file;
 	TextureLoader::Ticket m_loadTicket = 0;  ///< The TextureLoader job loading this texture's file (0 if none)
 };
 
+template <>
+struct fmt::formatter<class Dimensions> : fmt::formatter<std::string> {
+	auto format(Dimensions dim, format_context &ctx) const -> decltype(ctx.out()) {
+		std::string xAnchor, yAnchor, screenXAnchor, screenYAnchor;
+		switch (dim.m_xAnchor) {
+		case Dimensions::XAnchor::MIDDLE:
+			xAnchor = "MIDDLE";
+			break;
+		case Dimensions::XAnchor::LEFT:
+			xAnchor = "LEFT";
+			break;
+		case Dimensions::XAnchor::RIGHT:
+			xAnchor = "RIGHT";
+			break;
+		}
+		switch (dim.m_screenXAnchor) {
+		case Dimensions::XAnchor::MIDDLE:
+			screenXAnchor = "MIDDLE";
+			break;
+		case Dimensions::XAnchor::LEFT:
+			screenXAnchor = "LEFT";
+			break;
+		case Dimensions::XAnchor::RIGHT:
+			screenXAnchor = "RIGHT";
+			break;
+		}
+		switch (dim.m_yAnchor) {
+		case Dimensions::YAnchor::CENTER:
+			yAnchor = "CENTER";
+			break;
+		case Dimensions::YAnchor::TOP:
+			yAnchor = "TOP";
+			break;
+		case Dimensions::YAnchor::BOTTOM:
+			yAnchor = "BOTTOM";
+			break;
+		}
+		switch (dim.m_screenYAnchor) {
+		case Dimensions::YAnchor::CENTER:
+			screenYAnchor = "CENTER";
+			break;
+		case Dimensions::YAnchor::TOP:
+			screenYAnchor = "TOP";
+			break;
+		case Dimensions::YAnchor::BOTTOM:
+			screenYAnchor = "BOTTOM";
+			break;
+		}
+		return format_to(ctx.out(),
+			"Dimensions:\n"
+			"{15}m_x: {0}, m_y: {1}\n"
+			"{15}x1: {2}, x2: {3}, xc: {4}\n"
+			"{15}y1: {5}, y2: {6}, yc: {7}\n"
+			"{15}w: {8}, h: {9}, ar: {10}\n"
+			"{15}XAnchor: {11}, YAnchor: {12}\n"
+			"{15}screenXAnchor: {13}, screenYAnchor: {14}",
+			dim.m_x,
+			dim.m_y,
+			dim.x1(),
+			dim.x2(),
+			dim.xc(),
+			dim.y1(),
+			dim.y2(),
+			dim.yc(),
+			dim.w(),
+			dim.h(),
+			dim.ar(),
+			xAnchor,
+			yAnchor,
+			screenXAnchor,
+			screenYAnchor,
+			SpdLogger::newLineDec
+		);
+	}
+};
