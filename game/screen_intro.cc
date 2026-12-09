@@ -222,17 +222,6 @@ void ScreenIntro::populateMenu() {
 	m_menu.add(MenuOption(translate_noop("Quit"), translate_noop("Leave the game."), imgQuit)).screen("");
 }
 
-#ifdef USE_WEBSERVER
-namespace {
-	/// "1.2.3.4:8000" and the like: what the webserver reports once it runs (anything else is an error message).
-	bool isHostAndPort(std::string const& text) {
-		auto const colon = text.rfind(':');
-		return colon != std::string::npos && colon > 0 && colon + 1 < text.size()
-		  && text.find_first_not_of("0123456789abcdefABCDEF.:[]") == std::string::npos;
-	}
-}
-#endif
-
 /// The webserver notice blinks for MESSAGE_PERIOD: on for some seconds, then off for the same. While Net Mike runs,
 /// its notice fills the off phases; on its own it stays up, so that phones have time to scan its code.
 void ScreenIntro::draw_webserverNotice() {
@@ -243,11 +232,11 @@ void ScreenIntro::draw_webserverNotice() {
 	std::string webserverText, webserverAddress, webserverQr;
 #ifdef USE_WEBSERVER
 	if (webserversetting == 1 || webserversetting == 2) {
-		std::string message = getGame().subscribeWebserverMessages();
+		auto const message = getGame().subscribeWebserverMessages();
 		webserverText = _("Webserver active!\nConnect to this computer");
-		// Until it runs, the webserver reports what it is doing instead
-		webserverAddress = isHostAndPort(message) ? "http://" + message : message;
-		if (isHostAndPort(message)) webserverQr = webserverAddress;
+		webserverAddress = message.text;
+		// A QR code only if the phone that scans it can connect
+		if (message.reachable) webserverQr = message.text;
 	}
 #endif
 	std::string netMikeText, netMikeCode, netMikeQr;

@@ -7,7 +7,12 @@ namespace portaudio {
 AudioDevices::AudioDevices(PaHostApiTypeId backend) {
 	PaHostApiIndex backendIndex = Pa_HostApiTypeIdToHostApiIndex((backend == portaudio::AutoBackendType ? defaultBackEnd() : backend));
 	if (backendIndex == paHostApiNotFound) backendIndex = Pa_HostApiTypeIdToHostApiIndex(defaultBackEnd());
-	for (int i = 0, end = Pa_GetHostApiInfo(backendIndex)->deviceCount; i != end; ++i) {
+	PaHostApiInfo const* hostApiInfo = Pa_GetHostApiInfo(backendIndex);
+	if (!hostApiInfo) {
+		SpdLogger::error(LogSystem::AUDIO, "Neither the selected nor the default audio backend is available in PortAudio; no audio devices found.");
+		return;
+	}
+	for (int i = 0, end = hostApiInfo->deviceCount; i != end; ++i) {
 		PaDeviceInfo const* info = Pa_GetDeviceInfo(Pa_HostApiDeviceIndexToDeviceIndex(backendIndex, i));
 		if (!info) continue;
 		std::string name = UnicodeUtil::convertToUTF8(info->name);

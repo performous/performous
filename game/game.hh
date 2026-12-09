@@ -1,6 +1,9 @@
 #pragma once
 
 #include <memory>
+#ifdef USE_WEBSERVER
+#include <mutex>
+#endif
 #include <string>
 
 #include "animvalue.hh"
@@ -66,8 +69,21 @@ class Game {
 	///global playlist access
 	PlayList& getCurrentPlayList() { return currentPlaylist; }
 #ifdef USE_WEBSERVER
-	void notificationFromWebserver(std::string message) { m_webserverMessage = message; }
-	std::string subscribeWebserverMessages() { return m_webserverMessage; }
+	/// What the webserver last reported
+	struct WebserverMessage {
+		std::string text;  ///< The address to open (a URL) once it runs, until then what it is doing
+		bool reachable = false;  ///< text is an address that other devices on the network can open
+	};
+	/// Called from the webserver's thread
+	void notificationFromWebserver(std::string const& text, bool reachable = false) {
+		std::lock_guard<std::mutex> lock(m_webserverMutex);
+		m_webserverMessage.text = text;
+		m_webserverMessage.reachable = reachable;
+	}
+	WebserverMessage subscribeWebserverMessages() {
+		std::lock_guard<std::mutex> lock(m_webserverMutex);
+		return m_webserverMessage;
+	}
 #endif
 
 	Window& getWindow() { return m_window; }
@@ -101,6 +117,7 @@ private:
 	// Dialog members
 	std::unique_ptr<Dialog> m_dialog;
 #ifdef USE_WEBSERVER
-	std::string m_webserverMessage = "Trying to connect to webserver";
+	std::mutex m_webserverMutex;  ///< Protects m_webserverMessage
+	WebserverMessage m_webserverMessage{"Trying to connect to webserver", false};
 #endif
 };

@@ -40,9 +40,10 @@ class ScreenIntro : public Screen {
 	AnimValue m_submenuAnim;
 	AnimValue m_webserverNoticeTimeout;
 	int webserversetting = 0;
-	const int MESSAGE_PERIOD = 7;  ///< time period for showing messages - seconds of on-time, then off-time
+	// The notices (the webserver's, Net Mike's) are drawn whichever of them is built
+	static constexpr int MESSAGE_PERIOD = 7;  ///< time for showing messages - seconds of on-time, then off-time
 	bool m_drawNotice = false;
-	std::unique_ptr<SvgTxtThemeSimple> m_noticeSmallText;  ///< A notice's second line, smaller
+	std::unique_ptr<SvgTxtThemeSimple> m_noticeSmallText;  ///< A notice's last line, smaller
 #ifdef USE_QRCODE
 	QrCodeImage m_noticeQr;
 #endif

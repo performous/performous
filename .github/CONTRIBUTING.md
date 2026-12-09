@@ -12,7 +12,7 @@ rm -rf /usr/local/bin/performous /usr/local/share/games/performous/
 
 If you happen to be running one of these, please start by installing the following packages. If not, just skip this section and follow the instructions. We try to keep these lists accurate and up-to-date with the development version. If you find that something is missing or that there are unnecessary package installs, please fix it.
 
-Gettext (localization), Help2Man (UNIX manual pages), OpenCV (webcam support) and PortMidi (MIDI drum support) are optional and can be left out if no support for these functions is required.
+Gettext (localization), Help2Man (UNIX manual pages), OpenCV (webcam support), PortMidi (MIDI drum support) and qrcodegen (QR codes on screen, see [Optional features](#optional-features)) are optional and can be left out if no support for these functions is required.
 
 ### Debian and Ubuntu
 
@@ -22,7 +22,7 @@ sudo apt-get install git-core cmake build-essential gettext help2man \
    libboost-all-dev libavcodec-dev libavformat-dev libswscale-dev libswresample-dev \
    libpng-dev libjpeg-dev libxml++2.6-dev portaudio19-dev \
    libopencv-dev libportmidi-dev libcpprest-dev nlohmann-json3-dev libfmt-dev \
-   libwebp-dev
+   libwebp-dev libqrcodegencpp-dev
 ```
 
 Notice: Dependency problems may prevent installation of portaudio19-dev. At least with Ubuntu 13.04 this can be solved by first installing libjack-jackd2-dev, even though that package is not actually needed for Performous.
@@ -289,6 +289,15 @@ ccmake .
 There are also graphical interfaces for CMake, e.g. `cmake-qt-gui` on Ubuntu. Running cmake or ccmake is not required with GUI tools.
 
 Before installing do `make install`, modify `CMAKE_INSTALL_PREFIX` if you don't want it installed in `/usr/local/`.
+
+### Optional features
+
+Some features can be switched on or off when running cmake, e.g. `cmake -DENABLE_WEBSERVER=OFF ..`:
+
+| Option | Values | Default | What it does |
+|---|---|---|---|
+| `ENABLE_WEBSERVER` | `AUTO`, `ON`, `OFF` | `AUTO` | A built-in webserver, so people can search the songs and change the playlist from a phone or another computer on the local network (turn it on in the game's configuration menu). Uses [cpprestsdk](https://github.com/microsoft/cpprestsdk) (Debian/Ubuntu: `libcpprest-dev`). `AUTO` uses it only if it is installed. `ON` requires it: cmake stops with an error if it is not installed. `OFF` builds Performous without the webserver. |
+| `ENABLE_QRCODE` | `AUTO`, `ON`, `OFF` | `AUTO` | Shows a QR code of the webserver's address on the main menu (needs the webserver), so a phone can open it by scanning. Uses Nayuki's [qrcodegen](https://www.nayuki.io/page/qr-code-generator-library) library. `AUTO` uses it only if it is installed (Debian/Ubuntu: `libqrcodegencpp-dev`, Fedora: `libqrcodegencpp-devel`, vcpkg: `nayuki-qr-code-generator`). `ON` requires it: if it is not installed, a pinned release is downloaded and its SHA-256 checked. `OFF` builds Performous without QR code support. |
 
 
 ## How to Write a Good Issue

@@ -14,6 +14,7 @@ public:
 
 private:
 	void StartServer(int tried, bool fallbackPortInUse);
+	/// This computer's IPv4 address on the network, empty if it has none
 	std::string getIPaddr();
 	std::shared_ptr<std::thread> m_serverThread;
 	std::shared_ptr<RequestHandler> m_server;
