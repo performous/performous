@@ -32,8 +32,10 @@ struct Player {
 	void prepare();
 	/// updates player stats
 	void update();
-	/// player activity singing
-	float activity() const { return static_cast<float>(m_engine.activityTimer() / 300.0); }
+	/// Steps of VocalEngine::activityTimer() over which activity() fades from 1 to 0 once the singer stops
+	static constexpr double ACTIVITY_FADE_STEPS = 300.0;
+	/// player activity singing: 1 or more while singing, then down to 0 over the last ACTIVITY_FADE_STEPS steps
+	float activity() const { return static_cast<float>(m_engine.activityTimer() / ACTIVITY_FADE_STEPS); }
 	/// get player's score
 	unsigned getScore() const {
 		return static_cast<unsigned>(10000.0 * m_engine.score());
