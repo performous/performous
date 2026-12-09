@@ -42,41 +42,41 @@ struct ScreenPos {
 	}
 	/// Comparison
 	friend bool operator==(ScreenPos const& lhs, ScreenPos const& rhs) {
-		return floatingEqual(lhs.rawValue(), rhs.rawValue());
+		return almostEqual(lhs.rawValue(), rhs.rawValue());
 	}
 	friend bool operator!=(ScreenPos const& lhs, ScreenPos const& rhs) {
 		return !(lhs == rhs);
 	}
 	friend bool operator<(ScreenPos const& lhs, ScreenPos const& rhs) {
-		return (!floatingEqual(lhs.rawValue(), rhs.rawValue()) && lhs.rawValue() < rhs.rawValue());
+		return (!almostEqual(lhs.rawValue(), rhs.rawValue()) && lhs.rawValue() < rhs.rawValue());
 	}
 	friend bool operator>(ScreenPos const& lhs, ScreenPos const& rhs) {
-		return (!floatingEqual(lhs.rawValue(), rhs.rawValue()) && lhs.rawValue() > rhs.rawValue());
+		return (!almostEqual(lhs.rawValue(), rhs.rawValue()) && lhs.rawValue() > rhs.rawValue());
 	}
 	friend bool operator<=(ScreenPos const& lhs, ScreenPos const& rhs) {
-		return (floatingEqual(lhs.rawValue(), rhs.rawValue()) || lhs.rawValue() < rhs.rawValue());
+		return (almostEqual(lhs.rawValue(), rhs.rawValue()) || lhs.rawValue() < rhs.rawValue());
 	}
 	friend bool operator>=(ScreenPos const& lhs, ScreenPos const& rhs) {
-		return (floatingEqual(lhs.rawValue(), rhs.rawValue()) || lhs.rawValue() > rhs.rawValue());
+		return (almostEqual(lhs.rawValue(), rhs.rawValue()) || lhs.rawValue() > rhs.rawValue());
 	}
 
 	friend bool operator==(ScreenPos const& lhs, const float rhs) {
-		return floatingEqual(lhs.rawValue(), rhs);
+		return almostEqual(lhs.rawValue(), rhs);
 	}
 	friend bool operator!=(ScreenPos const& lhs, const float rhs) {
 		return !(lhs == rhs);
 	}
 	friend bool operator<(ScreenPos const& lhs, const float rhs) {
-		return (!floatingEqual(lhs.rawValue(), rhs) && lhs.rawValue() < rhs);
+		return (!almostEqual(lhs.rawValue(), rhs) && lhs.rawValue() < rhs);
 	}
 	friend bool operator>(ScreenPos const& lhs, const float rhs) {
-		return (!floatingEqual(lhs.rawValue(), rhs) && lhs.rawValue() > rhs);
+		return (!almostEqual(lhs.rawValue(), rhs) && lhs.rawValue() > rhs);
 	}
 	friend bool operator<=(ScreenPos const& lhs, const float rhs) {
-		return (floatingEqual(lhs.rawValue(), rhs) || lhs.rawValue() < rhs);
+		return (almostEqual(lhs.rawValue(), rhs) || lhs.rawValue() < rhs);
 	}
 	friend bool operator>=(ScreenPos const& lhs, const float rhs) {
-		return (floatingEqual(lhs.rawValue(), rhs) || lhs.rawValue() > rhs);
+		return (almostEqual(lhs.rawValue(), rhs) || lhs.rawValue() > rhs);
 	}
 	
 	friend bool operator==(const float lhs, ScreenPos const& rhs) {

@@ -10,9 +10,6 @@ struct SDL_Surface;
 struct SDL_Window;
 
 namespace {
-	float s_width = 16.0f; // default values for use in tests
-	float s_height = 9.0f; // default values for use in tests
-
 	Shader mockShader{"dummy"};
 }
 
@@ -88,6 +85,10 @@ float Window::screenH() {
 	return s_height;
 }
 
+float Window::hiDPIScale() {
+	return 1.0f;
+}
+
 void setWindowPosition(const Sint32& x, const Sint32& y) {
 	return;
 }
@@ -105,3 +106,6 @@ GLuint Window::m_ubo = 0;
 GLuint Window::m_vao = 0;
 GLuint Window::m_vbo = 0;
 GLint Window::bufferOffsetAlignment = -1;
+
+float Window::s_width = 1280.0f;
+float Window::s_height = 720.0f;

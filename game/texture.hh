@@ -130,7 +130,7 @@ struct TexCoords {
 	}
 private:
 	static bool test(float x) { 
-		return (!floatingEqual(x, 0.0f) && x < 0.0f) || (!floatingEqual(x, 1.0f) && x > 1.0f);
+		return (!almostEqual(x, 0.0f) && x < 0.0f) || (!almostEqual(x, 1.0f) && x > 1.0f);
 		}
 };
 
