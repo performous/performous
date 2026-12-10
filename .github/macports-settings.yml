@@ -6,11 +6,9 @@ variants:
     - gfortran
     - ffmpeg7
     - python314
-    - quartz
+    - quartz -dbus -x11
   deselect:
     - python313
     - python315
-    - x11
     - universal
-    - dbus
 ports:
