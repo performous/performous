@@ -121,7 +121,7 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 	// Draw a star for well sung notes
 	for (auto it = m_songit; it != m_vocal.notes.end() && it->begin < m_time - (baseLine - 0.5f) / pixUnit; ++it) {
 		float player_star_offset = 0;
-		for (std::vector<Color>::const_iterator it_col = it->stars.begin(); it_col != it->stars.end(); ++it_col) {
+		for (auto it_col = it->stars.begin(), stars_end = it->stars.end(); it_col != stars_end; ++it_col) {
 			float x = static_cast<float>(m_baseX + it->begin * pixUnit + m_noteUnit); // left x coordinate: begin minus border (side borders -noteUnit wide)
 			float w = static_cast<float>((it->end - it->begin) * pixUnit - m_noteUnit * 2.0f); // width: including borders on both sides
 			float hh = -m_noteUnit;
