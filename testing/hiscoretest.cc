@@ -1,0 +1,266 @@
+#include "common.hh"
+
+#include "game/configuration.hh"
+#include "game/hiscore.hh"
+#include "game/libxml++.hh"
+
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+	constexpr SongId song = 1;
+	constexpr SongId otherSong = 2;
+	constexpr PlayerId alice = 10;
+	constexpr PlayerId bob = 11;
+	constexpr unsigned short easy = 0;
+	constexpr unsigned short hard = 2;
+
+	/// Hiscore reads game/highscore_minimum and game/difficulty from the global config, so each test sets its own
+	struct UnitTest_Hiscore: public testing::Test {
+		void SetUp() override {
+			config.swap(m_savedConfig);
+			setMinimum(2000);
+			setDifficulty(easy);
+		}
+		void TearDown() override {
+			config.swap(m_savedConfig);
+		}
+
+		static void setMinimum(unsigned short value) { config["game/highscore_minimum"] = ConfigItem(value); }
+		static void setDifficulty(unsigned short value) { config["game/difficulty"] = ConfigItem(value); }
+
+		static std::vector<unsigned> scoresOf(Hiscore::HiscoreVector const& items) {
+			std::vector<unsigned> scores;
+			for (auto const& item: items) scores.push_back(item.score);
+			return scores;
+		}
+
+		/// Loads the hiscore elements of an XML document, as Database::load() does
+		static void load(Hiscore& hiscore, std::string const& elements) {
+			xmlpp::DomParser parser;
+			parser.parse_memory("<performous><hiscores>" + elements + "</hiscores></performous>");
+			hiscore.load(parser.get_document()->get_root_node()->find("/performous/hiscores/hiscore"));
+		}
+
+	private:
+		Config m_savedConfig;
+	};
+}
+
+// reachedHiscore
+
+TEST_F(UnitTest_Hiscore, FirstScoreOfASongIsAHiscore) {
+	Hiscore hiscore;
+	EXPECT_TRUE(hiscore.reachedHiscore(5000, song, easy, "vocals"));
+}
+
+TEST_F(UnitTest_Hiscore, ScoreBelowTheMinimumIsNoHiscore) {
+	Hiscore hiscore;
+	EXPECT_FALSE(hiscore.reachedHiscore(1999, song, easy, "vocals"));
+	EXPECT_TRUE(hiscore.reachedHiscore(2000, song, easy, "vocals"));
+}
+
+TEST_F(UnitTest_Hiscore, ScoreAboveTheMaximumThrows) {
+	Hiscore hiscore;
+	EXPECT_NO_THROW(hiscore.reachedHiscore(Hiscore::MaximumScorePoints, song, easy, "vocals"));
+	EXPECT_THROW(hiscore.reachedHiscore(Hiscore::MaximumScorePoints + 1, song, easy, "vocals"), std::logic_error);
+}
+
+TEST_F(UnitTest_Hiscore, FullListOnlyTakesABetterScore) {
+	Hiscore hiscore;
+	for (unsigned i = 0; i < Hiscore::MaximumStoredScores; ++i)
+		hiscore.addHiscore(5000, alice, song, easy, "vocals");
+	ASSERT_EQ(hiscore.size(), Hiscore::MaximumStoredScores);
+
+	EXPECT_FALSE(hiscore.reachedHiscore(4000, song, easy, "vocals"));
+	EXPECT_FALSE(hiscore.reachedHiscore(5000, song, easy, "vocals"));  // A tie does not push anyone out
+	EXPECT_TRUE(hiscore.reachedHiscore(5001, song, easy, "vocals"));
+}
+
+TEST_F(UnitTest_Hiscore, ListIsNotFullBelowTheMaximumCount) {
+	Hiscore hiscore;
+	for (unsigned i = 0; i + 1 < Hiscore::MaximumStoredScores; ++i)
+		hiscore.addHiscore(5000, alice, song, easy, "vocals");
+	EXPECT_TRUE(hiscore.reachedHiscore(2000, song, easy, "vocals"));
+}
+
+TEST_F(UnitTest_Hiscore, EachSongTrackAndLevelHasItsOwnList) {
+	Hiscore hiscore;
+	for (unsigned i = 0; i < Hiscore::MaximumStoredScores; ++i)
+		hiscore.addHiscore(9000, alice, song, easy, "vocals");
+
+	EXPECT_FALSE(hiscore.reachedHiscore(3000, song, easy, "vocals"));
+	EXPECT_TRUE(hiscore.reachedHiscore(3000, otherSong, easy, "vocals"));
+	EXPECT_TRUE(hiscore.reachedHiscore(3000, song, hard, "vocals"));
+	EXPECT_TRUE(hiscore.reachedHiscore(3000, song, easy, "guitar"));
+}
+
+// addHiscore
+
+TEST_F(UnitTest_Hiscore, AddRequiresATrack) {
+	Hiscore hiscore;
+	EXPECT_THROW(hiscore.addHiscore(5000, alice, song, easy, ""), std::runtime_error);
+	EXPECT_EQ(hiscore.size(), 0u);
+}
+
+TEST_F(UnitTest_Hiscore, AddIgnoresAScoreBelowTheMinimum) {
+	Hiscore hiscore;
+	hiscore.addHiscore(1000, alice, song, easy, "vocals");
+	EXPECT_EQ(hiscore.size(), 0u);
+	EXPECT_FALSE(hiscore.hasHiscore(song));
+}
+
+TEST_F(UnitTest_Hiscore, AddIgnoresAScoreThatDoesNotMakeAFullList) {
+	Hiscore hiscore;
+	for (unsigned i = 0; i < Hiscore::MaximumStoredScores; ++i)
+		hiscore.addHiscore(5000, alice, song, easy, "vocals");
+	hiscore.addHiscore(4000, bob, song, easy, "vocals");
+	EXPECT_EQ(hiscore.size(), Hiscore::MaximumStoredScores);
+}
+
+// Queries
+
+TEST_F(UnitTest_Hiscore, BestScoreComesFirst) {
+	Hiscore hiscore;
+	hiscore.addHiscore(3000, alice, song, easy, "vocals");
+	hiscore.addHiscore(9000, bob, song, easy, "vocals");
+	hiscore.addHiscore(6000, alice, song, easy, "vocals");
+
+	EXPECT_EQ(hiscore.getHiscore(song), 9000u);
+	EXPECT_THAT(scoresOf(hiscore.getHiscores(song)), ElementsAre(9000u, 6000u, 3000u));
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(std::nullopt, song, "vocals")), ElementsAre(9000u, 6000u, 3000u));
+}
+
+TEST_F(UnitTest_Hiscore, EarlierScoreStaysAheadOfAnEqualOne) {
+	Hiscore hiscore;
+	hiscore.addHiscore(5000, alice, song, easy, "vocals");
+	hiscore.addHiscore(5000, bob, song, easy, "vocals");
+	auto const scores = hiscore.getHiscores(song);
+	ASSERT_EQ(scores.size(), 2u);
+	EXPECT_EQ(scores[0].playerid, alice);
+	EXPECT_EQ(scores[1].playerid, bob);
+}
+
+TEST_F(UnitTest_Hiscore, SongWithoutScoreHasNone) {
+	Hiscore hiscore;
+	hiscore.addHiscore(5000, alice, song, easy, "vocals");
+	EXPECT_FALSE(hiscore.hasHiscore(otherSong));
+	EXPECT_EQ(hiscore.getHiscore(otherSong), 0u);
+	EXPECT_THAT(hiscore.getHiscores(otherSong), IsEmpty());
+}
+
+TEST_F(UnitTest_Hiscore, QueriesOnlySeeTheCurrentDifficulty) {
+	Hiscore hiscore;
+	hiscore.addHiscore(4000, alice, song, easy, "vocals");
+	hiscore.addHiscore(8000, bob, song, hard, "vocals");
+
+	setDifficulty(easy);
+	EXPECT_EQ(hiscore.getHiscore(song), 4000u);
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(std::nullopt, song, "")), ElementsAre(4000u));
+
+	setDifficulty(hard);
+	EXPECT_EQ(hiscore.getHiscore(song), 8000u);
+	EXPECT_THAT(scoresOf(hiscore.getHiscores(song)), ElementsAre(8000u));
+
+	setDifficulty(1);
+	EXPECT_FALSE(hiscore.hasHiscore(song));
+}
+
+TEST_F(UnitTest_Hiscore, QueryFiltersByPlayerSongAndTrack) {
+	Hiscore hiscore;
+	hiscore.addHiscore(7000, alice, song, easy, "vocals");
+	hiscore.addHiscore(6000, bob, song, easy, "vocals");
+	hiscore.addHiscore(5000, alice, song, easy, "guitar");
+	hiscore.addHiscore(4000, alice, otherSong, easy, "vocals");
+
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(alice, std::nullopt, "")), ElementsAre(7000u, 5000u, 4000u));
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(alice, song, "")), ElementsAre(7000u, 5000u));
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(std::nullopt, song, "vocals")), ElementsAre(7000u, 6000u));
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(std::nullopt, std::nullopt, "guitar")), ElementsAre(5000u));
+}
+
+TEST_F(UnitTest_Hiscore, QueryReturnsAtMostMaxScores) {
+	Hiscore hiscore;
+	hiscore.addHiscore(9000, alice, song, easy, "vocals");
+	hiscore.addHiscore(8000, alice, song, easy, "vocals");
+	hiscore.addHiscore(7000, alice, song, easy, "vocals");
+
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(std::nullopt, song, "", 1u)), ElementsAre(9000u));
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(std::nullopt, song, "", 2u)), ElementsAre(9000u, 8000u));
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(std::nullopt, song, "", 5u)), ElementsAre(9000u, 8000u, 7000u));
+}
+
+// Loading and saving
+
+TEST_F(UnitTest_Hiscore, LoadsAllAttributes) {
+	Hiscore hiscore;
+	load(hiscore, R"(<hiscore playerid="10" songid="1" track="guitar" level="2" unixtime="1700000000">7500</hiscore>)");
+	setDifficulty(hard);
+	auto const scores = hiscore.getHiscores(song);
+	ASSERT_EQ(scores.size(), 1u);
+	EXPECT_EQ(scores[0].score, 7500u);
+	EXPECT_EQ(scores[0].playerid, alice);
+	EXPECT_EQ(scores[0].track, "guitar");
+	EXPECT_EQ(scores[0].level, hard);
+	EXPECT_EQ(scores[0].unixtime.count(), 1700000000);
+}
+
+TEST_F(UnitTest_Hiscore, LoadDefaultsToVocalsOnTheFirstLevel) {
+	Hiscore hiscore;
+	load(hiscore, R"(<hiscore playerid="10" songid="1">7500</hiscore>)");
+	auto const scores = hiscore.getHiscores(song);
+	ASSERT_EQ(scores.size(), 1u);
+	EXPECT_EQ(scores[0].track, "vocals");
+	EXPECT_EQ(scores[0].level, 0u);
+	EXPECT_EQ(scores[0].unixtime.count(), 0);
+}
+
+TEST_F(UnitTest_Hiscore, LoadRefusesAnIncompleteEntry) {
+	Hiscore hiscore;
+	EXPECT_THROW(load(hiscore, R"(<hiscore songid="1">7500</hiscore>)"), std::runtime_error);
+	EXPECT_THROW(load(hiscore, R"(<hiscore playerid="10">7500</hiscore>)"), std::runtime_error);
+	EXPECT_THROW(load(hiscore, R"(<hiscore playerid="10" songid="1"/>)"), std::runtime_error);
+	EXPECT_EQ(hiscore.size(), 0u);
+}
+
+TEST_F(UnitTest_Hiscore, SavedScoresLoadBackTheSame) {
+	Hiscore saved;
+	saved.addHiscore({9000, alice, song, easy, "vocals", std::chrono::seconds(1600000000)});
+	saved.addHiscore({6000, bob, song, hard, "guitar", std::chrono::seconds(1700000000)});
+
+	xmlpp::Document doc;
+	auto* root = doc.create_root_node("hiscores");
+	saved.save(root);
+	Hiscore loaded;
+	loaded.load(root->find("hiscore"));
+
+	ASSERT_EQ(loaded.size(), 2u);
+	auto const easyScores = loaded.queryHiscore(std::nullopt, song, "");
+	ASSERT_EQ(easyScores.size(), 1u);
+	EXPECT_EQ(easyScores[0].score, 9000u);
+	EXPECT_EQ(easyScores[0].playerid, alice);
+	EXPECT_EQ(easyScores[0].track, "vocals");
+	EXPECT_EQ(easyScores[0].unixtime.count(), 1600000000);
+	setDifficulty(hard);
+	auto const hardScores = loaded.queryHiscore(std::nullopt, song, "");
+	ASSERT_EQ(hardScores.size(), 1u);
+	EXPECT_EQ(hardScores[0].score, 6000u);
+	EXPECT_EQ(hardScores[0].playerid, bob);
+	EXPECT_EQ(hardScores[0].track, "guitar");
+	EXPECT_EQ(hardScores[0].unixtime.count(), 1700000000);
+}
+
+TEST_F(UnitTest_Hiscore, LoadKeepsScoresBelowARaisedMinimum) {
+	// A score saved when the minimum was lower must survive raising the minimum, or the next save drops it for good
+	Hiscore hiscore;
+	setMinimum(6000);
+	load(hiscore, R"(<hiscore playerid="10" songid="1">4000</hiscore>)");
+	EXPECT_EQ(hiscore.size(), 1u);
+}
+
+TEST_F(UnitTest_Hiscore, LoadRefusesAScoreAboveTheMaximum) {
+	Hiscore hiscore;
+	EXPECT_THROW(load(hiscore, R"(<hiscore playerid="10" songid="1">10001</hiscore>)"), std::runtime_error);
+	EXPECT_EQ(hiscore.size(), 0u);
+}

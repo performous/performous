@@ -49,7 +49,7 @@ Hiscore::HiscoreVector Hiscore::queryHiscore(std::optional<PlayerId> playerid, s
 		if (songid && songid.value() != h.songid) continue;
 		if (currentLevel() != h.level) continue;
 		if (!track.empty() && track != h.track) continue;
-		if (max && --max.value() == 0) break;
+		if (max && hv.size() >= *max) break;
 		hv.push_back(h);
 	}
 	return hv;
@@ -114,7 +114,11 @@ void Hiscore::load(xmlpp::NodeSet const& nodes) {
 			unixtime = std::chrono::seconds(stou(a_time->get_value()));
 		}
 
-		addHiscore({score, playerid, songid, level, a_track ? a_track->get_value() : "vocals", unixtime});
+		if (score > MaximumScorePoints) {
+			throw std::runtime_error("Invalid score value, maximum is " + std::to_string(MaximumScorePoints) + " but got " + std::to_string(score));
+		}
+		// Keep every saved score, even one below a minimum that was raised since: addHiscore() would drop it for good
+		m_hiscore.insert({score, playerid, songid, level, a_track ? a_track->get_value() : "vocals", unixtime});
 	}
 }
 
