@@ -75,6 +75,21 @@ class NoteStars {
 	std::atomic<std::size_t> m_count{0};
 };
 
+/// How well a note is being hit right now, which makes it glow.
+/// The singing engine thread writes it while the drawing reads it, so it is atomic (each value is whole; no ordering is needed).
+class NotePower {
+  public:
+	NotePower(float value = 0.0f): m_value(value) {}
+	NotePower(NotePower const& other): m_value(other.get()) {}
+	NotePower& operator=(NotePower const& other) { return *this = other.get(); }
+	NotePower& operator=(float value) { m_value.store(value, std::memory_order_relaxed); return *this; }
+	float get() const { return m_value.load(std::memory_order_relaxed); }
+	operator float() const { return get(); }
+
+  private:
+	std::atomic<float> m_value;
+};
+
 // TODO: Make Note use Duration
 
 /// note read from songfile
@@ -85,7 +100,7 @@ struct Note {
 	double phase; /// Position within a measure, [0, 1)
 	// FIXME: Remove gameplay variables from here (Note should be immutable).
 	/// power of note (how well it is being hit right now)
-	mutable float power;
+	mutable NotePower power;
 	/// which players sung well
 	mutable NoteStars stars;
 	/// note type
