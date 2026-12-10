@@ -51,7 +51,7 @@ bool VocalEngine::update(std::optional<Sung> sung) {
 		// Check if we got a star
 		if ((m_scoreIt->type == Note::Type::NORMAL || m_scoreIt->type == Note::Type::SLIDE || m_scoreIt->type == Note::Type::GOLDEN || m_scoreIt->type == Note::Type::GOLDENRAP)
 		  && (m_noteScore / m_vocal.m_scoreFactor / m_scoreIt->maxScore() > 0.8)) {
-			m_scoreIt->stars.push_back(m_color);
+			m_scoreIt->stars.add(m_color);
 		}
 		m_noteScore = 0; // Reset noteScore as we are moving on to the next one
 		m_scoreIt->power = 0.0; // Remove glow
