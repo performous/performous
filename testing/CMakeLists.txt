@@ -3,8 +3,10 @@ include(GoogleTest)
 
 set(SOURCE_FILES
 	"analyzertest.cc"
+	"analyzervoicetest.cc"
 	"colortest.cc"
 	"configitemtest.cc"
+	"configurationtest.cc"
 	"cycletest.cc"
 	"danceenginetest.cc"
 	"fixednotegraphscalertest.cc"
@@ -22,6 +24,7 @@ set(SOURCE_FILES
 	"txtsongparsertest.cc"
 	"ringbuffertest.cc"
 	"utiltest.cc"
+	"vocalenginetest.cc"
 	"xmlsongparsertest.cc"
 	"imagetypetest.cc"
 	"texturejobqueuetest.cc"
@@ -33,6 +36,7 @@ set(GAME_SOURCES
 	"../game/analyzer.cc"
 	"../game/color.cc"
 	"../game/configitem.cc"
+	"../game/configuration.cc"
 	"../game/danceengine.cc"
 	"../game/dynamicnotegraphscaler.cc"
 	"../game/execname.cc"
@@ -52,6 +56,7 @@ set(GAME_SOURCES
 	"../game/playlist.cc"
 	"../game/tone.cc"
 	"../game/util.cc"
+	"../game/vocalengine.cc"
 
 	"../game/i18n.cc"
 	"../game/midifile.cc"
@@ -131,13 +136,17 @@ if(GTest_FOUND)
 
 	gtest_discover_tests(performous_test PROPERTIES TEST_DISCOVERY_TIMEOUT 30)
 
-	# Image formats
-	foreach(lib PangoCairo LibRSVG ZLIB JPEG PNG WebP)
+	# Image formats, and the libraries whose headers configuration.cc includes through audio.hh and game.hh
+	foreach(lib PangoCairo LibRSVG ZLIB JPEG PNG WebP AVFormat LibEpoxy PortAudio GLM)
 		find_package(${lib} ${${lib}_REQUIRED_VERSION} REQUIRED)
 		message(STATUS "${lib} includes: ${${lib}_INCLUDE_DIRS}")
 		target_include_directories(performous_test SYSTEM PRIVATE ${${lib}_INCLUDE_DIRS})
 		target_link_libraries(performous_test PRIVATE ${${lib}_LIBRARIES})
 	endforeach(lib)
+	target_link_libraries(performous_test PRIVATE aubio) # Found or built by game/CMakeLists.txt
+	if(WIN32)
+		target_compile_definitions(performous_test PRIVATE EPOXY_SHARED)
+	endif()
 
 
 else()
