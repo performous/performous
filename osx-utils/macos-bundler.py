@@ -27,6 +27,7 @@ openssl_root = ""
 brew_prefix: Path = None
 script_prefix: Path = None
 performous_source_dir = None
+performous_werror = False
 
 include_feature_args = ["--enable-webcam", "--enable-midi", "--enable-webserver", "--build-tests"]
 include_feature_opts = ["AUTO", "ON", "OFF" ]
@@ -443,7 +444,7 @@ if __name__ == "__main__":
 
 	if arguments["--debug"] != True:
 		release_type = "RelWithDebInfo"
-
+		performous_werror = True
 		if check_installed("dylibbundler") is None:
 			raise FileNotFoundError("dylibbundler needs to be installed in order to create a release application bundle.")
 
@@ -505,6 +506,7 @@ if __name__ == "__main__":
 		-DENABLE_WEBSERVER:STRING="{arguments['--enable-webserver'].upper()}" \
 		-DBUILD_TESTS:STRING="{arguments['--build-tests'].upper()}" \
 		-DFETCHCONTENT_QUIET:BOOL=ON \
+		-DPERFORMOUS_WERROR:BOOL={str(performous_werror).upper()} \
 		-DCMAKE_POLICY_DEFAULT_CMP0126=NEW \
 		-DCMAKE_PREFIX_PATH:STRING="{prefix}" \
 		-DCMAKE_BUILD_TYPE:STRING={release_type} \
