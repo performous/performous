@@ -426,6 +426,10 @@ jobs:
           cd "${{ github.workspace }}/performous/build"
           make test
 
+      - name: Verify .app bundle is created correctly
+        run: |
+          "${{ github.workspace}}/performous/.github/check_dylib_targets.sh" "${{ github.workspace }}/performous/osx-utils/out/Performous.app/Contents/Resources/lib/" ${{ matrix.target }}
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         if: ${{ github.event_name == 'pull_request' }}
