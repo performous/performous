@@ -3,7 +3,7 @@
 from dmgbuild.core import build_dmg
 from docopt import docopt
 
-from os import cpu_count, uname
+from os import cpu_count, uname, environ
 from re import match, search, findall
 from typing import Optional
 from pathlib import Path
@@ -54,6 +54,11 @@ def file_exists(command):
 	if str_to_path(command).is_file() != True:
 		raise FileExistsError("Can't find specified file: " + str(command))
 	return True
+
+def set_sysroot():
+	p = subprocess.run(args = ["xcrun", "--sdk", "macosx", "--show-sdk-path"], encoding="utf-8", capture_output=True, check=True)
+	sdkroot = p.stdout.strip()
+	environ["SDKROOT"] = sdkroot
 
 def check_installed(name : str) -> Optional[Path]:
 	p = subprocess.run(args = ["/usr/bin/which", name], encoding="utf-8", capture_output=True)
@@ -471,10 +476,12 @@ if __name__ == "__main__":
 		print("--- Removing stale .dmg from a previous run: " + str(stale_dmg))
 		stale_dmg.unlink()
 
+	set_sysroot()
 	file_exists(arguments["--cc"])
 	file_exists(arguments["--cxx"])
 
 	print("--- Performous source: " + str(performous_source_dir))
+	print("--- macOS SDK: " + environ["SDKROOT"])
 	print("--- Performous build folder: " + str(performous_build_dir))
 	print("--- Performous output folder: " + str(performous_out_dir) + "\n")
 
