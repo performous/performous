@@ -78,7 +78,7 @@ jobs:
       - name: Upload artifacts to tagged release
         id: upload_assets
         if: ${{ github.event_name != 'pull_request' && github.ref_type == 'tag' }}
-        uses: xresloader/upload-to-github-release@v1
+        uses: xresloader/upload-to-github-release@7c5757a90c0bcf0c0e1741da8f2abd7b85e675d0 # v1.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
