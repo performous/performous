@@ -108,6 +108,8 @@ public:
 	input::DevType getGraphType() const { return m_dev->type; }
 	virtual double getWhammy() const { return 0; }
 	bool isKeyboard() const { return m_dev->source.isKeyboard(); }
+	/// identifies the physical controller (unique among connected devices for this session)
+	std::string getSourceId() const { return m_dev->source.toString(); }
 
   protected:
 	// Core stuff
