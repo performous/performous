@@ -46,6 +46,8 @@ jobs:
 
       - name: Setup our dev environment
         uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
 
       - name: Setup ninja cmake generator
         uses: abdes/gha-setup-ninja@master

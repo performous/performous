@@ -132,7 +132,10 @@
       "displayName": "Windows - ARM64 Debug",
       "description": "Target Windows Debug (ARM64).",
       "inherits": "windows-base",
-      "architecture": "arm64",
+      "architecture": {
+        "value": "arm64",
+        "strategy": "external"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
@@ -142,7 +145,10 @@
       "displayName": "Windows - ARM64 Release",
       "description": "Target Windows Release (ARM64).",
       "inherits": "windows-base",
-      "architecture": "arm64",
+      "architecture": {
+        "value": "arm64",
+        "strategy": "external"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
