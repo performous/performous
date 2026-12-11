@@ -1,5 +1,8 @@
 ﻿#pragma once
 
+#include <array>
+#include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -47,6 +50,46 @@ static inline bool isTrackInside(InstrumentTracks const& track_map, std::string 
 	return track_map.find(name) != track_map.end();
 }
 
+/// The colors of the players who sang a note well, one star each.
+/// The singing engine thread adds them while the drawing reads them: a fixed array and an atomic count,
+/// so that adding never moves the stars being drawn (a std::vector would reallocate under the reader).
+class NoteStars {
+  public:
+	static constexpr std::size_t CAPACITY = 16; ///< Stars kept per note; more players than that get none
+	NoteStars() = default;
+	NoteStars(NoteStars const& other) { *this = other; }
+	NoteStars& operator=(NoteStars const& other);
+	/// Add a star; only one thread may add at a time. Returns false (and adds nothing) when full.
+	bool add(Color const& color);
+	/// Remove all stars; not while a thread is adding.
+	void clear() { m_count.store(0, std::memory_order_release); }
+	/// The stars added so far, each complete
+	std::size_t size() const { return m_count.load(std::memory_order_acquire); }
+	bool empty() const { return size() == 0; }
+	Color const& operator[](std::size_t i) const { return m_colors[i]; }
+	Color const* begin() const { return m_colors.data(); }
+	Color const* end() const { return m_colors.data() + size(); }
+
+  private:
+	std::array<Color, CAPACITY> m_colors;
+	std::atomic<std::size_t> m_count{0};
+};
+
+/// How well a note is being hit right now, which makes it glow.
+/// The singing engine thread writes it while the drawing reads it, so it is atomic (each value is whole; no ordering is needed).
+class NotePower {
+  public:
+	NotePower(float value = 0.0f): m_value(value) {}
+	NotePower(NotePower const& other): m_value(other.get()) {}
+	NotePower& operator=(NotePower const& other) { return *this = other.get(); }
+	NotePower& operator=(float value) { m_value.store(value, std::memory_order_relaxed); return *this; }
+	float get() const { return m_value.load(std::memory_order_relaxed); }
+	operator float() const { return get(); }
+
+  private:
+	std::atomic<float> m_value;
+};
+
 // TODO: Make Note use Duration
 
 /// note read from songfile
@@ -57,9 +100,9 @@ struct Note {
 	double phase; /// Position within a measure, [0, 1)
 	// FIXME: Remove gameplay variables from here (Note should be immutable).
 	/// power of note (how well it is being hit right now)
-	mutable float power;
+	mutable NotePower power;
 	/// which players sung well
-	mutable std::vector<Color> stars;
+	mutable NoteStars stars;
 	/// note type
 	enum class Type { FREESTYLE = 'F', NORMAL = ':', GOLDEN = '*', GOLDENRAP = 'G', SLIDE = '+', SLEEP = '-', RAP = 'R',
 	  TAP = '1', HOLDBEGIN = '2', HOLDEND = '3', ROLL = '4', MINE = 'M', LIFT = 'L'} type;

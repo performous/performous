@@ -6,6 +6,22 @@
 #include <sstream>
 #include <stdexcept>
 
+NoteStars& NoteStars::operator=(NoteStars const& other) {
+	if (this == &other) return *this;
+	std::size_t count = other.size();
+	for (std::size_t i = 0; i < count; ++i) m_colors[i] = other.m_colors[i];
+	m_count.store(count, std::memory_order_release);
+	return *this;
+}
+
+bool NoteStars::add(Color const& color) {
+	std::size_t count = m_count.load(std::memory_order_relaxed); // Only this thread changes it
+	if (count == CAPACITY) return false;
+	m_colors[count] = color; // Written before the count makes it visible to readers
+	m_count.store(count + 1, std::memory_order_release);
+	return true;
+}
+
 Note::Note(): begin(getNaN()), end(getNaN()), phase(getNaN()), power(getNaN()), type(Note::Type::NORMAL), note(), notePrev() {}
 
 double Note::diff(double note, double n) { return remainder(n - note, 12.0); }
