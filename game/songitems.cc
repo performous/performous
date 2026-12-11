@@ -27,7 +27,9 @@ void SongItems::load(xmlpp::NodeSet const& n) {
         auto a_broken = element.get_attribute("broken");
         auto const broken = (a_broken && a_broken->get_value() == "true");
 
-        addSongItem(a_artist->get_value(), a_title->get_value(), broken, std::stoi(a_id->get_value()));
+        // The file holds the sorting form that addSongItem() made. Sorting it again would move a second leading
+        // word of game/sorting_ignore ("A Team,The" becomes "Team,The,A"), and the song would no longer be found (#992).
+        insertSongItem(a_artist->get_value(), a_title->get_value(), broken, static_cast<SongId>(std::stoul(a_id->get_value())));
     }
 }
 
@@ -42,12 +44,16 @@ void SongItems::save(xmlpp::Element* songs) {
 }
 
 SongId SongItems::addSongItem(std::string const& artist, std::string const& title, bool broken, std::optional<SongId> _id) {
-    SongItem si;
-    si.id = _id.value_or(assign_id_internal());
     songMetadata collateInfo{ {"artist", artist}, {"title", title} };
     UnicodeUtil::collate(collateInfo);
-    si.artist = collateInfo["artist"];
-    si.title = collateInfo["title"];
+    return insertSongItem(collateInfo["artist"], collateInfo["title"], broken, _id);
+}
+
+SongId SongItems::insertSongItem(std::string const& artist, std::string const& title, bool broken, std::optional<SongId> _id) {
+    SongItem si;
+    si.id = _id ? *_id : assign_id_internal();
+    si.artist = artist;
+    si.title = title;
     si.setBroken(broken);
     std::pair<songs_t::iterator, bool> ret = m_songs.insert(si);
     if (!ret.second)

@@ -100,6 +100,8 @@ public:
 	std::size_t size() const { return m_songs.size(); }
 
 private:
+	/// Adds an item whose artist and title are already in sorting form, as load() reads them back
+	SongId insertSongItem(std::string const& artist, std::string const& title, bool broken, std::optional<SongId> id);
 	SongId assign_id_internal() const;
 
 	using songs_t = std::set<SongItem>;

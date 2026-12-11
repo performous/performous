@@ -149,8 +149,8 @@ TEST_F(UnitTest_SongItems, LoadRefusesASongWithoutId) {
 	EXPECT_THROW(items.load(parser.get_document()->get_root_node()->find("song")), SongItemsException);
 }
 
-TEST_F(UnitTest_SongItems, DISABLED_LoadKeepsTheSavedSortingForm) {
-	// Disabled until the fix for #992: load() sorts the saved "A Team,The" a second time, into "Team,The,A"
+TEST_F(UnitTest_SongItems, LoadKeepsTheSavedSortingForm) {
+	// load() used to sort the saved "A Team,The" a second time, into "Team,The,A" (#992)
 	xmlpp::DomParser parser;
 	parser.parse_memory(R"(<songs><song id="4" artist="Ed Sheeran" title="A Team,The"/></songs>)");
 	SongItems items;
@@ -160,9 +160,8 @@ TEST_F(UnitTest_SongItems, DISABLED_LoadKeepsTheSavedSortingForm) {
 }
 
 // Restarts: a song must keep the id its hiscores are saved under (#992)
-// The tests marked DISABLED_ fail today: each start loads the saved sorting form and sorts it a second time,
-// so a title or artist that starts with two words of game/sorting_ignore no longer matches its song.
-// The fix for #992 enables them.
+// Each start used to sort the saved sorting form a second time, so a title or artist that starts with two words
+// of game/sorting_ignore no longer matched its song and got a new id.
 
 TEST_F(UnitTest_SongItems, PlainSongKeepsItsIdAcrossRestarts) {
 	SongItems items;
@@ -178,7 +177,7 @@ TEST_F(UnitTest_SongItems, SongWithOneIgnoredWordKeepsItsIdAcrossRestarts) {
 	EXPECT_EQ(items.size(), 1u);
 }
 
-TEST_F(UnitTest_SongItems, DISABLED_TitleStartingWithTwoIgnoredWordsKeepsItsIdAcrossRestarts) {
+TEST_F(UnitTest_SongItems, TitleStartingWithTwoIgnoredWordsKeepsItsIdAcrossRestarts) {
 	// "The A Team" is saved as "A Team,The", which loads back as "Team,The,A": the song no longer matches and gets a new id
 	SongItems items;
 	auto const ids = idsOverRestarts({makeSong("Ed Sheeran", "The A Team")}, 3, items);
@@ -186,14 +185,14 @@ TEST_F(UnitTest_SongItems, DISABLED_TitleStartingWithTwoIgnoredWordsKeepsItsIdAc
 	EXPECT_EQ(items.size(), 1u);
 }
 
-TEST_F(UnitTest_SongItems, DISABLED_ArtistStartingWithTwoIgnoredWordsKeepsItsIdAcrossRestarts) {
+TEST_F(UnitTest_SongItems, ArtistStartingWithTwoIgnoredWordsKeepsItsIdAcrossRestarts) {
 	SongItems items;
 	auto const ids = idsOverRestarts({makeSong("La La Land (Emma Stone)", "Audition")}, 3, items);
 	EXPECT_THAT(ids, ElementsAre(0u, 0u, 0u, 0u));
 	EXPECT_EQ(items.size(), 1u);
 }
 
-TEST_F(UnitTest_SongItems, DISABLED_OtherSongsKeepTheirIdsAcrossRestarts) {
+TEST_F(UnitTest_SongItems, OtherSongsKeepTheirIdsAcrossRestarts) {
 	// A song that is added again with a new id must not take the id of another song
 	SongItems items;
 	auto const theATeam = makeSong("Ed Sheeran", "The A Team");
