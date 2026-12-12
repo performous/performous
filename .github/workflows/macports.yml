@@ -198,6 +198,9 @@ jobs:
         run: |
           . "${{ github.workspace}}/performous/.github/try_binary_first.sh"
           set -x
+
+          sudo sed -i '' 's|+dbus|-dbus|g' $(port file glib2)
+
           if [[ "${{ steps.restore_cache.outputs.cache-hit }}" == "true" ]]; then
             echo "Installed but inactive ports: "
             sudo port -v installed inactive
@@ -205,6 +208,8 @@ jobs:
           else
             sudo portindex /opt/custom_portfiles
           fi
+          sudo portindex /opt/local/var/macports/sources/rsync.macports.org/macports/release/tarballs/ports/
+          sudo port -f uninstall dbus || true
 
           echo buildfromsource ifneeded | sudo tee -a /opt/local/etc/macports/macports.conf
           echo keeplogs yes | sudo tee -a /opt/local/etc/macports/macports.conf
