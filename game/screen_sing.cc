@@ -580,6 +580,8 @@ void ScreenSing::draw() {
 		ar = m_background->dimensions.ar();
 		if (ar > arMax || (m_video && ar > arMin)) fillBG(window);  // Fill white background to avoid black borders
 		m_background->draw(window);
+		// Black out the background image behind the video (fading with it), so it does not show in letterbox gaps
+		if (m_video) m_video->renderBackdrop(window);
 		// Webcam
 		if (m_cam && config["graphic/webcam"].b())
 			m_cam->render();
