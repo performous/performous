@@ -104,9 +104,6 @@ jobs:
           echo buildmakejobs 0 | tee -a /opt/local/etc/macports/macports.conf
           echo startupitem_type none | tee -a /opt/local/etc/macports/macports.conf
           echo build_arch $(uname -m) | tee -a /opt/local/etc/macports/macports.conf
-          #if [[ "$(uname -m)" == "arm64" ]]; then
-          #  echo universal_archs arm64 x86_64 | tee -a /opt/local/etc/macports/macports.conf
-          #fi
           echo build_arch $(uname -m) | tee -a /opt/local/etc/macports/macports.conf
           echo boost.version ${{ inputs.boost_version }} | tee -a /opt/local/etc/macports/macports.conf
 
@@ -124,8 +121,6 @@ jobs:
           sudo cat <<EOF | sudo tee -a /opt/custom_portfiles/graphics/librsvg/Portfile
           configure.ldflags-append -Wl,-headerpad_max_install_names
           EOF
-
-          #sudo cp -Rv $(dirname $(port file harfbuzz))/files /opt/custom_portfiles/graphics/harfbuzz/
 
           sudo cat <<EOF | sudo tee -a /opt/custom_portfiles/www/cpprestsdk/Portfile
             patchfiles-append support-boost-1.87.patch
@@ -350,13 +345,6 @@ jobs:
           sudo port -N uninstall inactive || true
           sudo port deactivate -f installed
           sudo port activate -f gnutar zstd boost.version=${{ inputs.boost_version }}
-          # Remove broken symlinks
-          # sudo find -L /opt/local -type d -path /opt/local/var/macports/software -prune -o -type l -exec ls -l {} \; -exec rm -fv {} \;
-          # Delete these folders, as we don't want the cache restore overwriting them.
-          # sudo rm -Rfv /opt/local/var/macports/sources/rsync.macports.org/macports/release/tarballs/base*
-          # sudo rm -Rfv /opt/local/var/macports/sources/rsync.macports.org/macports/release/tarballs/ports/_resources
-          # sudo rm -Rfv /opt/local/libexec/macports
-          # sudo rm -fv /opt/local/bin/port*
 
       - name: Get logs from last job
         if: ${{ !cancelled() }}
