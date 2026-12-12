@@ -2192,6 +2192,14 @@ msgstr "Premi invio per creare il giocatore!"
 msgid "No players worth mentioning!"
 msgstr "Nessun giocatore degno di nota!"
 
+#: ../game/screen_songs.cc:380
+msgid "just now"
+msgstr "poco fa"
+
+#: ../game/screen_songs.cc:382
+msgid "today"
+msgstr "oggi"
+
 #. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 #: ../game/screen_players.cc:144
 #, fuzzy

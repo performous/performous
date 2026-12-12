@@ -2173,6 +2173,14 @@ msgstr "Druk op enter om de nieuwe speler te maken!"
 msgid "No players worth mentioning!"
 msgstr "Geen spelers gevonden!"
 
+#: ../game/screen_songs.cc:380
+msgid "just now"
+msgstr "zojuist"
+
+#: ../game/screen_songs.cc:382
+msgid "today"
+msgstr "vandaag"
+
 #. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 #: ../game/screen_players.cc:144
 msgid "{0} reached {1} points!"

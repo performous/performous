@@ -2210,6 +2210,14 @@ msgstr "Paina Enter luodaksesi pelaajan!"
 msgid "No players worth mentioning!"
 msgstr "Ei maininnan arvoisia pelaajia!"
 
+#: ../game/screen_songs.cc:380
+msgid "just now"
+msgstr "juuri nyt"
+
+#: ../game/screen_songs.cc:382
+msgid "today"
+msgstr "tänään"
+
 #. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 #: ../game/screen_players.cc:144
 #, fuzzy

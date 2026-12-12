@@ -2246,6 +2246,14 @@ msgstr "Tryck på enter för att skapa spelaren!"
 msgid "No players worth mentioning!"
 msgstr "Inga spelare funna!"
 
+#: ../game/screen_songs.cc:380
+msgid "just now"
+msgstr "nyss"
+
+#: ../game/screen_songs.cc:382
+msgid "today"
+msgstr "idag"
+
 #. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 # fick/klarade/tog/plockade
 #: ../game/screen_players.cc:144

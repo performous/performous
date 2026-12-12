@@ -2194,6 +2194,14 @@ msgstr "Presiona “Enter\" para crear un nuevo jugador!"
 msgid "No players worth mentioning!"
 msgstr "¡Ningún jugador destacable!"
 
+#: ../game/screen_songs.cc:380
+msgid "just now"
+msgstr "hace un momento"
+
+#: ../game/screen_songs.cc:382
+msgid "today"
+msgstr "hoy"
+
 #. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 #: ../game/screen_players.cc:144
 #, fuzzy
