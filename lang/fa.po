@@ -2206,6 +2206,16 @@ msgstr "برای ساختن بازیکن Enter را بزنید!"
 msgid "No players worth mentioning!"
 msgstr "هیچ بازیکنی یافت نشد."
 
+#: ../game/screen_songs.cc:380
+#, fuzzy
+msgid "just now"
+msgstr "همین الان"
+
+#: ../game/screen_songs.cc:382
+#, fuzzy
+msgid "today"
+msgstr "امروز"
+
 #. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 #: ../game/screen_players.cc:144
 #, fuzzy
