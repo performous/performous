@@ -1,0 +1,3 @@
+[submodule "3rdparty/netmike"]
+	path = 3rdparty/netmike
+	url = https://github.com/appleturnover8/karaoke.netmike.git

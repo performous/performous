@@ -28,6 +28,7 @@ class ScreenIntro : public Screen {
   private:
 	void draw_menu_options();
 	void draw_webserverNotice();
+	void draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText);
 	void populateMenu();
 	SvgTxtTheme& getTextObject(std::string const& txt);
 
@@ -39,12 +40,10 @@ class ScreenIntro : public Screen {
 	AnimValue m_submenuAnim;
 	AnimValue m_webserverNoticeTimeout;
 	int webserversetting = 0;
-#ifdef USE_WEBSERVER
+	// The notices (the webserver's, Net Mike's) are drawn whichever of them is built
 	static constexpr int MESSAGE_PERIOD = 7;  ///< time for showing messages - seconds of on-time, then off-time
-	void draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText);
 	bool m_drawNotice = false;
 	std::unique_ptr<SvgTxtThemeSimple> m_noticeSmallText;  ///< A notice's last line, smaller
-#endif
 #ifdef USE_QRCODE
 	QrCodeImage m_noticeQr;
 #endif
