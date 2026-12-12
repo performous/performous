@@ -67,6 +67,7 @@ void ScreenSing::enter() {
 	catch (SongParserException& e) {
 		SpdLogger::warning(LogSystem::SINGING, "Aborting Song: {}", e.what());
 		getGame().activateScreen("Songs");
+		return;
 	}
 	// Notify about broken tracks
 	if (!m_song->b0rked.empty()) getGame().dialog(_("Song contains broken tracks!") + std::string("\n\n") + m_song->b0rked);
