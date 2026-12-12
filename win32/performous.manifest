@@ -8,6 +8,10 @@
   the system's legacy code page (e.g. Japanese on a Polish system) makes path::string() throw
   "No mapping for the Unicode character exists in the target multi-byte code page" (issue #1093).
 
+  longPathAware lifts the 260-character MAX_PATH limit, where the system's LongPathsEnabled policy allows it
+  (Windows 10 1607+). dpiAware true/pm makes the process per-monitor DPI aware, so Windows does not scale it up
+  as a blurry bitmap on high-DPI monitors.
+
   trustInfo and compatibility mirror the defaults the toolchains would otherwise provide, because on
   MinGW this manifest replaces the default one (on MSVC it is merged, with /MANIFESTUAC:NO).
 -->
@@ -15,6 +19,8 @@
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
       <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+      <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
     </windowsSettings>
   </application>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
