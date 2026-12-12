@@ -380,8 +380,13 @@ std::string ScreenSongs::getHighScoreText() const {
 		const auto player = m_database.getPlayers().lookup(playerId);
 		fmt::format_to(std::back_inserter(string), "{: <}", player.value_or(fmt::format("Unknown player ID: {}", playerId)));
 	};
-	auto const timeFormatter = [datetimeFormat](std::string& string, auto const& unixtime) {
-		if(unixtime.count()) {
+	auto const now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
+	auto const timeFormatter = [datetimeFormat, now](std::string& string, auto const& unixtime) {
+		if (unixtime.count() && now - unixtime < std::chrono::minutes(10)) {
+			fmt::format_to(std::back_inserter(string), " \t{}", _("just now"));  // e.g. the scores of the song just sung
+		} else if (unixtime.count() && now - unixtime < std::chrono::hours(12)) {
+			fmt::format_to(std::back_inserter(string), " \t{}", _("today"));
+		} else if(unixtime.count()) {
 			std::string formatted = timeFormat(unixtime, datetimeFormat);
 			std::replace(formatted.begin(), formatted.end(), ' ', '\t');  // time & date display in columns
 			fmt::format_to(std::back_inserter(string), " \t{}", formatted);
