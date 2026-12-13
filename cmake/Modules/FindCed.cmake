@@ -1,7 +1,7 @@
 include(LibFindMacros)
 include(LibFetchMacros)
 
-set(Ced_GIT_VERSION "master")
+set(Ced_GIT_VERSION "28f46c18c60b851773b0ff61f3ce416fb09adcf3")
 
 if(SELF_BUILT_CED STREQUAL "ALWAYS")
 	message(STATUS "ced forced to build from source")
