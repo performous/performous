@@ -295,6 +295,13 @@ void copyDirectoryRecursively(const fs::path& sourceDir, const fs::path& destina
 // void pathBootstrap() { Lock l(mutex); cache.pathBootstrap(); }
 // void pathInit() { Lock l(mutex); cache.pathInit(); }
 
+std::int64_t lastWriteTime(fs::path const& path) noexcept {
+	std::error_code ec;
+	auto const time = fs::last_write_time(path, ec);
+	if (ec) return 0;
+	return static_cast<std::int64_t>(time.time_since_epoch().count());  // .count() can be __int128 (macOS)
+}
+
 std::string formatPath(const fs::path& target) {
 	if (target.empty()) {
 		return "<blank>";

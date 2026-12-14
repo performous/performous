@@ -66,6 +66,10 @@ Paths getThemePaths();  ///< Get the data/theme file search path (includes curre
 
 std::string formatPath(const fs::path& target);
 
+/// Modification time of a file or folder, in the filesystem clock's native ticks; 0 if it does not exist or cannot be read.
+/// Only meant for comparing with an earlier value from the same build (the song cache).
+std::int64_t lastWriteTime(fs::path const& path) noexcept;
+
 // Make std::filesystem::path formattable.
 template <>
 struct fmt::formatter<std::filesystem::path>: formatter<std::string_view>

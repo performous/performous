@@ -125,10 +125,15 @@ public:
 	};
 	std::vector<SongSection> songsections; ///< vector of song sections
 	int randomIdx = 0; ///< sorting index used for random order
-	std::int64_t mtime = 0; ///< modification time of song file (for cache invalidation)
+	// Modification times when the header was parsed, for song cache invalidation (see cacheIsCurrent).
+	std::int64_t mtime = 0; ///< of the song file
+	std::int64_t folderMtime = 0; ///< of the song folder: changes when files are added, removed or renamed in it
+	std::int64_t midiMtime = 0; ///< of midifilename (INI songs take their tracks from it), 0 if none
 
 	// Functions only below this line
 	explicit Song(nlohmann::json const& song);  ///< Load header fields from a cached JSON entry (fast path; loadStatus ends up at most HEADER).
+	nlohmann::json toCacheJson() const;  ///< The song cache entry for this song's header; Song(json) reads it back.
+	bool cacheIsCurrent() const;  ///< True if the files on disk are unchanged since the header was parsed.
 	Song(fs::path const& path, fs::path const& filename);  ///< Parse a song file's header from disk via SongParserFactory.
 	Song();  ///< Empty, unparsed song; callers populate fields directly (used by tests).
 
