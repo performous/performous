@@ -99,6 +99,57 @@ std::optional<SongId> SongItems::lookup(Song const& song) const {
     return std::nullopt;
 }
 
+namespace {
+    SongItem itemWithId(SongId id) {
+        SongItem si;
+        si.id = id;
+        return si;
+    }
+
+    /// Sorts a name with game/sorting_ignore until it no longer changes, which is where the sorting of #992 ended up
+    std::string sortedForGood(std::string name) {
+        for (unsigned i = 0; i < 16; ++i) {
+            songMetadata collateInfo{ {"name", name} };
+            UnicodeUtil::collate(collateInfo);
+            if (collateInfo["name"] == name) break;
+            name = collateInfo["name"];
+        }
+        return UnicodeUtil::toLower(name);
+    }
+
+    bool isSortedForGood(SongItem const& item) {
+        songMetadata collateInfo{ {"artist", item.artist}, {"title", item.title} };
+        UnicodeUtil::collate(collateInfo);
+        return collateInfo["artist"] == item.artist && collateInfo["title"] == item.title;
+    }
+}
+
+std::map<SongId, SongId> SongItems::mergeDuplicates() {
+    std::map<std::pair<std::string, std::string>, std::vector<SongId>> groups;
+    for (auto const& item: m_songs)
+        groups[{sortedForGood(item.artist), sortedForGood(item.title)}].push_back(item.id);
+
+    std::map<SongId, SongId> merged;
+    for (auto const& [name, ids]: groups) {
+        if (ids.size() < 2) continue;
+        // The song is found by its name or by its sorting form, and both still change when sorted.
+        // An item sorted too often ("Team,The,A") is never found again. Among equals, lookup() finds the lowest id.
+        auto keep = ids.front();
+        for (auto const id: ids) {
+            if (!isSortedForGood(*m_songs.find(itemWithId(id)))) {
+                keep = id;
+                break;
+            }
+        }
+        for (auto const id: ids) {
+            if (id == keep) continue;
+            merged[id] = keep;
+            m_songs.erase(itemWithId(id));
+        }
+    }
+    return merged;
+}
+
 SongId SongItems::getSongId(SongPtr const& song) const {
     auto const it = std::find_if(m_songs.begin(), m_songs.end(), [song](auto const& item) { return item.getSong() == song; });
 

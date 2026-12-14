@@ -55,6 +55,20 @@ Hiscore::HiscoreVector Hiscore::queryHiscore(std::optional<PlayerId> playerid, s
 	return hv;
 }
 
+void Hiscore::moveScores(SongId from, SongId to) {
+	hiscore_t moved;
+	for (auto it = m_hiscore.begin(); it != m_hiscore.end();) {
+		if (it->songid != from) {
+			++it;
+			continue;
+		}
+		auto node = m_hiscore.extract(it++);
+		node.value().songid = to;
+		moved.insert(std::move(node));
+	}
+	m_hiscore.merge(moved);
+}
+
 bool Hiscore::hasHiscore(const SongId& songid) const {
 	return std::any_of(m_hiscore.begin(),m_hiscore.end(), [&songid, level = currentLevel()](auto const& h) {
 		return songid == h.songid && level == h.level;

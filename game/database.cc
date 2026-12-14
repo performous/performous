@@ -23,6 +23,11 @@ void Database::load() {
 		m_players.load(nodeRoot->find("/performous/players/player"));
 		m_songs.load(nodeRoot->find("/performous/songs/song"));
 		m_hiscores.load(nodeRoot->find("/performous/hiscores/hiscore"));
+		auto const merged = m_songs.mergeDuplicates();
+		for (auto const& [from, to]: merged)
+			m_hiscores.moveScores(from, to);
+		if (!merged.empty())
+			SpdLogger::notice(LogSystem::DATABASE, "Merged {} duplicate songs and moved their hiscores (#992).", merged.size());
 		SpdLogger::info(LogSystem::DATABASE, "Loaded {} players, {} songs, and {} hiscores from {}.", m_players.count(), m_songs.size(), m_hiscores.size(), m_filename);
 	} catch (std::exception const& e) {
 		SpdLogger::error(LogSystem::DATABASE, "Error loading file={}, error={}", m_filename, e.what());

@@ -4,6 +4,7 @@
 
 #include "libxml++.hh"
 
+#include <map>
 #include <memory>
 #include <set>
 #include <vector>
@@ -100,6 +101,16 @@ public:
 	std::optional<std::string> lookup (const SongId& id) const;
 
 	std::size_t size() const { return m_songs.size(); }
+
+	/**Removes the duplicate items that #992 left in databases saved by older versions.
+
+	  Each start sorted the saved sorting form again ("A Team,The" became "Team,The,A"),
+	  so the song got a new item and its hiscores stayed on the old ids.
+	  Items whose names end up the same when sorted until they no longer change are one song.
+	  The kept item is the one the song can still be found by.
+	  @return for each removed id, the id that was kept, to move the hiscores to.
+	  */
+	std::map<SongId, SongId> mergeDuplicates();
 
 private:
 	SongId assign_id_internal() const;

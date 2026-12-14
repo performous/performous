@@ -264,3 +264,17 @@ TEST_F(UnitTest_Hiscore, LoadRefusesAScoreAboveTheMaximum) {
 	EXPECT_THROW(load(hiscore, R"(<hiscore playerid="10" songid="1">10001</hiscore>)"), std::runtime_error);
 	EXPECT_EQ(hiscore.size(), 0u);
 }
+
+TEST_F(UnitTest_Hiscore, MoveScoresGivesTheScoresOfOneSongToAnother) {
+	Hiscore hiscore;
+	hiscore.addHiscore(9000, alice, otherSong, easy, "vocals");
+	hiscore.addHiscore(7000, bob, otherSong, easy, "vocals");
+	hiscore.addHiscore(8000, bob, song, easy, "vocals");
+	constexpr SongId thirdSong = 3;
+	hiscore.addHiscore(6000, alice, thirdSong, easy, "vocals");
+	hiscore.moveScores(otherSong, song);
+	EXPECT_FALSE(hiscore.hasHiscore(otherSong));
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(std::nullopt, song, "")), ElementsAre(9000u, 8000u, 7000u));
+	EXPECT_THAT(scoresOf(hiscore.queryHiscore(std::nullopt, thirdSong, "")), ElementsAre(6000u));
+	EXPECT_EQ(hiscore.size(), 4u);
+}
