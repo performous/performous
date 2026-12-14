@@ -82,10 +82,11 @@ class Songs {
 	void addSongOrder(SongOrderPtr);
 
   private:
-	void dumpSongs_internal() const;
+	void dumpSongs_internal(nlohmann::json const& cacheEntries) const;
 	void reload_internal();
-	/// Scan one songs folder; appends the cache entry of each song found to cacheEntries
-	void reload_internal(fs::path const& p, SongCache::Entries const& cache, nlohmann::json& cacheEntries);
+	/// Scan one songs folder; appends the cache entry of each song found to cacheEntries, and of each file the parser
+	/// rejected to failureEntries
+	void reload_internal(fs::path const& p, SongCache::Contents const& cache, nlohmann::json& cacheEntries, nlohmann::json& failureEntries);
 	void randomize_internal();
 	void filter_internal();
 	void sort_internal(bool descending = false);

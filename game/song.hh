@@ -128,12 +128,15 @@ public:
 	// Modification times when the header was parsed, for song cache invalidation (see cacheIsCurrent).
 	std::int64_t mtime = 0; ///< of the song file
 	std::int64_t folderMtime = 0; ///< of the song folder: changes when files are added, removed or renamed in it
-	std::int64_t midiMtime = 0; ///< of midifilename (INI songs take their tracks from it), 0 if none
+	std::int64_t filesMtime = 0; ///< of the files the song refers to (audio, images, video, MIDI), combined; see filesTime()
 
 	// Functions only below this line
 	explicit Song(nlohmann::json const& song);  ///< Load header fields from a cached JSON entry (fast path; loadStatus ends up at most HEADER).
 	nlohmann::json toCacheJson() const;  ///< The song cache entry for this song's header; Song(json) reads it back.
 	bool cacheIsCurrent() const;  ///< True if the files on disk are unchanged since the header was parsed.
+	/// One value for the modification times of the files the song refers to, which may be outside its folder (e.g.
+	/// "#MP3:../album.mp3"); changes when any of them is added, removed or modified, and is 0 if there are none.
+	std::int64_t filesTime() const;
 	Song(fs::path const& path, fs::path const& filename);  ///< Parse a song file's header from disk via SongParserFactory.
 	Song();  ///< Empty, unparsed song; callers populate fields directly (used by tests).
 

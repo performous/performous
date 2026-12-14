@@ -199,7 +199,8 @@ TEST_F(UnitTest_SongCache, parsed_song_records_modification_times) {
 	EXPECT_NE(0, song.mtime);
 	EXPECT_EQ(lastWriteTime(txt), song.mtime);
 	EXPECT_EQ(lastWriteTime(dir), song.folderMtime);
-	EXPECT_EQ(0, song.midiMtime);
+	EXPECT_NE(0, song.filesMtime);  // The audio
+	EXPECT_EQ(song.filesTime(), song.filesMtime);
 	EXPECT_TRUE(song.cacheIsCurrent());
 	EXPECT_TRUE(cached(song).cacheIsCurrent());
 }
@@ -292,8 +293,8 @@ TEST_F(UnitTest_SongCache, ini_loads_the_same_notes_from_cache) {
 	Song const song = cached(fresh);
 	EXPECT_EQ(Song::Type::INI, song.type);  // getPreviewStart() uses it
 	EXPECT_EQ(midi, song.midifilename);
-	EXPECT_EQ(lastWriteTime(midi), song.midiMtime);
-	EXPECT_NE(0, song.midiMtime);
+	EXPECT_EQ(fresh.filesMtime, song.filesMtime);
+	EXPECT_NE(0, song.filesMtime);
 	EXPECT_TRUE(song.hasGuitars());
 	EXPECT_EQ(std::vector<std::string>{TrackName::GUITAR}, (std::vector<std::string>{song.instrumentTracks.begin()->first}));
 	EXPECT_TRUE(song.cacheIsCurrent());
@@ -376,11 +377,11 @@ TEST_F(UnitTest_SongCache, cache_file_round_trip) {
 	write("song.mp3", "audio");
 	auto const txt = write("song.txt", TXT_SOLO);
 	auto const xml = write("notes.xml", XML_DUET);
-	SongCache::save(cacheFile, nlohmann::json::array({Song(dir, txt).toCacheJson(), Song(dir, xml).toCacheJson()}));
+	SongCache::save(cacheFile, nlohmann::json::array({Song(dir, txt).toCacheJson(), Song(dir, xml).toCacheJson()}), nlohmann::json::array());
 	EXPECT_FALSE(fs::exists(cacheFile.parent_path() / "songcache.json.tmp"));
 	EXPECT_EQ(SongCache::FORMAT_VERSION, readJSON(cacheFile).at("version").get<int>());
 
-	auto const entries = SongCache::load(cacheFile);
+	auto const entries = SongCache::load(cacheFile).songs;
 	ASSERT_EQ(2u, entries.size());
 	ASSERT_EQ(1u, entries.count(txt));
 	ASSERT_EQ(1u, entries.count(xml));
@@ -393,9 +394,9 @@ TEST_F(UnitTest_SongCache, cache_from_another_version_is_discarded) {
 	write("song.mp3", "audio");
 	auto const entry = Song(dir, write("song.txt", TXT_SOLO)).toCacheJson();
 	writeJSON(nlohmann::json{{"version", SongCache::FORMAT_VERSION + 1}, {"songs", nlohmann::json::array({entry})}}, cacheFile);
-	EXPECT_TRUE(SongCache::load(cacheFile).empty());
+	EXPECT_TRUE(SongCache::load(cacheFile).songs.empty());
 	writeJSON(nlohmann::json::array({entry}), cacheFile);  // The unversioned format of older releases
-	EXPECT_TRUE(SongCache::load(cacheFile).empty());
+	EXPECT_TRUE(SongCache::load(cacheFile).songs.empty());
 }
 
 TEST_F(UnitTest_SongCache, unreadable_entries_are_skipped) {
@@ -411,16 +412,93 @@ TEST_F(UnitTest_SongCache, unreadable_entries_are_skipped) {
 	songs.push_back(malformed);
 	songs.push_back("not an object");
 	songs.push_back({{"title", "No file"}});  // Without a file it can never match a song on disk
-	SongCache::save(cacheFile, songs);
-	auto const entries = SongCache::load(cacheFile);
+	SongCache::save(cacheFile, songs, nlohmann::json::array());
+	auto const entries = SongCache::load(cacheFile).songs;
 	ASSERT_EQ(1u, entries.size());
 	EXPECT_EQ(1u, entries.count(txt));
 }
 
 TEST_F(UnitTest_SongCache, missing_or_corrupt_cache_file_is_empty) {
-	EXPECT_TRUE(SongCache::load(dir / "missing.json").empty());
+	EXPECT_TRUE(SongCache::load(dir / "missing.json").songs.empty());
 	auto const truncated = write("truncated.json", fmt::format("{{\"version\": {}, \"songs\": [{{\"txtFile\": \"/a", SongCache::FORMAT_VERSION));
-	EXPECT_TRUE(SongCache::load(truncated).empty());
+	EXPECT_TRUE(SongCache::load(truncated).songs.empty());
+}
+
+TEST_F(UnitTest_SongCache, changed_file_outside_song_folder_is_parsed_again) {
+	// Referenced from another folder, so the song folder's time does not change with it
+	fs::path const shared = fs::path(dir.u8string() + "-shared");
+	fs::create_directories(shared);
+	std::ofstream(shared / "album.mp3") << "audio";
+	auto const txt = write("song.txt", "#TITLE:T\n#ARTIST:A\n#MP3:../" + shared.filename().u8string() + "/album.mp3\n#BPM:240\n: 0 2 10 la\nE\n");
+	Song const song = cached(Song(dir, txt));
+	EXPECT_EQ(Song::LoadStatus::HEADER, song.loadStatus);
+	ASSERT_TRUE(song.cacheIsCurrent());
+	fs::remove(shared / "album.mp3");
+	EXPECT_FALSE(song.cacheIsCurrent());
+	EXPECT_EQ(Song::LoadStatus::PARSERERROR, Song(dir, txt).loadStatus);
+	fs::remove_all(shared);
+}
+
+TEST_F(UnitTest_SongCache, file_replaced_in_place_is_parsed_again) {
+	write("song.mp3", "audio");
+	auto const cover = write("cover.jpg", "image");
+	backdate(cover);
+	Song const song = cached(Song(dir, write("song.txt", TXT_SOLO)));
+	ASSERT_EQ(cover, song.cover);
+	ASSERT_TRUE(song.cacheIsCurrent());
+	touch(cover);  // Same name, so the folder is unchanged
+	EXPECT_FALSE(song.cacheIsCurrent());
+}
+
+TEST_F(UnitTest_SongCache, txt_without_audio_tag_is_broken_even_with_audio_in_folder) {
+	// The header must name the audio; audio found in the folder is only mentioned in the log
+	write("Artist - Title.mp3", "audio");
+	Song const song(dir, write("song.txt", "#TITLE:T\n#ARTIST:A\n#BPM:240\n: 0 2 10 la\nE\n"));
+	EXPECT_EQ(Song::LoadStatus::PARSERERROR, song.loadStatus);
+	EXPECT_EQ(Song::LoadStatus::PARSERERROR, cached(song).loadStatus);
+}
+
+TEST_F(UnitTest_SongCache, rejected_file_is_remembered_until_it_changes) {
+	auto const readme = write("readme.txt", "Not a song, but named like one");
+	backdate(readme);
+	backdate(dir);
+	SongCache::Failure const failure{lastWriteTime(readme), lastWriteTime(dir), "line 0: Does not look like a song file"};
+	SongCache::save(cacheFile, nlohmann::json::array(), nlohmann::json::array({failure.toJson(readme)}));
+	auto const contents = SongCache::load(cacheFile);
+	EXPECT_TRUE(contents.songs.empty());
+	ASSERT_EQ(1u, contents.failures.count(readme));
+	auto const& loaded = contents.failures.at(readme);
+	EXPECT_EQ(failure.error, loaded.error);
+	EXPECT_TRUE(loaded.isCurrent(readme));
+	touch(readme);  // e.g. fixed
+	EXPECT_FALSE(loaded.isCurrent(readme));
+}
+
+TEST_F(UnitTest_SongCache, rejected_file_is_retried_when_its_folder_changes) {
+	// e.g. an INI song whose MIDI file was missing
+	auto const ini = write("song.ini", INI);
+	backdate(dir);
+	SongCache::Failure const failure{lastWriteTime(ini), lastWriteTime(dir), "no notes"};
+	ASSERT_TRUE(failure.isCurrent(ini));
+	write("notes.mid", guitarMidi());
+	EXPECT_FALSE(failure.isCurrent(ini));
+}
+
+TEST_F(UnitTest_SongCache, failure_without_recorded_time_is_never_current) {
+	auto const readme = write("readme.txt", "x");
+	EXPECT_FALSE(SongCache::Failure{}.isCurrent(readme));
+}
+
+TEST_F(UnitTest_SongCache, unreadable_failure_entries_are_skipped) {
+	auto const readme = write("readme.txt", "x");
+	auto failures = nlohmann::json::array();
+	failures.push_back(SongCache::Failure{1, 2, "e"}.toJson(readme));
+	failures.push_back(nlohmann::json::object({{"file", "/x.txt"}}));  // No times
+	failures.push_back(5);
+	SongCache::save(cacheFile, nlohmann::json::array(), failures);
+	auto const contents = SongCache::load(cacheFile);
+	EXPECT_EQ(1u, contents.failures.size());
+	EXPECT_EQ(1u, contents.failures.count(readme));
 }
 
 #ifndef _WIN32
@@ -431,8 +509,8 @@ TEST_F(UnitTest_SongCache, file_name_that_is_not_utf8_does_not_lose_the_cache) {
 	auto songs = nlohmann::json::array();
 	songs.push_back(Song(dir, txt).toCacheJson());
 	songs.push_back({{"txtFile", "/songs/caf\xE9.txt"}, {"title", "Latin-1"}});
-	SongCache::save(cacheFile, songs);
-	auto const entries = SongCache::load(cacheFile);
+	SongCache::save(cacheFile, songs, nlohmann::json::array());
+	auto const entries = SongCache::load(cacheFile).songs;
 	EXPECT_EQ(2u, entries.size());
 	EXPECT_EQ(1u, entries.count(txt));
 }

@@ -29,7 +29,7 @@ Song::Song(nlohmann::json const& song)
 	filename = jsonPath(song, "txtFile");
 	mtime = getJsonEntry<std::int64_t>(song, "mtime").value_or(0);
 	folderMtime = getJsonEntry<std::int64_t>(song, "folderMtime").value_or(0);
-	midiMtime = getJsonEntry<std::int64_t>(song, "midiMtime").value_or(0);
+	filesMtime = getJsonEntry<std::int64_t>(song, "filesMtime").value_or(0);
 	auto const cachedType = getJsonEntry<int>(song, "type").value_or(0);
 	if (cachedType >= static_cast<int>(Type::NONE) && cachedType <= static_cast<int>(Type::SM)) type = static_cast<Type>(cachedType);
 	artist = getJsonEntry<std::string>(song, "artist").value_or("");
@@ -90,7 +90,7 @@ nlohmann::json Song::toCacheJson() const {
 	putPath("txtFile", filename);
 	json["mtime"] = mtime;
 	json["folderMtime"] = folderMtime;
-	if (midiMtime != 0) json["midiMtime"] = midiMtime;
+	if (filesMtime != 0) json["filesMtime"] = filesMtime;
 	json["type"] = static_cast<int>(type);
 	putString("title", title);
 	putString("artist", artist);
@@ -137,7 +137,27 @@ nlohmann::json Song::toCacheJson() const {
 bool Song::cacheIsCurrent() const {
 	if (mtime == 0 || mtime != lastWriteTime(filename)) return false;  // 0: no time recorded (or no file); always re-parse
 	if (folderMtime != lastWriteTime(path)) return false;  // e.g. the audio, cover or video was added, removed or renamed
-	return midiMtime == (midifilename.empty() ? 0 : lastWriteTime(midifilename));
+	return filesMtime == filesTime();  // e.g. an INI song's MIDI file, or audio outside the folder
+}
+
+std::int64_t Song::filesTime() const {
+	std::vector<fs::path const*> files{&cover, &background, &video, &midifilename};
+	for (auto const& [track, file]: music) files.push_back(&file);  // std::map: always in the same order
+	// FNV-1a over each file's name and time (a missing file has time 0)
+	std::uint64_t hash = 14695981039346656037ull;
+	bool any = false;
+	auto mix = [&hash](void const* data, std::size_t size) {
+		for (std::size_t i = 0; i < size; ++i) hash = (hash ^ static_cast<unsigned char const*>(data)[i]) * 1099511628211ull;
+	};
+	for (fs::path const* file: files) {
+		if (file->empty()) continue;
+		any = true;
+		std::string const name = file->u8string();
+		std::int64_t const time = lastWriteTime(*file);
+		mix(name.data(), name.size());
+		mix(&time, sizeof time);
+	}
+	return any ? static_cast<std::int64_t>(hash) : 0;
 }
 
 // These three call sites all follow the same pattern: build a fresh SongParserFactory, ask it for a
@@ -151,7 +171,7 @@ Song::Song(fs::path const& path, fs::path const& filename):
 	mtime = lastWriteTime(filename);
 	folderMtime = lastWriteTime(path);
 	SongParserFactory().create(*this)->parse(*this);
-	if (!midifilename.empty()) midiMtime = lastWriteTime(midifilename);  // Only known once parsed
+	filesMtime = filesTime();  // The files are only known once parsed
 	collateUpdate();
 }
 
