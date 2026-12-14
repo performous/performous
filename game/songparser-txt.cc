@@ -25,6 +25,10 @@ void TxtSongParser::parse(Song& song) {
 		SongParserUtil::parseSong(song,
 			[this](Song& s) { txtParseHeader(s); },
 			[this](Song& s) { txtParse(s); SongParserUtil::finalize(s, 0, 0, m_gap); });
+		// The header names no audio (so the song stays broken), but parseSong found some in the song folder
+		if (song.loadStatus == Song::LoadStatus::PARSERERROR && fs::exists(song.music[TrackName::BGMUSIC])) {
+			SpdLogger::info(LogSystem::SONGPARSER, "TXT Parser ({}) -- Song file missing from the header, but local file={} is present in the song folder.", song.filename, song.music[TrackName::BGMUSIC].filename());
+		}
 	}
 	catch (SongParserException&) {
 		throw;
