@@ -27,7 +27,9 @@ struct SongItem
 
 	/** This data is stored separate because it is read in before
 	  the song is added.
-	  A short, but relatively non-ambiguous collate form is used.
+	  The artist and title as the song file gives them. A database saved by
+	  an older version holds their sorting form instead ("Beatles,The"),
+	  until the song is found again.
 	  */
 	std::string artist;
 	std::string title;
@@ -100,8 +102,6 @@ public:
 	std::size_t size() const { return m_songs.size(); }
 
 private:
-	/// Adds an item whose artist and title are already in sorting form, as load() reads them back
-	SongId insertSongItem(std::string const& artist, std::string const& title, bool broken, std::optional<SongId> id);
 	SongId assign_id_internal() const;
 
 	using songs_t = std::set<SongItem>;
