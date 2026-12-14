@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Poedit-KeywordsList: _;translate_noop\n"
+"X-Poedit-KeywordsList: _;translate_noop;_n:1,2\n"
 "X-Poedit-Basepath: .\n"
 "X-Generator: Poedit 3.3.2\n"
 "X-Poedit-SearchPath-0: ../game\n"
@@ -2183,13 +2183,41 @@ msgstr "Nyomj entert a játkos létrehozásához."
 msgid "No players worth mentioning!"
 msgstr "Egyik játékos se szerepelt említésre méltóan..."
 
-#: ../game/screen_songs.cc:380
+#: ../game/relative_date.cc:86
 msgid "just now"
 msgstr "az imént"
 
-#: ../game/screen_songs.cc:382
+#: ../game/relative_date.cc:87
 msgid "today"
 msgstr "ma"
+
+#: ../game/relative_date.cc:88
+msgid "yesterday"
+msgstr "tegnap"
+
+#. {0} is a number of days, 2 to 6 (one day ago is shown as "yesterday")
+#: ../game/relative_date.cc:90
+msgid "{0} day ago"
+msgid_plural "{0} days ago"
+msgstr[0] "{0} napja"
+msgstr[1] "{0} napja"
+
+#. 7 to 13 days ago
+#: ../game/relative_date.cc:92
+msgid "last week"
+msgstr "múlt héten"
+
+#. {0} is a number of weeks, 2 to 4
+#: ../game/relative_date.cc:94
+msgid "{0} week ago"
+msgid_plural "{0} weeks ago"
+msgstr[0] "{0} hete"
+msgstr[1] "{0} hete"
+
+#. more than 31 days ago, in the previous calendar month
+#: ../game/relative_date.cc:96
+msgid "last month"
+msgstr "múlt hónapban"
 
 #. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
 #: ../game/screen_players.cc:144
