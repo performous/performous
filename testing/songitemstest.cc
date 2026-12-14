@@ -270,3 +270,52 @@ TEST_F(UnitTest_SongItems, AnItemWithTheOriginalNameIsPreferredToAnOldOne) {
 	auto items = load(R"(<song id="3" artist="Beatles,The" title="Yesterday"/><song id="9" artist="The Beatles" title="Yesterday"/>)");
 	EXPECT_EQ(items.lookup(*makeSong("The Beatles", "Yesterday")), std::optional<SongId>(9));
 }
+
+// Merging the duplicates that #992 left in databases saved by older versions
+
+TEST_F(UnitTest_SongItems, MergeDuplicatesJoinsTheItemsOfOneSong) {
+	// Three starts of an older version: ids 0 and 1 were sorted again, id 2 is the one the song is found by
+	auto items = load(R"(<song id="0" artist="Ed Sheeran" title="Team,The,A"/>)"
+		R"(<song id="1" artist="Ed Sheeran" title="Team,The,A"/>)"
+		R"(<song id="2" artist="Ed Sheeran" title="A Team,The"/>)"
+		R"(<song id="3" artist="Queen" title="Bohemian Rhapsody"/>)");
+	auto const merged = items.mergeDuplicates();
+	EXPECT_THAT(merged, UnorderedElementsAre(std::pair<SongId const, SongId>(0, 2), std::pair<SongId const, SongId>(1, 2)));
+	EXPECT_EQ(items.size(), 2u);
+	EXPECT_EQ(items.lookup(*makeSong("Ed Sheeran", "The A Team")), std::optional<SongId>(2));
+	EXPECT_EQ(items.lookup(*makeSong("Queen", "Bohemian Rhapsody")), std::optional<SongId>(3));
+}
+
+TEST_F(UnitTest_SongItems, MergeDuplicatesKeepsTheItemWithTheOriginalName) {
+	// A start of this version already saved the original name on the item it found, the older ones were sorted again
+	auto items = load(R"x(<song id="0" artist="Land (Emma Stone),La,La" title="Audition"/>)x"
+		R"x(<song id="4" artist="La La Land (Emma Stone)" title="Audition"/>)x"
+		R"x(<song id="5" artist="Land (Emma Stone),La,La" title="Audition"/>)x");
+	auto const merged = items.mergeDuplicates();
+	EXPECT_THAT(merged, UnorderedElementsAre(std::pair<SongId const, SongId>(0, 4), std::pair<SongId const, SongId>(5, 4)));
+	EXPECT_EQ(items.lookup(*makeSong("La La Land (Emma Stone)", "Audition")), std::optional<SongId>(4));
+}
+
+TEST_F(UnitTest_SongItems, MergeDuplicatesKeepsDifferentSongsApart) {
+	auto items = load(R"(<song id="0" artist="The Beatles" title="Yesterday"/>)"
+		R"(<song id="1" artist="The Beatles" title="Let It Be"/>)"
+		R"(<song id="2" artist="Beatles" title="Yesterday"/>)"
+		R"(<song id="3" artist="Ed Sheeran" title="The A Team"/>)");
+	EXPECT_THAT(items.mergeDuplicates(), IsEmpty());
+	EXPECT_EQ(items.size(), 4u);
+}
+
+TEST_F(UnitTest_SongItems, MergeDuplicatesKeepsTheLowestIdOfTwoEqualNames) {
+	// lookup() ignores case and finds the lowest id, so the other one never got hiscores of its own
+	auto items = load(R"(<song id="2" artist="Queen" title="Bohemian Rhapsody"/><song id="6" artist="QUEEN" title="bohemian rhapsody"/>)");
+	EXPECT_THAT(items.mergeDuplicates(), UnorderedElementsAre(std::pair<SongId const, SongId>(6, 2)));
+}
+
+TEST_F(UnitTest_SongItems, MergeDuplicatesOfAStableDatabaseDoesNothing) {
+	SongItems items;
+	items.addSong(makeSong("Ed Sheeran", "The A Team"));
+	items.addSong(makeSong("The Beatles", "Yesterday"));
+	items = restart(items);
+	EXPECT_THAT(items.mergeDuplicates(), IsEmpty());
+	EXPECT_EQ(items.size(), 2u);
+}

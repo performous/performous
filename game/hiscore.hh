@@ -51,6 +51,8 @@ public:
 	std::vector<HiscoreItem> getHiscores(unsigned songid) const;
 	HiscoreVector queryHiscore(std::optional<PlayerId> playerid, std::optional<SongId> songid, std::string const& track, std::optional<unsigned> max = std::nullopt) const;
 	bool hasHiscore(const SongId& songid) const;
+	/// Gives the scores of one song to another, when the database finds that both ids are the same song
+	void moveScores(SongId from, SongId to);
 	std::size_t size() const { return m_hiscore.size(); }
 
   private:
