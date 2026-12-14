@@ -292,3 +292,55 @@ TEST_F(UnitTest_Configuration, badSchemaThrows) {
 	EXPECT_THROW(readFile("<performous><entry", schemaMode), std::runtime_error);
 	EXPECT_THROW(read(R"(<entry name="test/int" type="int" value="abc"><limits min="0" max="10" step="1"/></entry>)", schemaMode), std::runtime_error);
 }
+
+TEST_F(UnitTest_Configuration, dateFormatShowsAnExampleForTheRelativeDateCode) {
+	read(R"(<entry name="game/datetime_format" type="option_list">
+		<stringvalue>%Y-%m-%d</stringvalue><stringvalue>%~</stringvalue><stringvalue>%~ (%Y-%m-%d)</stringvalue>
+	</entry>)", schemaMode);
+	auto& item = config.at("game/datetime_format");
+	EXPECT_EQ("%Y-%m-%d", item.getValue());
+	item.select(1);
+	EXPECT_EQ("3 days ago", item.getValue());
+	item.select(2);
+	EXPECT_EQ("3 days ago (%Y-%m-%d)", item.getValue());  // only "%~" is shown as an example
+	EXPECT_EQ("%~ (%Y-%m-%d)", item.so());  // the setting itself is unchanged
+}
+
+namespace {
+	std::string const optionListSchema = R"(<entry name="test/options" type="option_list">
+		<stringvalue>A</stringvalue><stringvalue>B</stringvalue><stringvalue>C</stringvalue>
+	</entry>)";
+}
+
+TEST_F(UnitTest_Configuration, savedOptionListGainsNewSchemaOptions) {
+	read(optionListSchema, schemaMode);
+	// Saved when the schema had only A and B, with B selected (the selected option is saved first)
+	read(R"(<entry name="test/options" type="option_list"><stringvalue>B</stringvalue><stringvalue>A</stringvalue></entry>)", userMode);
+	auto& item = config.at("test/options");
+	EXPECT_EQ((ConfigItem::OptionList{"B", "A", "C"}), item.ol());
+	EXPECT_EQ("B", item.so());
+}
+
+TEST_F(UnitTest_Configuration, savedOptionListKeepsOptionsTheSchemaLacks) {
+	read(optionListSchema, schemaMode);
+	// The player's own format, added to the file by hand
+	read(R"(<entry name="test/options" type="option_list"><stringvalue>mine</stringvalue><stringvalue>A</stringvalue></entry>)", userMode);
+	auto& item = config.at("test/options");
+	EXPECT_EQ((ConfigItem::OptionList{"mine", "A", "B", "C"}), item.ol());
+	EXPECT_EQ("mine", item.so());
+}
+
+TEST_F(UnitTest_Configuration, emptySavedOptionListGetsTheSchemaOptions) {
+	read(optionListSchema, schemaMode);
+	read(R"(<entry name="test/options" type="option_list"/>)", userMode);
+	auto& item = config.at("test/options");
+	EXPECT_EQ((ConfigItem::OptionList{"A", "B", "C"}), item.ol());
+	EXPECT_EQ("A", item.so());
+}
+
+TEST_F(UnitTest_Configuration, savedStringListReplacesTheSchemaList) {
+	// A string list is the player's own data, e.g. song folders: nothing is added to it
+	read(R"(<entry name="test/strings" type="string_list"><stringvalue>schema</stringvalue></entry>)", schemaMode);
+	read(R"(<entry name="test/strings" type="string_list"><stringvalue>saved</stringvalue></entry>)", userMode);
+	EXPECT_EQ((ConfigItem::StringList{"saved"}), config.at("test/strings").sl());
+}
