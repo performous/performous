@@ -283,7 +283,7 @@ namespace SongParserUtil {
 		}
 	}
 
-	void parseSong(Song& song, std::function<void(Song&)> const& parseHeader, std::function<void(Song&)> const& parseNotes) {
+	void parseSong(Song& song, std::function<void(Song&)> const& parseHeader, std::function<void(Song&)> const& parseNotes, bool midiHeader) {
 		bool headerAlreadyParsed = song.loadStatus == Song::LoadStatus::HEADER;
 		if (!headerAlreadyParsed) parseHeader(song);
 
@@ -302,7 +302,10 @@ namespace SongParserUtil {
 			song.loadStatus = Song::LoadStatus::FULL;
 			return;
 		}
-		if (!song.midifilename.empty()) {
+		// Only for formats whose tracks are in the MIDI file. guessFiles picks up any *.mid in the folder, and for
+		// other formats one is a stray (e.g. UltraSinger writes one next to its TXT): its tracks would replace the
+		// song's own vocals and its tempo the song's BPM.
+		if (midiHeader && !song.midifilename.empty()) {
 			MidiParser::parseHeader(song);
 		}
 		if (song.loadStatus != Song::LoadStatus::PARSERERROR) {

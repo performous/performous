@@ -3,6 +3,7 @@
 #include "animvalue.hh"
 #include "fs.hh"
 #include "screen.hh"
+#include "songcache.hh"
 #include "songorder.hh"
 #include "utils/cycle.hh"
 
@@ -10,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <nlohmann/json_fwd.hpp>
 #include <mutex>
 #include <set>
 #include <sstream>
@@ -24,7 +26,6 @@ class Database;
 /// songs class for songs screen
 class Songs {
   public:
-	using Cache = std::unordered_map<std::string, std::shared_ptr<Song>>;
 	Songs(const Songs&) = delete;
 	const Songs& operator=(const Songs&) = delete;
 	/// constructor
@@ -81,12 +82,10 @@ class Songs {
 	void addSongOrder(SongOrderPtr);
 
   private:
-	Cache loadCache();
-	void CacheSonglist();
-
 	void dumpSongs_internal() const;
 	void reload_internal();
-	void reload_internal(fs::path const& p, Cache cache);
+	/// Scan one songs folder; appends the cache entry of each song found to cacheEntries
+	void reload_internal(fs::path const& p, SongCache::Entries const& cache, nlohmann::json& cacheEntries);
 	void randomize_internal();
 	void filter_internal();
 	void sort_internal(bool descending = false);
