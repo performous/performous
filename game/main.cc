@@ -398,8 +398,15 @@ int main(int argc, char** argv) {
 		return EXIT_SUCCESS;
 	}
 	PathCache::pathBootstrap();
-	SpdLogger spdLogger(levelEnum);
+#if (BOOST_OS_WINDOWS)
+	// Before the logger: this sets up the console and Platform::stderr_fd, which the logger's stderr capture
+	// redirects. The other way around the capture takes the wrong descriptor and the program never exits.
 	Platform platform;
+	SpdLogger spdLogger(levelEnum);
+#else
+	SpdLogger spdLogger(levelEnum);
+	Platform platform;  // After the logger: its constructor logs (on macOS)
+#endif
 	// No try/catch here on purpose: uncaught exceptions go to fatalErrorHandler().
 	outputOptionalFeatureStatus();
 
