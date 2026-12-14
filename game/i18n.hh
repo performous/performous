@@ -12,6 +12,8 @@
 #include <vector>
 
 #define _(x) boost::locale::translate(x).str()
+/// Translate with plural forms: singular, plural, and the count that picks between them
+#define _n(singular, plural, n) boost::locale::translate(singular, plural, n).str()
 #define translate_noop(x) x
 
 class TranslationEngine {
