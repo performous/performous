@@ -16,12 +16,25 @@ namespace {
 	struct UnitTest_SongItems: public testing::Test {
 		void SetUp() override {
 			config.swap(m_savedConfig);
-			ConfigItem ignored(ConfigItem::StringList{"The", "A", "La"});
-			ignored.setType("string_list");
-			config["game/sorting_ignore"] = ignored;
+			setSortingIgnore({"The", "A", "La"});
 		}
 		void TearDown() override {
 			config.swap(m_savedConfig);
+		}
+
+		static void setSortingIgnore(ConfigItem::StringList const& words) {
+			ConfigItem ignored(words);
+			ignored.setType("string_list");
+			config["game/sorting_ignore"] = ignored;
+		}
+
+		/// Loads the song elements of a database file
+		static SongItems load(std::string const& elements) {
+			xmlpp::DomParser parser;
+			parser.parse_memory("<songs>" + elements + "</songs>");
+			SongItems items;
+			items.load(parser.get_document()->get_root_node()->find("song"));
+			return items;
 		}
 
 		/// A song as the song scan builds it from the cache
@@ -115,10 +128,10 @@ TEST_F(UnitTest_SongItems, AddSongItemGivesATakenIdANewOne) {
 	EXPECT_EQ(items.size(), 2u);
 }
 
-TEST_F(UnitTest_SongItems, AddSongItemStoresTheSortingForm) {
+TEST_F(UnitTest_SongItems, AddSongItemStoresTheNameAsGiven) {
 	SongItems items;
 	auto const id = items.addSongItem("The Beatles", "Yesterday");
-	EXPECT_EQ(items.lookup(id), std::optional<std::string>("Beatles,The - Yesterday"));
+	EXPECT_EQ(items.lookup(id), std::optional<std::string>("The Beatles - Yesterday"));
 }
 
 // save and load
@@ -201,4 +214,59 @@ TEST_F(UnitTest_SongItems, OtherSongsKeepTheirIdsAcrossRestarts) {
 	EXPECT_EQ(items.lookup(*theATeam), std::optional<SongId>(0));
 	EXPECT_EQ(items.lookup(*yesterday), std::optional<SongId>(1));
 	EXPECT_EQ(items.size(), 2u);
+}
+
+// Original artist and title: the database keeps the name the song file gives. It used to keep the sorting form of
+// game/sorting_ignore ("Beatles,The"), which changes with that setting and so cannot identify a song.
+
+TEST_F(UnitTest_SongItems, ChangingSortingIgnoreKeepsTheIds) {
+	SongItems items;
+	items.addSong(makeSong("The Beatles", "Yesterday"));
+	items.addSong(makeSong("Ed Sheeran", "The A Team"));
+	items = restart(items);
+	setSortingIgnore({"A"});
+	items.addSong(makeSong("The Beatles", "Yesterday"));
+	items.addSong(makeSong("Ed Sheeran", "The A Team"));
+	EXPECT_EQ(items.lookup(*makeSong("The Beatles", "Yesterday")), std::optional<SongId>(0));
+	EXPECT_EQ(items.lookup(*makeSong("Ed Sheeran", "The A Team")), std::optional<SongId>(1));
+	EXPECT_EQ(items.size(), 2u);
+}
+
+TEST_F(UnitTest_SongItems, SaveWritesTheOriginalArtistAndTitle) {
+	// Performous 1.3.1 sorts artist and title when it loads them, so the original name is also what it expects
+	SongItems items;
+	items.addSong(makeSong("The Beatles", "Yesterday"));
+	xmlpp::Document doc;
+	auto* root = doc.create_root_node("songs");
+	items.save(root);
+	auto const songs = root->find("song");
+	ASSERT_EQ(songs.size(), 1u);
+	auto const& element = dynamic_cast<xmlpp::Element&>(*songs.front());
+	EXPECT_EQ(element.get_attribute("artist")->get_value(), "The Beatles");
+	EXPECT_EQ(element.get_attribute("title")->get_value(), "Yesterday");
+}
+
+TEST_F(UnitTest_SongItems, OldDatabaseStillFindsItsSongs) {
+	// A database saved by an older version holds the sorting form
+	auto items = load(R"(<song id="7" artist="Beatles,The" title="Yesterday"/>)");
+	items.addSong(makeSong("The Beatles", "Yesterday"));
+	EXPECT_EQ(items.lookup(*makeSong("The Beatles", "Yesterday")), std::optional<SongId>(7));
+	EXPECT_EQ(items.size(), 1u);
+}
+
+TEST_F(UnitTest_SongItems, OldDatabaseIsSavedWithTheOriginalName) {
+	auto items = load(R"(<song id="7" artist="Beatles,The" title="Yesterday"/>)");
+	items.addSong(makeSong("The Beatles", "Yesterday"));
+	EXPECT_EQ(items.lookup(SongId{7}), std::optional<std::string>("The Beatles - Yesterday"));
+	// From now on the song no longer depends on game/sorting_ignore
+	items = restart(items);
+	setSortingIgnore({"A"});
+	items.addSong(makeSong("The Beatles", "Yesterday"));
+	EXPECT_EQ(items.lookup(*makeSong("The Beatles", "Yesterday")), std::optional<SongId>(7));
+	EXPECT_EQ(items.size(), 1u);
+}
+
+TEST_F(UnitTest_SongItems, AnItemWithTheOriginalNameIsPreferredToAnOldOne) {
+	auto items = load(R"(<song id="3" artist="Beatles,The" title="Yesterday"/><song id="9" artist="The Beatles" title="Yesterday"/>)");
+	EXPECT_EQ(items.lookup(*makeSong("The Beatles", "Yesterday")), std::optional<SongId>(9));
 }
