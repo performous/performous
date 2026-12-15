@@ -35,6 +35,13 @@ public:
 
 	// Blocking listen; returns when the server is stopped.
 	void listen();
+	// Bind the socket only, without serving. Returns false on failure. Lets the
+	// caller announce the address once the port is actually bound, before the
+	// blocking serve loop starts.
+	bool bind_to_port();
+	// Start serving on a socket previously bound with bind_to_port(). Blocks until
+	// the server is stopped. Returns false if serving could not be started.
+	bool listen_after_bind();
 	// Stop the listener (safe to call from another thread).
 	void stop();
 	// True while the listener thread is serving requests.

@@ -20,6 +20,9 @@
 #endif
 
 #include <chrono>
+#include <condition_variable>
+#include <mutex>
+#include <stdexcept>
 #include <string>
 #include <thread>
 
@@ -71,6 +74,9 @@ namespace {
 }
 
 void WebServer::StartServer(int tried, bool fallbackPortInUse) {
+	// Bail out immediately if shutdown was requested (e.g. while waiting between retries).
+	if (m_stopRequested) return;
+
 	if (tried > 2) {
 		if (fallbackPortInUse == false) {
 			SpdLogger::error(LogSystem::WEBSERVER, "Couldn't start webserver after 3 tries. Will now try fallback port.");
@@ -102,21 +108,52 @@ void WebServer::StartServer(int tried, bool fallbackPortInUse) {
 	}
 
 	try {
-		m_server = std::make_shared<RequestHandler>(m_game, host, port, m_songs);
+		auto server = std::make_shared<RequestHandler>(m_game, host, port, m_songs);
+		// Bind and publish under the same lock acquisition as ~WebServer()'s stop(),
+		// so the destructor can never miss a server that is binding or already bound.
+		// Binding is quick (a listen() syscall); the blocking serve loop starts only
+		// after the lock is released. Only announce the address to the UI once the
+		// socket is actually bound, so a taken port does not show the address and
+		// then the error.
+		{
+			std::lock_guard<std::mutex> lock(m_serverMutex);
+			if (m_stopRequested) return;  // Shutdown raced in ahead of the bind.
+			if (!server->bind_to_port()) {
+				throw std::runtime_error("Failed to bind webserver on " + host + ":" + std::to_string(port));
+			}
+			m_server = server;
+		}
 		// Without an address on the network, or when not listening there, only this computer can connect
 		// (127.0.0.1, not localhost: Windows may reject requests for a host other than the one in addr)
 		std::string const ip = localOnly ? std::string() : getIPaddr();
 		bool const reachable = !ip.empty();
 		m_game.notificationFromWebserver("http://" + (reachable ? ip : "127.0.0.1") + ":" + std::to_string(port), reachable);
-		// listen() blocks until the server is stopped or binding fails.
-		m_server->listen();
+		if (!server->listen_after_bind()) {
+			throw std::runtime_error("Failed to start listening on " + host + ":" + std::to_string(port));
+		}
+		// Clear the published server once listen_after_bind() returns (stopped).
+		{
+			std::lock_guard<std::mutex> lock(m_serverMutex);
+			if (m_server == server) m_server.reset();
+		}
 	} catch (std::exception& e) {
+		{
+			std::lock_guard<std::mutex> lock(m_serverMutex);
+			m_server.reset();
+		}
+		if (m_stopRequested) return;  // Shutting down; do not retry.
 		tried = tried + 1;
 		SpdLogger::error(LogSystem::WEBSERVER, "Exception={}. Trying again... (tried {} times).", e.what(), tried);
 		std::string message = fmt::format("{}. Trying again... (tried {} times).", e.what(), tried);
 		m_game.notificationFromWebserver(message);
-		m_server.reset();
-		std::this_thread::sleep_for(20s);
+		// Wait before retrying, but wake up immediately if shutdown is requested so
+		// ~WebServer() does not hang for the full 20 s (and never start a new server
+		// whose listen() would then block forever after the game has quit).
+		{
+			std::unique_lock<std::mutex> lock(m_stopMutex);
+			m_stopCv.wait_for(lock, 20s, [this] { return m_stopRequested.load(); });
+		}
+		if (m_stopRequested) return;
 		StartServer(tried, fallbackPortInUse);
 	}
 }
@@ -132,11 +169,22 @@ WebServer::WebServer(Game &game, Songs& songs)
 }
 
 WebServer::~WebServer() {
-	if (m_server) {
-		try {
-			m_server->stop();
-		} catch (const std::exception& e) {
-			SpdLogger::error(LogSystem::WEBSERVER, "Error stopping webserver. Exception={}.", e.what());
+	// Request shutdown first so the server thread wakes from any retry sleep and
+	// does not start a new server after we have begun tearing down.
+	{
+		std::lock_guard<std::mutex> lock(m_stopMutex);
+		m_stopRequested = true;
+	}
+	m_stopCv.notify_all();
+	// Stop the listener (if one is bound) so listen_after_bind() returns.
+	{
+		std::lock_guard<std::mutex> lock(m_serverMutex);
+		if (m_server) {
+			try {
+				m_server->stop();
+			} catch (const std::exception& e) {
+				SpdLogger::error(LogSystem::WEBSERVER, "Error stopping webserver. Exception={}.", e.what());
+			}
 		}
 	}
 	if (m_serverThread && m_serverThread->joinable()) {

@@ -57,14 +57,19 @@ elseif(SELF_BUILT_HTTPLIB STREQUAL "AUTO")
 		endif()
 		message(STATUS "Found HttpLib (config)")
 	else()
-		set(HttpLib_FIND_REQUIRED FALSE)
-		set(HttpLib_FIND_QUIETLY TRUE)
+		# Do NOT touch HttpLib_FIND_REQUIRED / HttpLib_FIND_QUIETLY here: doing so
+		# would override a find_package(HttpLib REQUIRED) from the caller and let a
+		# missing library pass silently. AUTO stays best-effort purely because the
+		# caller (game/CMakeLists.txt) only invokes find_package(HttpLib QUIET) in
+		# the AUTO case and disables the webserver itself when HttpLib_FOUND is false.
 		libfind_pkg_detect(HttpLib cpp-httplib FIND_PATH httplib.h FIND_LIBRARY cpp-httplib)
 		libfind_process(HttpLib)
 		if(HttpLib_FOUND AND HttpLib_PKGCONF_FOUND)
 			set(HttpLib_DEFINITIONS ${HttpLib_PKGCONF_CFLAGS_OTHER})
 		endif()
-		if(NOT HttpLib_FOUND)
+		if(HttpLib_FOUND)
+			message(STATUS "Found HttpLib ${HttpLib_VERSION}")
+		else()
 			# AUTO must stay best-effort like the old cpprestsdk detection:
 			# never download at configure time, just report not found so the
 			# caller can disable webserver support. Use SELF_BUILT_HTTPLIB=ALWAYS
@@ -72,7 +77,6 @@ elseif(SELF_BUILT_HTTPLIB STREQUAL "AUTO")
 			message(STATUS "HttpLib not found on system; webserver support will be disabled "
 				"(set SELF_BUILT_HTTPLIB=ALWAYS to fetch cpp-httplib from upstream)")
 		endif()
-		message(STATUS "Found HttpLib ${HttpLib_VERSION}")
 	endif()
 else()
 	message(FATAL_ERROR "unknown SELF_BUILT_HTTPLIB value \"${SELF_BUILT_HTTPLIB}\". Allowed values are NEVER, AUTO and ALWAYS")

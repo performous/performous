@@ -212,34 +212,48 @@ set(ENABLE_WEBSERVER AUTO CACHE STRING "Use webserver")
 set_property(CACHE ENABLE_WEBSERVER PROPERTY STRINGS AUTO ON OFF)
 set(SELF_BUILT_HTTPLIB "AUTO" CACHE STRING "rule to allow self build of HttpLib (cpp-httplib) dependency [NEVER|AUTO*|ALWAYS]")
 if("AUTO" STREQUAL "${ENABLE_WEBSERVER}")
-        # webserver not requested explicitly, best effort try to find it
-        find_package(HttpLib QUIET)
-        if(HttpLib_FOUND)
-                message(STATUS "Webserver support: Enabled (automatically found)")
-        else()
-                message(STATUS "Webserver support: Disabled (cpp-httplib not found)")
-                SET (ENABLE_WEBSERVER OFF FORCE)
-        endif()
+	# webserver not requested explicitly, best effort try to find it
+	find_package(HttpLib QUIET)
+	if(HttpLib_FOUND)
+		message(STATUS "Webserver support: Enabled (automatically found)")
+	else()
+		message(STATUS "Webserver support: Disabled (cpp-httplib not found)")
+		SET (ENABLE_WEBSERVER OFF FORCE)
+	endif()
 elseif(ENABLE_WEBSERVER)
-        # webserver explicitly requested, make it mandatory
-        find_package(HttpLib REQUIRED)
-        if(HttpLib_FOUND)
-                message(STATUS "Webserver support: Enabled (explicitly enabled)")
-        else()
-        # webserver explicitly disabled
-                message(STATUS "Webserver support: Disabled (explicitly disabled)")
-        endif()
+	# webserver explicitly requested, make it mandatory. find_package(HttpLib
+	# REQUIRED) configures with a fatal error when cpp-httplib is missing, so
+	# reaching here without HttpLib_FOUND only happens on a stale cache.
+	find_package(HttpLib REQUIRED)
+	if(NOT HttpLib_FOUND)
+		message(WARNING "Webserver support: cpp-httplib was requested but not found; "
+			"clear the CMake cache or set SELF_BUILT_HTTPLIB=ALWAYS.")
+	endif()
+	message(STATUS "Webserver support: Enabled (explicitly enabled)")
 endif()
 
 # if cpp-httplib is found, add it to the dependencies
 if(HttpLib_FOUND)
-        target_include_directories(performous SYSTEM PRIVATE ${HttpLib_INCLUDE_DIRS})
-        target_link_libraries(performous PRIVATE ${HttpLib_LIBRARIES})
-        # Distros that ship cpp-httplib precompiled (Debian/Ubuntu) bake
-        # CPPHTTPLIB_* defines into the library; the header must be compiled
-        # with the same defines or the ABI will not match.
-        target_compile_definitions(performous PRIVATE ${HttpLib_DEFINITIONS})
-        add_definitions("-DUSE_WEBSERVER")
+	target_include_directories(performous SYSTEM PRIVATE ${HttpLib_INCLUDE_DIRS})
+	target_link_libraries(performous PRIVATE ${HttpLib_LIBRARIES})
+	# Distros that ship cpp-httplib precompiled (Debian/Ubuntu) bake
+	# CPPHTTPLIB_* defines into the library; the header must be compiled
+	# with the same defines or the ABI will not match.
+	target_compile_definitions(performous PRIVATE ${HttpLib_DEFINITIONS})
+	# The request handlers run on a single-threaded httplib::ThreadPool (see
+	# requesthandler.cc). When cpp-httplib is compiled with OpenSSL support
+	# (CPPHTTPLIB_OPENSSL_SUPPORT, as propagated above for distro prebuilt
+	# libraries), that pool's worker calls OPENSSL_thread_stop(), so OpenSSL
+	# must be linked. Only add it in that case; header-only builds without
+	# OpenSSL support keep the dependency-free link. The define may arrive
+	# from pkg-config with a leading "-D", so strip it before matching.
+	set(_httplib_defs "${HttpLib_DEFINITIONS}")
+	list(TRANSFORM _httplib_defs REPLACE "^-D" "")
+	if("CPPHTTPLIB_OPENSSL_SUPPORT" IN_LIST _httplib_defs)
+		find_package(OpenSSL REQUIRED)
+		target_link_libraries(performous PRIVATE OpenSSL::SSL OpenSSL::Crypto)
+	endif()
+	add_definitions("-DUSE_WEBSERVER")
 endif()
 
 # QR codes on screen (the webserver's address), with Nayuki's qrcodegen:
