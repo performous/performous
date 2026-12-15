@@ -426,6 +426,7 @@ std::vector<std::string> RequestHandler::GetTranslationKeys() {
 		translate_noop("Failed moving song down!"),
 		translate_noop("Successfully added song to the playlist."),
 		translate_noop("Failed adding song to the playlist!"),
+		translate_noop("Failed searching for songs!"),
 		translate_noop("No songs found with current filter."),
 		translate_noop("Has error")
 	};
