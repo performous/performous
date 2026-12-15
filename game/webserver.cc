@@ -97,13 +97,13 @@ void WebServer::StartServer(int tried, bool fallbackPortInUse) {
 	std::string displayAddr;
 	if (localOnly) {
 		host = "127.0.0.1";
-		displayAddr = "http://" + host + ":" + std::to_string(port);
+		displayAddr = fmt::format("http://{}:{}", host, port);
 		SpdLogger::notice(LogSystem::WEBSERVER, "Starting local server on IP={}", displayAddr);
 	} else {
 		// cpp-httplib binds sockets directly, so no http.sys/admin
 		// privileges are required on Windows either.
 		host = "0.0.0.0";
-		displayAddr = "http://" + host + ":" + std::to_string(port);
+		displayAddr = fmt::format("http://{}:{}", host, port);
 		SpdLogger::notice(LogSystem::WEBSERVER, "Starting public server on IP={}", displayAddr);
 	}
 
@@ -164,7 +164,7 @@ WebServer::WebServer(Game &game, Songs& songs)
 	if (config["game/webserver_access"].ui() == 0) {
 		SpdLogger::notice(LogSystem::WEBSERVER, "Not starting webserver.");
 	} else {
-		m_serverThread = std::make_shared<std::thread>([this] { StartServer(0, false); });
+		m_serverThread = std::make_unique<std::thread>([this] { StartServer(0, false); });
 	}
 }
 
