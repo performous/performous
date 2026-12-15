@@ -12,6 +12,7 @@
 #include "theme.hh"
 #include "instrumentgraph.hh"
 #include "instruments.hh"
+#include "singsessionsetup.hh"
 
 #include <deque>
 
@@ -63,6 +64,7 @@ class ScreenSing: public Screen {
 	void createPauseMenu();
 	void drawMenu();
 	void prepareVoicesMenu(unsigned moveSelectionTo = 0);
+	SingSessionSetup::Mode duetMode() const; ///< The choice of the "Duet mode / Normal mode" selector
 	bool devCanParticipate(input::DevType const& devType) const;
 	size_t players() const; // Always have at least one player to display lyrics and prevent crashes.
 
