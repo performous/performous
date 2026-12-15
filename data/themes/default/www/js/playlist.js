@@ -24,11 +24,7 @@ function loadPlaylist() {
 
             $.each(database, function (iterator, songObject) {
                 totalTime += songObject.Duration + timeout;
-                var songMeta = "";
-                songMeta += songObject.Language.length > 0 ? " | " + escapeHtml(songObject.Language) : "";
-                songMeta += songObject.Edition.length > 0 ? " | " + escapeHtml(songObject.Edition) : "";
-                songMeta += songObject.ProvidedBy.length > 0 ? " | " + escapeHtml(songObject.ProvidedBy) : "";
-                songMeta += songObject.Comment.length > 0 ? " | " + escapeHtml(songObject.Comment) : "";
+                var songMeta = buildSongMeta(songObject);
                 var position = String(iterator + 1).padStart(2, '0') + ".";
                 var errorMeta = songObject.HasError ? "⚠️" : "";
                 $("#playlist-songs").append("<a id=\"playlist-songs-" + iterator + "\" href=\"#\" class=\"list-group-item\" data-toggle=\"modal\" data-target=\"#dynamic-modal\">" + errorMeta + position + " " + escapeHtml(songObject.Artist) + " - " + escapeHtml(songObject.Title) + songMeta + " - " + secondsToDate(totalTime) + "<span class=\"glyphicon glyphicon-info-sign\"></span></a>");

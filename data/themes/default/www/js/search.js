@@ -50,11 +50,7 @@ $("#search-database").click(function (e, callback) {
             clearList("searched-songs");
 
             $.each(database, function (iterator, songObject) {
-                var songMeta = "";
-                songMeta += songObject.Language.length > 0 ? " | " + escapeHtml(songObject.Language) : "";
-                songMeta += songObject.Edition.length > 0 ? " | " + escapeHtml(songObject.Edition) : "";
-                songMeta += songObject.ProvidedBy.length > 0 ? " | " + escapeHtml(songObject.ProvidedBy) : "";
-                songMeta += songObject.Comment.length > 0 ? " | " + escapeHtml(songObject.Comment) : "";
+                var songMeta = buildSongMeta(songObject);
                 var errorMeta = songObject.HasError ? "⚠️" : "";
                 $("#searched-songs").append("<a href=\"#\" id=\"searched-songs-" + iterator + "\" class=\"list-group-item\" >" + errorMeta + escapeHtml(songObject.Artist) + " - " + escapeHtml(songObject.Title) + songMeta + "<span class=\"glyphicon glyphicon-plus\"></span></a>");
                 $("#searched-songs-" + iterator).data("songObject", JSON.stringify(songObject));
@@ -83,12 +79,7 @@ $("#search-database").click(function (e, callback) {
 
             clearList("searched-songs");
             $.each(database, function (iterator, songObject) {
-                var songMeta = "";
-                songMeta += songObject.Language.length > 0 ? " | " + escapeHtml(songObject.Language) : "";
-                songMeta += songObject.Edition.length > 0 ? " | " + escapeHtml(songObject.Edition) : "";
-                songMeta += songObject.ProvidedBy.length > 0 ? " | " + escapeHtml(songObject.ProvidedBy) : "";
-                songMeta += songObject.Comment.length > 0 ? " | " + escapeHtml(songObject.Comment) : "";
-                songMeta += songObject.Tags.length > 0 ? " | " + escapeHtml(songObject.Tags) : "";
+                var songMeta = buildSongMeta(songObject);
                 var errorMeta = songObject.HasError ? "⚠️" : "";
                 $("#searched-songs").append("<a href=\"#\" id=\"searched-songs-" + iterator + "\" class=\"list-group-item\" >" + errorMeta + escapeHtml(songObject.Artist) + " - " + escapeHtml(songObject.Title) + songMeta + "<span class=\"glyphicon glyphicon-plus\"></span></a>");
                 $("#searched-songs-" + iterator).data("songObject", JSON.stringify(songObject));
