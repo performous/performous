@@ -400,12 +400,9 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 		else if (status == Song::Status::INSTRUMENTAL_BREAK) {
 			if (time < 0) m_audio.seek(0.0);
 			else {
-				// TODO: Instead of calculating here, calculate instrumental breaks right after song loading and store in Song data structures
-				double diff = getNaN();
-				for (size_t i = 0; i < m_layout_singer.size(); ++i) {
-					double d = m_layout_singer[i]->lyrics_begin() - 3.0 - time;
-					if (!(d > diff)) diff = d;  // Store smallest d in diff (notice NaN handling)
-				}
+				std::vector<VocalTrack const*> tracks;
+				for (auto const& layout: m_layout_singer) tracks.push_back(&layout->vocalTrack());
+				double diff = SingSessionSetup::instrumentalBreakSkip(tracks, time);
 				if (diff > 0.0) m_audio.seek(diff);
 			}
 		}

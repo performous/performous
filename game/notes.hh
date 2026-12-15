@@ -159,10 +159,15 @@ class VocalTrack {
 public:
 	VocalTrack(std::string name);
 	void reload();
+	/// Find lineBegins from the notes: a lyrics line begins with the first note or after a sleep note, as LyricRow cuts them
+	void findLineBegins();
+	/// The begin of the first lyrics line that begins at from or later (NaN when no line is left)
+	double nextLineBegin(double from) const;
 	std::string name;
 	Notes notes;
 	float noteMin, noteMax; ///< lowest and highest note
 	double beginTime, endTime; ///< the period where there are notes
+	std::vector<double> lineBegins; ///< when each lyrics line begins, found once the notes are loaded
 	double m_scoreFactor; ///< normalization factor for the scoring system
 	MusicalScale scale; ///< scale in which song is sung
 };

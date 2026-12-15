@@ -133,7 +133,10 @@ void Song::loadNotes(bool errorIgnore) {
 }
 
 void Song::dropNotes() {
-	for (auto& trk : vocalTracks) trk.second.notes.clear();
+	for (auto& trk : vocalTracks) {
+		trk.second.notes.clear();
+		trk.second.lineBegins.clear();
+	}
 	for (auto& trk : instrumentTracks) trk.second.nm.clear();
 	for (auto& trk : danceTracks) trk.second.clear();
 	b0rked.clear();

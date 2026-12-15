@@ -266,6 +266,8 @@ namespace SongParserUtil {
 			else {
 				vocal.beginTime = vocal.endTime = 0.0;
 			}
+			// Find where the lyrics lines begin, for skipping the instrumental breaks
+			vocal.findLineBegins();
 			// Compute maximum score
 			double max_score = 0.0;
 			for (auto& note : vocal.notes) { max_score += note.maxScore(); }

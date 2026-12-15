@@ -2,6 +2,7 @@
 
 #include "configuration.hh"
 #include "util.hh"
+#include <algorithm>
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
@@ -104,8 +105,23 @@ VocalTrack::VocalTrack(std::string name) : name(name) {reload();}
 
 void VocalTrack::reload() {
 	notes.clear();
+	lineBegins.clear();
 	m_scoreFactor = 0.0;
 	noteMin = std::numeric_limits<float>::max();
 	noteMax = std::numeric_limits<float>::min();
 	beginTime = endTime = getNaN();
+}
+
+void VocalTrack::findLineBegins() {
+	lineBegins.clear();
+	bool lineStart = true;
+	for (auto const& note: notes) {
+		if (lineStart) lineBegins.push_back(note.begin);
+		lineStart = (note.type == Note::Type::SLEEP);
+	}
+}
+
+double VocalTrack::nextLineBegin(double from) const {
+	auto it = std::find_if(lineBegins.begin(), lineBegins.end(), [from](double begin) { return begin >= from; });
+	return it == lineBegins.end() ? getNaN() : *it;
 }
