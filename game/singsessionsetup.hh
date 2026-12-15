@@ -5,7 +5,9 @@
 #include <string>
 #include <vector>
 
-/// Who sings which vocal track, as chosen in the voices menu before a song starts.
+class VocalTrack;
+
+/// Who sings which vocal track, as chosen in the voices menu before a song starts, and where Start skips a break to.
 /// Plain logic without screens or audio, kept out of ScreenSing so that it can be tested.
 namespace SingSessionSetup {
 	/// Entries of the "Duet mode / Normal mode" selector, in menu order
@@ -29,4 +31,9 @@ namespace SingSessionSetup {
 	/// selections holds the track picked in each player's selector (one per player, at least one).
 	/// In normal mode every player sings the first player's track.
 	Session plan(std::vector<unsigned> const& selections, Mode mode, bool songHasDuet);
+
+	/// How far ahead the Start button skips an instrumental break at time: to 3 s before the next line of the track that
+	/// sings again first. The next line of a track is its first line not on screen yet (LayoutSinger shows lines 4 s ahead).
+	/// NaN when no track sings again.
+	double instrumentalBreakSkip(std::vector<VocalTrack const*> const& tracks, double time);
 }

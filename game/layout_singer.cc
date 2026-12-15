@@ -179,6 +179,3 @@ void LayoutSinger::draw(Window& window, double time, PositionMode position) {
 		drawScore(window, position); // draw score if not in karaoke mode
 }
 
-double LayoutSinger::lyrics_begin() const {
-	return m_lyricit->begin;
-}

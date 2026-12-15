@@ -101,3 +101,20 @@ TEST(UnitTest_TxtSongParser, duet_singers_are_merged_into_together_track) {
     // Notes from both P1 and P2 blocks should have been merged into the combined track.
     EXPECT_GE(duet.notes.size(), 4u);
 }
+
+TEST(UnitTest_TxtSongParser, loading_the_notes_finds_where_the_lyrics_lines_begin) {
+    Song song = makeSongWithAudio("Weezer - Holiday.m4a");
+
+    TxtSongParser(TXT_CONTENT).parse(song);
+    TxtSongParser(TXT_CONTENT).parse(song);
+    ASSERT_EQ(Song::LoadStatus::FULL, song.loadStatus);
+
+    // Two lines: "Let's go" at the gap, and "You" 40 beats later (BPM 240 in quarter beats: 1/16 s per beat).
+    auto const& vocal = song.getVocalTrack(TrackName::VOCAL_LEAD);
+    ASSERT_EQ(2u, vocal.lineBegins.size());
+    EXPECT_NEAR(14.15, vocal.lineBegins[0], 0.01);
+    EXPECT_NEAR(14.15 + 40.0 / 16.0, vocal.lineBegins[1], 0.01);
+
+    song.dropNotes();
+    EXPECT_TRUE(song.getVocalTrack(TrackName::VOCAL_LEAD).lineBegins.empty());
+}
