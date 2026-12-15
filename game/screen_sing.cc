@@ -98,19 +98,13 @@ void ScreenSing::prepareVoicesMenu(unsigned moveSelectionTo) {
 			m_duet.addEnum(_("Normal mode"));
 			m_menu.add(MenuOption("", _("Switch between duet and regular singing mode"))).changer(m_duet,"song/duet");
 		}
-		// Add vocal track selector for each player
-		for (size_t player = 0; player < players(); ++player) {
+		// Add vocal track selector for each player (only the first one in normal mode)
+		auto const defaults = SingSessionSetup::defaultTracks(players(), tracks.size(), duetMode());
+		for (size_t player = 0; player < defaults.size(); ++player) {
 			ConfigItem& vocalTrack = m_vocalTracks[player];
 			for (auto const& track: tracks) vocalTrack.addEnum(track.second.name);
-			if (tracks.size() > 1) {
-				if (player % 2) vocalTrack.selectEnum(m_song->getVocalTrack(SongParserUtil::DUET_P2).name);  // Every other player gets the second track
-				else vocalTrack.selectEnum(m_song->getVocalTrack(TrackName::VOCAL_LEAD).name);
-			}
+			if (defaults[player]) vocalTrack.selectEnum(m_song->getVocalTrack(*defaults[player]).name);
 			m_menu.add(MenuOption("", _("Change vocal track"))).changer(vocalTrack);
-			if (m_duet.ui() == 1) {
-				vocalTrack.selectEnum(m_song->getVocalTrack(SongParserUtil::DUET_BOTH).name);
-				break; // If duet mode is disabled, the vocal track selection for players beyond the first is ignored anyway.
-			}
 		}
 		m_menu.add(MenuOption(_("Quit"), _("Exit to song browser"))).screen("Songs");
 		m_menu.select(moveSelectionTo);
@@ -118,20 +112,21 @@ void ScreenSing::prepareVoicesMenu(unsigned moveSelectionTo) {
 		if (tracks.size() <= 1) setupVocals();  // No duet menu
 }
 
+SingSessionSetup::Mode ScreenSing::duetMode() const {
+	return m_duet.ui() == 0 ? SingSessionSetup::Mode::DUET : SingSessionSetup::Mode::NORMAL;
+}
+
 void ScreenSing::setupVocals() {
+	std::vector<unsigned> selections;
+	for (size_t player = 0; player < players(); ++player) selections.push_back(m_vocalTracks[player].ui());
+	auto const session = SingSessionSetup::plan(selections, duetMode(), m_song->hasDuet());
 	if (!m_song->vocalTracks.empty()) {
 		m_layout_singer.clear();
 		Engine::VocalTrackPtrs selectedTracks;
 		auto& analyzers = m_audio.analyzers();
-		//size_t players = (analyzers.empty() ? 1 : analyzers.size());  // Always at least 1; should be number of mics
+		for (unsigned track: session.playerTracks) selectedTracks.push_back(&m_song->getVocalTrack(track));
 		std::vector<VocalTrack*> shownTracks;  // Tracks to be included in layout_singer (preserve player order, merge duplicates)
-		for (size_t player = 0; player < players(); ++player) {
-			VocalTrack* vocal = &m_song->getVocalTrack(m_vocalTracks[(m_duet.ui() == 0u ? player : 0u)].ui());
-			selectedTracks.push_back(vocal);
-			if (std::find(shownTracks.begin(), shownTracks.end(), vocal) == shownTracks.end()) {
-				shownTracks.push_back(vocal);
-			}
-		}
+		for (unsigned track: session.shownTracks) shownTracks.push_back(&m_song->getVocalTrack(track));
 
 		std::string shownTracksStr;
 		for (size_t i = 0; i < shownTracks.size(); ++i) {
@@ -150,13 +145,8 @@ void ScreenSing::setupVocals() {
 		if (!analyzers.empty()) m_engine = std::make_unique<Engine>(m_audio, selectedTracks, m_database);
 	}
 	createPauseMenu();
-	bool sameVoice = true;
-	for (size_t player = 0; player < players(); ++player) {
-		ConfigItem& vocalTrack = m_vocalTracks[player];
-		if (player == 0) { m_selectedVocal = vocalTrack.ui(); }
-		if (vocalTrack.ui() != m_selectedVocal) { sameVoice = false; break; }
-	}
-	m_singingDuet = (m_song->hasDuet() && m_duet.ui() == 0 && players() > 1 && sameVoice != true);
+	m_selectedVocal = session.selectedVocal;
+	m_singingDuet = session.singingDuet;
 	m_audio.pause(false);
 }
 
