@@ -3,7 +3,10 @@
 #ifdef USE_WEBSERVER
 #include "requesthandler.hh"
 
+#include <atomic>
+#include <condition_variable>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 
@@ -22,7 +25,14 @@ private:
 	/// This computer's IPv4 address on the network, empty if it has none
 	std::string getIPaddr();
 	std::shared_ptr<std::thread> m_serverThread;
+	/// The running server, guarded by m_serverMutex (read/written from two threads).
 	std::shared_ptr<RequestHandler> m_server;
+	std::mutex m_serverMutex;
+	/// Set by ~WebServer() to abort retry sleeps and stop starting new servers.
+	std::atomic<bool> m_stopRequested{false};
+	/// Guards m_stopRequested; used to wait (and wake) between retry attempts.
+	std::mutex m_stopMutex;
+	std::condition_variable m_stopCv;
 	Game& m_game;
 	Songs& m_songs;
 };

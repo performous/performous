@@ -12,8 +12,8 @@ docker build -t performous-docker-build:ubuntu22.04 -f Dockerfile.ubuntu --build
 
 Currently supported distros are:
 - Ubuntu (22.04, 24.04, 26.04)
-- Fedora (34, 35, 36)
-- Debian (10, 11)
+- Fedora (39, 40, 41, 42, 43, 44)
+- Debian (12, 13)
 
 ## Running the containers
 Once the `base-image` has been built, the container can be run interactively to build `Performous`:  
