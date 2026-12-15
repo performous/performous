@@ -264,7 +264,7 @@ set(ENABLE_QRCODE AUTO CACHE STRING "QR codes on screen")
 set_property(CACHE ENABLE_QRCODE PROPERTY STRINGS AUTO ON OFF)
 # Only the webserver uses QR codes, so they are left out without it, whatever ENABLE_QRCODE says.
 # Anything else that comes to use them belongs in this condition.
-if(cpprestsdk_FOUND OR CppRest_FOUND)
+if(HttpLib_FOUND)
 	set(QRCODE_NEEDED TRUE)
 else()
 	set(QRCODE_NEEDED FALSE)
