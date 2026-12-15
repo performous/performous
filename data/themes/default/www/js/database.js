@@ -34,14 +34,6 @@ $("#refresh-database").click(function () {
 });
 
 /*
-    Fill the database table when the page opens, so the songs are
-    visible right away instead of only after pressing the refresh button.
-*/
-$(function () {
-    loadDatabase();
-});
-
-/*
     One may click on the table headers to sort ascending or descending for that column.
     This will clear the whole table and does a post to the API which sends a sorted list back.
     Build the table (in memory as one string) and append it to the div which holds all of the songs.
