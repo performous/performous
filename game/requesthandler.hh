@@ -62,6 +62,8 @@ private:
 	void handleSearch(const httplib::Request& req, httplib::Response& res);
 
 	static nlohmann::json extractJson(const httplib::Request& req);
+	/// Serialise one song for the API. includeName adds the composite "artist title"
+	/// "name" field, which only the database listing carries (search/playlist do not).
 	static nlohmann::json songToJson(const Song& song, bool includeName);
 	nlohmann::json songsToJson() const;
 	std::shared_ptr<Song> getSongFromJson(const nlohmann::json& doc) const;
