@@ -5,12 +5,14 @@
 "use strict";
 
 /*
-    On refresh database button click make an API call to get the current loaded songs.
+    Load the current song list into the database table.
+    Used when the page opens and when the refresh database button is pressed.
+    Make an API call to get the current loaded songs.
     Once the data is arrived parse it and clear the table.
     Build the table (in memory as one string) and append it to the div which holds all of the songs.
     When the table is build add a songObject as JSON to each row. This is used for adding the song once clicked.
 */
-$("#refresh-database").click(function () {
+function loadDatabase() {
     $.get("api/getDataBase.json", function (data) {
         var database = data;
         clearTable("database-songs");
@@ -22,6 +24,21 @@ $("#refresh-database").click(function () {
             $("#database-songs-" + iterator).data("songObject", JSON.stringify(songObject));
         });
     });
+}
+
+/*
+    On refresh database button click load the song list.
+*/
+$("#refresh-database").click(function () {
+    loadDatabase();
+});
+
+/*
+    Fill the database table when the page opens, so the songs are
+    visible right away instead of only after pressing the refresh button.
+*/
+$(function () {
+    loadDatabase();
 });
 
 /*

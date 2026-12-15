@@ -5,13 +5,15 @@
 "use strict";
 
 /*
-    On refresh playlist button click make an API call to get the current playlist.
+    Load the current playlist into both the sortable and the simple list.
+    Used when the page opens and when the refresh playlist button is pressed.
+    Make an API call to get the current playlist.
     Once the data is arrived parse it and clear the list and sortable list.
     Then loop through the returned data to append rows to the list.
     Each row is clickable. If clicked it'll show the general information of this song.
     This will be shown through a modal. One can also change the position and remove the song from playlist again.
 */
-$("#refresh-playlist").click(function () {
+function loadPlaylist() {
     $.get("api/getCurrentPlaylist.json", function (data) {
         var database = data;
         $.get("api/getplaylistTimeout", function (playlistTimeOut) {
@@ -38,6 +40,21 @@ $("#refresh-playlist").click(function () {
             });
         });
     });
+}
+
+/*
+    On refresh playlist button click load the playlist.
+*/
+$("#refresh-playlist").click(function () {
+    loadPlaylist();
+});
+
+/*
+    Fill the playlist when the page opens, so the current playlist is
+    visible right away instead of only after pressing the refresh button.
+*/
+$(function () {
+    loadPlaylist();
 });
 
 /*

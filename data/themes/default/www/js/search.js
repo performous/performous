@@ -61,7 +61,7 @@ $("#search-database").click(function (e, callback) {
             });
 
             if(database.length === 0) {
-                buildAlertMessage("no_songs_found_with_current_filtery.", "warning");
+                buildAlertMessage("no_songs_found_with_current_filter.", "warning");
             }
             if(typeof callback === "function") {
                 callback();
@@ -86,9 +86,7 @@ $("#search-database").click(function (e, callback) {
                 var songMeta = "";
                 songMeta += songObject.Language.length > 0 ? " | " + escapeHtml(songObject.Language) : "";
                 songMeta += songObject.Edition.length > 0 ? " | " + escapeHtml(songObject.Edition) : "";
-                songMeta += songObject.Source.length > 0 ? " | " + escapeHtml(songObject.Source) : "";
-                songMeta += songObject.App.length > 0 ? " | " + escapeHtml(songObject.App) : "";
-                songMeta += songObject.AppVersion.length > 0 ? " | " + escapeHtml(songObject.AppVersion) : "";
+                songMeta += songObject.ProvidedBy.length > 0 ? " | " + escapeHtml(songObject.ProvidedBy) : "";
                 songMeta += songObject.Comment.length > 0 ? " | " + escapeHtml(songObject.Comment) : "";
                 var errorMeta = songObject.HasError ? "⚠️" : "";
                 $("#searched-songs").append("<a href=\"#\" id=\"searched-songs-" + iterator + "\" class=\"list-group-item\" >" + errorMeta + escapeHtml(songObject.Artist) + " - " + escapeHtml(songObject.Title) + songMeta + "<span class=\"glyphicon glyphicon-plus\"></span></a>");
@@ -103,7 +101,7 @@ $("#search-database").click(function (e, callback) {
             }
         },
         error: function(jqXHR, textStatus, errorThrown) {
-            
+            buildAlertMessage("failed_searching_for_songs!", "danger");
         }
     });
 });
