@@ -37,6 +37,7 @@ elseif(SELF_BUILT_HTTPLIB STREQUAL "NEVER")
 	if(httplib_FOUND)
 		set(HttpLib_FOUND TRUE)
 		set(HttpLib_LIBRARIES httplib::httplib)
+		set(HttpLib_FROM_CMAKE_CONFIG TRUE)
 		if(TARGET httplib::httplib)
 			get_target_property(HttpLib_INCLUDE_DIRS httplib::httplib INTERFACE_INCLUDE_DIRECTORIES)
 		endif()
@@ -52,6 +53,7 @@ elseif(SELF_BUILT_HTTPLIB STREQUAL "AUTO")
 	if(httplib_FOUND)
 		set(HttpLib_FOUND TRUE)
 		set(HttpLib_LIBRARIES httplib::httplib)
+		set(HttpLib_FROM_CMAKE_CONFIG TRUE)
 		if(TARGET httplib::httplib)
 			get_target_property(HttpLib_INCLUDE_DIRS httplib::httplib INTERFACE_INCLUDE_DIRECTORIES)
 		endif()
@@ -96,7 +98,16 @@ if(HttpLib_FOUND)
 	# so dropping them is ABI-safe against a precompiled library; both only
 	# affect TLS client certificate loading and async DNS internals, which a
 	# server-only webserver does not use.
-	if(TARGET httplib::httplib)
+	#
+	# This only applies to a precompiled cpp-httplib provided as a CMake package
+	# config (the MacPorts/vcpkg/Fedora case), where httplib::httplib is a real
+	# (non-alias) target carrying those Mac-only defines. set_target_properties
+	# cannot operate on an ALIAS target, and the upstream (yhirose) header-only
+	# fetch (SELF_BUILT_HTTPLIB=ALWAYS) plus the pkg-config path create
+	# httplib::httplib as an ALIAS or not at all — and on Linux/upstream those
+	# Mac-only defines do not exist anyway. So gate the strip on the CMake-config
+	# case, where a real target is guaranteed and the defines can be present.
+	if(HttpLib_FROM_CMAKE_CONFIG AND TARGET httplib::httplib)
 		get_target_property(_httplib_defs httplib::httplib INTERFACE_COMPILE_DEFINITIONS)
 		if(_httplib_defs)
 			# The entries are generator expressions wrapping the macro names

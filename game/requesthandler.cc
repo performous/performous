@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <fstream>
 #include <map>
+#include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -50,12 +51,13 @@ void replyJson(httplib::Response& res, const nlohmann::json& value) {
 
 RequestHandler::RequestHandler(Game& game, const std::string& host, int port, Songs& songs)
 	: m_server(std::make_unique<httplib::Server>()), m_game(game), m_songs(songs) {
-	// Run all request handlers on a single worker thread. The handlers mutate the
-	// shared Songs database (setFilter, sorting) and the current playlist; with
-	// httplib's default multi-threaded pool they could run concurrently with each
-	// other and with the game thread, which is a data race. A one-thread queue
-	// serialises them. (This was also true with cpprestsdk's concurrency model.)
-	m_server->new_task_queue = [] { return new httplib::ThreadPool(1); };
+	// Use httplib's default multi-threaded task queue. A single-worker queue
+	// (ThreadPool(1)) serialised the handlers but also made every idle keep-alive
+	// connection block that one worker, so a browser opening several persistent
+	// connections would stall the whole UI for ~a minute. The handlers' shared
+	// state is instead serialised by m_handlerMutex (see requesthandler.hh), which
+	// keeps them mutually exclusive without blocking the accept loop or the
+	// read-only / static-file handlers.
 	setupRoutes();
 	// listen() is bound later with host/port so construction never fails.
 	m_bindHost = host;
@@ -215,6 +217,8 @@ void RequestHandler::handleLanguage(const httplib::Request&, httplib::Response& 
 }
 
 void RequestHandler::handleGetCurrentPlaylist(const httplib::Request&, httplib::Response& res) {
+	// Reads the playlist while other handlers may mutate it; serialise handlers.
+	std::lock_guard<std::mutex> lock(m_handlerMutex);
 	nlohmann::json jsonRoot = nlohmann::json::array();
 	for (auto const& song : m_game.getCurrentPlayList().getList()) {
 		nlohmann::json songObject;
@@ -238,6 +242,8 @@ void RequestHandler::handlePlaylistTimeout(const httplib::Request&, httplib::Res
 }
 
 void RequestHandler::handleAdd(const httplib::Request& req, httplib::Response& res) {
+	// Mutates the playlist and reads the Songs filtered view; serialise handlers.
+	std::lock_guard<std::mutex> lock(m_handlerMutex);
 	nlohmann::json jsonPostBody = extractJson(req);
 	if (jsonPostBody.is_null()) {
 		res.status = 400;
@@ -262,6 +268,8 @@ void RequestHandler::handleAdd(const httplib::Request& req, httplib::Response& r
 }
 
 void RequestHandler::handleRemove(const httplib::Request& req, httplib::Response& res) {
+	// Mutates the playlist; serialise handlers.
+	std::lock_guard<std::mutex> lock(m_handlerMutex);
 	if (m_game.getCurrentPlayList().isEmpty()) {
 		res.status = 400;
 		res.set_content("Playlist is empty.", "text/plain");
@@ -285,6 +293,8 @@ void RequestHandler::handleRemove(const httplib::Request& req, httplib::Response
 }
 
 void RequestHandler::handleSetPosition(const httplib::Request& req, httplib::Response& res) {
+	// Mutates the playlist; serialise handlers.
+	std::lock_guard<std::mutex> lock(m_handlerMutex);
 	if (m_game.getCurrentPlayList().isEmpty()) {
 		res.status = 400;
 		res.set_content("Playlist is empty.", "text/plain");
@@ -317,6 +327,8 @@ void RequestHandler::handleSetPosition(const httplib::Request& req, httplib::Res
 }
 
 void RequestHandler::handleSearch(const httplib::Request& req, httplib::Response& res) {
+	// Mutates the shared Songs filtered view (setFilter); serialise handlers.
+	std::lock_guard<std::mutex> lock(m_handlerMutex);
 	nlohmann::json jsonPostBody = extractJson(req);
 	if (jsonPostBody.is_null() || !jsonPostBody.contains("query") || !jsonPostBody["query"].is_string()) {
 		res.status = 400;
