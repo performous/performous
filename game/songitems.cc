@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <utility>
 
 
 void SongItems::load(xmlpp::NodeSet const& n) {
@@ -106,45 +107,47 @@ namespace {
         return si;
     }
 
-    /// Sorts a name with game/sorting_ignore until it no longer changes, which is where the sorting of #992 ended up
-    std::string sortedForGood(std::string name) {
-        for (unsigned i = 0; i < 16; ++i) {
+    /// Sorts a name with game/sorting_ignore until it no longer changes, which is where the sorting of #992 ended up.
+    /// Gives the sorted name and the number of sorts that still changed it.
+    std::pair<std::string, unsigned> sortedForGood(std::string name) {
+        unsigned sorts = 0;
+        for (; sorts < 16; ++sorts) {
             songMetadata collateInfo{ {"name", name} };
             UnicodeUtil::collate(collateInfo);
             if (collateInfo["name"] == name) break;
             name = collateInfo["name"];
         }
-        return UnicodeUtil::toLower(name);
-    }
-
-    bool isSortedForGood(SongItem const& item) {
-        songMetadata collateInfo{ {"artist", item.artist}, {"title", item.title} };
-        UnicodeUtil::collate(collateInfo);
-        return collateInfo["artist"] == item.artist && collateInfo["title"] == item.title;
+        return { UnicodeUtil::toLower(name), sorts };
     }
 }
 
 std::map<SongId, SongId> SongItems::mergeDuplicates() {
-    std::map<std::pair<std::string, std::string>, std::vector<SongId>> groups;
-    for (auto const& item: m_songs)
-        groups[{sortedForGood(item.artist), sortedForGood(item.title)}].push_back(item.id);
+    struct Duplicate {
+        SongId id;
+        unsigned sortsLeft; ///< how many more sorts the artist and title of this item would take
+    };
+    std::map<std::pair<std::string, std::string>, std::vector<Duplicate>> groups;
+    for (auto const& item: m_songs) {
+        auto const [artist, artistSorts] = sortedForGood(item.artist);
+        auto const [title, titleSorts] = sortedForGood(item.title);
+        groups[{artist, title}].push_back({item.id, artistSorts + titleSorts});
+    }
 
     std::map<SongId, SongId> merged;
-    for (auto const& [name, ids]: groups) {
-        if (ids.size() < 2) continue;
-        // The song is found by its name or by its sorting form, and both still change when sorted.
-        // An item sorted too often ("Team,The,A") is never found again. Among equals, lookup() finds the lowest id.
-        auto keep = ids.front();
-        for (auto const id: ids) {
-            if (!isSortedForGood(*m_songs.find(itemWithId(id)))) {
-                keep = id;
-                break;
-            }
-        }
-        for (auto const id: ids) {
-            if (id == keep) continue;
-            merged[id] = keep;
-            m_songs.erase(itemWithId(id));
+    for (auto const& [name, items]: groups) {
+        if (items.size() < 2) continue;
+        // The song is found by its name or by its sorting form, which is that name sorted once. Each start of an older
+        // version sorted the saved items once more, and they were never found again: "The A Team" became "A Team,The",
+        // then "Team,The,A". So the item the song is found by is the one that is the least sorted: the one with the most
+        // sorts left. A name can start with several ignored words ("La La La Love Song"), so an item that is never found
+        // can still change when sorted. Among equals, lookup() finds the lowest id, which comes first.
+        auto const keep = std::max_element(items.begin(), items.end(), [](Duplicate const& a, Duplicate const& b) {
+            return a.sortsLeft < b.sortsLeft;
+        })->id;
+        for (auto const& item: items) {
+            if (item.id == keep) continue;
+            merged[item.id] = keep;
+            m_songs.erase(itemWithId(item.id));
         }
     }
     return merged;
