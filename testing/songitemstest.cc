@@ -319,3 +319,44 @@ TEST_F(UnitTest_SongItems, MergeDuplicatesOfAStableDatabaseDoesNothing) {
 	EXPECT_THAT(items.mergeDuplicates(), IsEmpty());
 	EXPECT_EQ(items.size(), 2u);
 }
+
+// A name can start with the same ignored word three times or more ("La La La Love Song"): each start of an older
+// version moved one more word to the end, so several of the old items still change when sorted.
+
+TEST_F(UnitTest_SongItems, TitleStartingWithThreeIgnoredWordsKeepsItsIdAcrossRestarts) {
+	SongItems items;
+	auto const ids = idsOverRestarts({makeSong("Toshinobu Kubota", "La La La Love Song")}, 4, items);
+	EXPECT_THAT(ids, ElementsAre(0u, 0u, 0u, 0u, 0u));
+	EXPECT_EQ(items.size(), 1u);
+}
+
+TEST_F(UnitTest_SongItems, MergeDuplicatesOfThreeIgnoredWordsKeepsTheItemTheSongIsFoundBy) {
+	// Four starts of an older version: id 2 holds the sorting form the song is found by, ids 0 and 1 were sorted again
+	// and are never found, even though id 1 still changes when sorted
+	auto items = load(R"(<song id="0" artist="Toshinobu Kubota" title="Love Song,La,La,La"/>)"
+		R"(<song id="1" artist="Toshinobu Kubota" title="La Love Song,La,La"/>)"
+		R"(<song id="2" artist="Toshinobu Kubota" title="La La Love Song,La"/>)");
+	auto const merged = items.mergeDuplicates();
+	EXPECT_THAT(merged, UnorderedElementsAre(std::pair<SongId const, SongId>(0, 2), std::pair<SongId const, SongId>(1, 2)));
+	EXPECT_EQ(items.size(), 1u);
+	EXPECT_EQ(items.lookup(*makeSong("Toshinobu Kubota", "La La La Love Song")), std::optional<SongId>(2));
+}
+
+TEST_F(UnitTest_SongItems, MergeDuplicatesOfFiveIgnoredWordsKeepsTheItemTheSongIsFoundBy) {
+	// The artist was sorted at each start too, but "Blendells,The" no longer changes
+	auto items = load(R"(<song id="0" artist="Blendells,The" title="La La,La,La,La"/>)"
+		R"(<song id="1" artist="Blendells,The" title="La La La,La,La"/>)"
+		R"(<song id="2" artist="Blendells,The" title="La La La La,La"/>)");
+	auto const merged = items.mergeDuplicates();
+	EXPECT_THAT(merged, UnorderedElementsAre(std::pair<SongId const, SongId>(0, 2), std::pair<SongId const, SongId>(1, 2)));
+	EXPECT_EQ(items.lookup(*makeSong("The Blendells", "La La La La La")), std::optional<SongId>(2));
+}
+
+TEST_F(UnitTest_SongItems, MergeDuplicatesOfThreeIgnoredWordsPrefersTheOriginalName) {
+	auto items = load(R"(<song id="1" artist="Toshinobu Kubota" title="La Love Song,La,La"/>)"
+		R"(<song id="2" artist="Toshinobu Kubota" title="La La Love Song,La"/>)"
+		R"(<song id="3" artist="Toshinobu Kubota" title="La La La Love Song"/>)");
+	auto const merged = items.mergeDuplicates();
+	EXPECT_THAT(merged, UnorderedElementsAre(std::pair<SongId const, SongId>(1, 3), std::pair<SongId const, SongId>(2, 3)));
+	EXPECT_EQ(items.lookup(*makeSong("Toshinobu Kubota", "La La La Love Song")), std::optional<SongId>(3));
+}
