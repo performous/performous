@@ -21,6 +21,7 @@
 #include <httplib.h>
 
 #include <memory>
+#include <mutex>
 #include <string>
 
 class Game;
@@ -73,6 +74,17 @@ private:
 	std::unique_ptr<httplib::Server> m_server;
 	std::string m_bindHost;
 	int m_bindPort = 0;
+	/// Serialises the API handlers against each other. The handlers mutate the
+	/// shared Songs filtered view (setFilter/sorting) and the current playlist,
+	/// which are not safe for concurrent mutation. httplib serves connections on a
+	/// multi-threaded pool, so without this two handlers (or a handler and a second
+	/// request) could run at the same time and race. Locking here keeps the old
+	/// single-worker behaviour for the handlers themselves, but — unlike a
+	/// one-thread task queue — it does not make idle keep-alive connections block
+	/// the accept loop or static-file serving, which is what froze the web UI in
+	/// the browser. Read-only handlers (language, playlist timeout, static files)
+	/// do not take this lock.
+	std::mutex m_handlerMutex;
 	Game& m_game;
 	Songs& m_songs;
 };
