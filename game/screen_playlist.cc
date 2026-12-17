@@ -30,9 +30,6 @@ void ScreenPlaylist::enter() {
 	}
 	keyPressed = false;
 	auto timervalue = config["game/playlist_screen_timeout"].ui();
-	if(timervalue < 0.0) {
-		timervalue = 0.0;
-	}
 	m_nextTimer.setValue(timervalue);
 	overlay_menu.close();
 	getGame().loading(_("Loading song timestamps..."), 0.2f);

@@ -9,12 +9,12 @@
 
 namespace {
 	// Position mappings for panels
-	static const int mapping4[max_panels] = {0, 1, 2, 3,-1,-1,-1,-1,-1,-1};
-	static const int mapping5[max_panels] = {0, 1, 3, 4, 2,-1,-1,-1,-1,-1};
-	static const int mapping6[max_panels] = {0, 2, 3, 5, 1, 4,-1,-1,-1,-1};
-	static const int mapping7[max_panels] = {0, 2, 4, 6, 1, 5, 3,-1,-1,-1};
-	static const int mapping8[max_panels] = {0, 3, 4, 7, 1, 6, 2, 5,-1,-1};
-	static const int mapping10[max_panels]= {0, 3, 4, 7, 1, 6, 2, 5,-1,-1};
+	static const float mapping4[max_panels] = {0, 1, 2, 3,-1,-1,-1,-1,-1,-1};
+	static const float mapping5[max_panels] = {0, 1, 3, 4, 2,-1,-1,-1,-1,-1};
+	static const float mapping6[max_panels] = {0, 2, 3, 5, 1, 4,-1,-1,-1,-1};
+	static const float mapping7[max_panels] = {0, 2, 4, 6, 1, 5, 3,-1,-1,-1};
+	static const float mapping8[max_panels] = {0, 3, 4, 7, 1, 6, 2, 5,-1,-1};
+	static const float mapping10[max_panels] = {0, 3, 4, 7, 1, 6, 2, 5,-1,-1};
 	#if 0 // Here is some dummy gettext calls to populate the dictionary
 	_("Beginner") _("Easy") _("Medium") _("Hard") _("Challenge")
 	#endif

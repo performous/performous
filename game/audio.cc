@@ -649,7 +649,7 @@ void Audio::unloadSample(std::string const& streamId) {
 
 void Audio::playMusic(Game& game, Audio::Files const& filenames, bool preview, double fadeTime, double startPos) {
 	Output& o = self->output;
-	auto m = std::make_unique<Music>(game, filenames, getSR(), preview);
+	auto m = std::make_unique<Music>(game, filenames, static_cast<unsigned>(getSR()), preview);
 	m->seek(startPos);
 	m->fadeRate = 1.0 / getSR() / fadeTime;
 	// Format debug message
@@ -751,7 +751,7 @@ void Audio::toggleSynth(Notes const& notes) {
 	Output& o = self->output;
 	std::lock_guard<std::mutex> l(o.synth_mutex);
 	if (o.synth.get()) o.synth.reset();
-	else o.synth = std::make_unique<Synth>(notes, getSR());
+	else o.synth = std::make_unique<Synth>(notes, static_cast<unsigned>(getSR()));
 }
 
 void Audio::toggleCenterChannelSuppressor() {
