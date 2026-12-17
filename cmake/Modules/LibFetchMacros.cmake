@@ -11,12 +11,16 @@ include(FetchContent)
 # - REFERENCE <reference>: a git reference for this repository (tag, branch, or hash)
 # The following attributes are optional:
 # - FIND_PATH <header path>: the path of a file that should be located.
+# - OVERRIDE_FIND_PACKAGE: later find_package(<name>) calls use the fetched copy (see FetchContent_Declare).
 # Eg: libfetch_git_pkg(Json NAME json REPOSITORY https://github.com/performous/json.git REFERENCE master FIND_PATH json/json.hpp)
 function (libfetch_git_pkg PREFIX)
 	# parse arguments
 	set(argname pkgargs)
+	set(pkgoverride "")
 	foreach(i ${ARGN})
-		if ("${i}" STREQUAL "REPOSITORY")
+		if ("${i}" STREQUAL "OVERRIDE_FIND_PACKAGE")
+			set(pkgoverride OVERRIDE_FIND_PACKAGE)
+		elseif ("${i}" STREQUAL "REPOSITORY")
 			set(argname pkgrepository)
 		elseif ("${i}" STREQUAL "FIND_PATH")
 			set(argname pkgfindpath)
@@ -27,6 +31,7 @@ function (libfetch_git_pkg PREFIX)
 		endif()
 	endforeach()
 
+	# The content is named after the package, so that OVERRIDE_FIND_PACKAGE redirects find_package(<name>)
 	string(TOLOWER ${PREFIX} pkgname)
 
 	if (NOT pkgrepository OR NOT pkgreference)
@@ -46,6 +51,7 @@ function (libfetch_git_pkg PREFIX)
 		GIT_SHALLOW            TRUE
 		GIT_TAG                ${pkgreference}
 		UPDATE_DISCONNECTED    FALSE
+		${pkgoverride}
 	)
 
 	FetchContent_MakeAvailable(${pkgname})
