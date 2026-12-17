@@ -10,6 +10,7 @@ set(SOURCE_FILES
 	"cycletest.cc"
 	"danceenginetest.cc"
 	"fixednotegraphscalertest.cc"
+	"fstest.cc"
 	"gamerecordertest.cc"
 	"gamereplay.cc"
 	"gamereplaytest.cc"
