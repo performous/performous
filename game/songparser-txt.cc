@@ -307,7 +307,7 @@ void TxtSongParser::txtAddNote(Song& song, Note& n, unsigned ts) {
 
 /// A note that begins before the previous one ends (b0rked file): whether to skip it, recorded in song.b0rked
 bool TxtSongParser::txtSkipOverlapping(Song& song, Notes const& notes, Note const& n) {
-	// Can't throw for every overlap because too many songs are b0rked: throw std::runtime_error("Note overlaps with previous note");
+	// Overlaps are skipped rather than reported as errors, because too many songs have them
 	if (notes.empty()) throw SongParserException(song, "The first note has a negative timestamp");
 	Note const& p = notes.back();
 	if (p.begin <= n.begin) return false;
