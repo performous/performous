@@ -287,8 +287,8 @@ void RequestHandler::Post(web::http::http_request request)
 		}
 	}
 	else if (path == "/api/search") {
-		auto query = utility::conversions::to_utf8string(jsonPostBody[utility::conversions::to_string_t("query")].as_string());
-		m_songs.setFilter(query);
+		auto searchText = utility::conversions::to_utf8string(jsonPostBody[utility::conversions::to_string_t("query")].as_string());
+		m_songs.setFilter(searchText);
 		web::json::value jsonRoot = web::json::value::array();
 		for (size_t i = 0; i < m_songs.size(); i++) {
 			web::json::value songObject = web::json::value::object();
