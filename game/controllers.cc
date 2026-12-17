@@ -171,33 +171,33 @@ namespace input {
 				// Read filtering rules
 				ns = elem.find("device");
 				if (ns.size() == 1) {
-					const xmlpp::Element& elem = dynamic_cast<const xmlpp::Element&>(*ns[0]);
+					const xmlpp::Element& deviceElem = dynamic_cast<const xmlpp::Element&>(*ns[0]);
 					std::string regex;
-					if (xmlpp::tryGetAttribute(elem, "regex", regex)) { def.deviceRegex = regex; }
-					xmlpp::parse(def.deviceMinMax, elem);
+					if (xmlpp::tryGetAttribute(deviceElem, "regex", regex)) { def.deviceRegex = regex; }
+					xmlpp::parse(def.deviceMinMax, deviceElem);
 					double latency;
-					if (xmlpp::tryGetAttribute(elem, "latency", latency)) def.latency = latency;
+					if (xmlpp::tryGetAttribute(deviceElem, "latency", latency)) def.latency = latency;
 				}
 				ns = elem.find("channel");
 				if (ns.size() == 1) xmlpp::parse(def.channelMinMax, dynamic_cast<const xmlpp::Element&>(*ns[0]));
 				// Read button mapping
 				ns = elem.find("mapping/*");
-				for (auto nodeit2 = ns.begin(), end = ns.end(); nodeit2 != end; ++nodeit2) {
-					const xmlpp::Element& elem = dynamic_cast<const xmlpp::Element&>(**nodeit2);
+				for (auto nodeit2 = ns.begin(), mappingEnd = ns.end(); nodeit2 != mappingEnd; ++nodeit2) {
+					const xmlpp::Element& mappingElem = dynamic_cast<const xmlpp::Element&>(**nodeit2);
 					HWButton hw;
-					if (!xmlpp::tryGetAttribute(elem, "hw", hw)) throw xmlpp::XMLError(elem, "Mandatory attribute hw is missing or invalid");
+					if (!xmlpp::tryGetAttribute(mappingElem, "hw", hw)) throw xmlpp::XMLError(mappingElem, "Mandatory attribute hw is missing or invalid");
 					// Axes and hats use different HWButton ranges internally
-					if (elem.get_name() == "axis") hw = HWButton(hw + hwIsAxis.min);
-					else if (elem.get_name() == "hat") hw = HWButton(hw + hwIsHat.min);
+					if (mappingElem.get_name() == "axis") hw = HWButton(hw + hwIsAxis.min);
+					else if (mappingElem.get_name() == "hat") hw = HWButton(hw + hwIsHat.min);
 					// Parse the mapping for this HWButton
 					ButtonMap& m = def.mapping[hw];
-					m.map = parseButton(elem, "map", def);
-					m.negative = parseButton(elem, "negative", def);
-					m.positive = parseButton(elem, "positive", def);
-					m.up = parseButton(elem, "up", def);
-					m.down = parseButton(elem, "down", def);
-					m.left = parseButton(elem, "left", def);
-					m.right = parseButton(elem, "right", def);
+					m.map = parseButton(mappingElem, "map", def);
+					m.negative = parseButton(mappingElem, "negative", def);
+					m.positive = parseButton(mappingElem, "positive", def);
+					m.up = parseButton(mappingElem, "up", def);
+					m.down = parseButton(mappingElem, "down", def);
+					m.left = parseButton(mappingElem, "left", def);
+					m.right = parseButton(mappingElem, "right", def);
 				}
 				// Add/replace the controller definition
 				SpdLogger::info(LogSystem::CONTROLLERS, fmt::runtime("{} definition: {}: {}."), (m_controllerDefs.find(def.name) == m_controllerDefs.end() ? "Controller" : "Overriding"), def.name, def.description);

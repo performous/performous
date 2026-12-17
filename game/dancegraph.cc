@@ -459,7 +459,6 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 			text = note.score ? getRank(note.error) : "FAIL!";
 		}
 		if (!text.empty()) {
-			auto& window = m_game.getWindow();
 			double sc = getScale() * 0.6 * arrowSize * (3.0 + glow);
 			Transform trans(window, glmath::translate(glmath::vec3(0.0f, 0.0f, 0.5f * static_cast<float>(glow)))); // Slightly elevated
 			ColorTrans c(window, Color::alpha(static_cast<float>(std::sqrt(alpha))));

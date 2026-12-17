@@ -236,8 +236,8 @@ void PathCache::pathInit() {
 		}
 		// Adding paths from config file (during bootstrap config options are not yet available)
 		if (!bootstrapping) {
-			auto const& conf = config["paths/system"].sl();
-			for (std::string const& dir: conf) dirs.splice(dirs.end(), pathExpand(dir));
+			auto const& configPaths = config["paths/system"].sl();
+			for (std::string const& dir: configPaths) dirs.splice(dirs.end(), pathExpand(dir));
 		}
 		// Check if they actually exist and print debug
 		paths.clear();

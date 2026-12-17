@@ -74,8 +74,8 @@ static void checkEvents(Game& gm, Time eventTime) {
 		// Screens always receive SDL events that were not already handled here
 		gm.getCurrentScreen()->manageEvent(event);
 	}
-	for (input::NavEvent event; gm.controllers.getNav(event); ) {
-		input::NavButton nav = event.button;
+	for (input::NavEvent navEvent; gm.controllers.getNav(navEvent); ) {
+		input::NavButton nav = navEvent.button;
 		// Volume control
 		if (nav == input::NavButton::VOLUME_UP || nav == input::NavButton::VOLUME_DOWN) {
 			std::string curS = gm.getCurrentScreen()->getName();
@@ -91,7 +91,7 @@ static void checkEvents(Game& gm, Time eventTime) {
 		// If a dialog is open, any nav event will close it
 		if (gm.isDialogOpen()) { gm.closeDialog(); }
 		// Let the current screen handle other events
-		gm.getCurrentScreen()->manageEvent(event);
+		gm.getCurrentScreen()->manageEvent(navEvent);
 	}
 
 	// Need to toggle full screen mode or adjust resolution?

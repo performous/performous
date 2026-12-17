@@ -87,13 +87,13 @@ double thresholdForNonzeroScore() {
 	}
 }
 
-float Note::powerFactor(double note) const {
-	return powerFactor(note, thresholdForFullScore(), thresholdForNonzeroScore());
+float Note::powerFactor(double pitch) const {
+	return powerFactor(pitch, thresholdForFullScore(), thresholdForNonzeroScore());
 }
 
-float Note::powerFactor(double note, double thresholdFull, double thresholdNonzero) const {
+float Note::powerFactor(double pitch, double thresholdFull, double thresholdNonzero) const {
 	if (type == Note::Type::FREESTYLE) return 1.0;
-	double error = std::abs(diff(note));
+	double error = std::abs(diff(pitch));
 	return static_cast<float>(clamp((thresholdNonzero - error)/(thresholdNonzero - thresholdFull), 0.0, 1.0));
 }
 
