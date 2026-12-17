@@ -1,5 +1,3 @@
-cmake_minimum_required(VERSION 3.19)
-
 set(PERFORMOUS_SEMVER "" CACHE STRING "Version in semver format")
 set(PERFORMOUS_SHORT_VERSION "" CACHE STRING "Short version string")
 
