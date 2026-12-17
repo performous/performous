@@ -44,6 +44,10 @@ ScreenSing::ScreenSing(Game &game, std::string const& name, Audio& audio, Databa
 
 void ScreenSing::enter() {
 	keyPressed = false;
+	if (!m_song) {  // e.g. the playlist was emptied from a phone just before
+		getGame().activateScreen("Songs");
+		return;
+	}
 	m_DuetTimeout.setValue(10);
 	// Initialize webcam
 	getGame().loading(_("Initializing webcam..."), 0.1f);
@@ -194,7 +198,7 @@ void ScreenSing::exit() {
 	m_cam.reset();
 	m_video.reset();
 	m_background.reset();
-	m_song->dropNotes();
+	if (m_song) m_song->dropNotes();
 	m_menuTheme.reset();
 	theme.reset();
 	m_exitFadingOut = false;

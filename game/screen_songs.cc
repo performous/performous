@@ -227,14 +227,16 @@ bool ScreenSongs::addSong() {
 	else {
 		getGame().dialog(_("Song load status is error. Please check what's wrong with it."));
 	}
-	auto size = pl.getList().size();
+	auto size = pl.size();
 
 	return size == 1;
 }
 
 void ScreenSongs::sing() {
 	ScreenSing& ss = dynamic_cast<ScreenSing&>(*getGame().getScreen("Sing"));
-	ss.setSong(getGame().getCurrentPlayList().getNext());
+	auto next = getGame().getCurrentPlayList().getNext();
+	if (!next) return;  // Emptied from a phone meanwhile
+	ss.setSong(next);
 	getGame().activateScreen("Sing");
 }
 
@@ -470,7 +472,7 @@ void ScreenSongs::drawCovers() {
 		s.draw(window);
 	}
 	// Draw the playlist
-	auto const& playlist = getGame().getCurrentPlayList().getList();
+	auto const playlist = getGame().getCurrentPlayList().getList();
 	float c = static_cast<float>(m_menuPos == 0 /* Playlist */ ? beat : 1.0);
 	ColorTrans c1(window, Color(c, c, c));
 	for (size_t i = playlist.size() - 1; i < playlist.size(); --i) {
