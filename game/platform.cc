@@ -124,7 +124,7 @@ std::unique_ptr<HANDLE, decltype(&CloseHandle)> Platform::stdOutHandle{nullptr, 
 int Platform::stderr_fd;
 
 void Platform::initWindowsConsole() {
-	if (AttachConsole(ATTACH_PARENT_PROCESS) == 0 && (fileno(stdout) == -2 || fileno(stderr) == -2)) {
+	if (AttachConsole(ATTACH_PARENT_PROCESS) == 0 && (_fileno(stdout) == -2 || _fileno(stderr) == -2)) {
 		auto ptr = stdErrStream.get();
 		freopen_s(&ptr, "NUL", "w", stderr);
 	}
@@ -147,7 +147,7 @@ void Platform::initWindowsConsole() {
 			std::wcout.clear();
 		}
 	}
-	stderr_fd = fileno(stderr);
+	stderr_fd = _fileno(stderr);
 }
 
 extern "C" {
