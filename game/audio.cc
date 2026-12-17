@@ -258,10 +258,10 @@ bool Music::prepare() {
 	return ready;
 }
 
-void Music::trackFade(std::string const& name, double fadeLevel) {
+void Music::trackFade(std::string const& name, double level) {
 	auto it = tracks.find(name);
 	if (it == tracks.end()) return;
-	it->second->fadeLevel = fadeLevel;
+	it->second->fadeLevel = level;
 }
 
 void Music::trackPitchBend(std::string const& name, double pitchFactor) {

@@ -310,9 +310,9 @@ const std::string &getImageMimeType(const std::string &filePath)
 	return ImageTypeMime[static_cast<size_t>(ImageType::UNKNOWN)];
 }
 
-void Bitmap::crop(const unsigned width, const unsigned height, const unsigned x, const unsigned y) {
+void Bitmap::crop(const unsigned newWidth, const unsigned newHeight, const unsigned x, const unsigned y) {
 	if (ptr) throw std::logic_error("Cannot Bitmap::crop foreign pointers.");
-	if (x + width > this->width || y+ height > this->height)
+	if (x + newWidth > this->width || y + newHeight > this->height)
 		throw std::logic_error("Cannot crop to a size bigger then source image.");
 
 	unsigned char bpp;
@@ -325,8 +325,8 @@ void Bitmap::crop(const unsigned width, const unsigned height, const unsigned x,
 	}
 
 	unsigned newpos = 0;
-	for (unsigned row = y; row < y + height; row++) {
-		for (unsigned col = x; col < x + width; col++) {
+	for (unsigned row = y; row < y + newHeight; row++) {
+		for (unsigned col = x; col < x + newWidth; col++) {
 			for (unsigned char subp = 0; subp < bpp; subp++) {
 				unsigned oldpos = (row * this->width + col) * bpp + subp;
 				if (oldpos != newpos) {
@@ -336,13 +336,13 @@ void Bitmap::crop(const unsigned width, const unsigned height, const unsigned x,
 			}
 		}
 	}
-	this->width = width;
-	this->height = height;
+	this->width = newWidth;
+	this->height = newHeight;
 }
 
 void Bitmap::copyFromCairo(cairo_surface_t* surface) {
-	unsigned width = static_cast<unsigned>(cairo_image_surface_get_width(surface));
-	unsigned height = static_cast<unsigned>(cairo_image_surface_get_height(surface));
-	resize(width, height);
+	unsigned surfaceWidth = static_cast<unsigned>(cairo_image_surface_get_width(surface));
+	unsigned surfaceHeight = static_cast<unsigned>(cairo_image_surface_get_height(surface));
+	resize(surfaceWidth, surfaceHeight);
 	std::memcpy(&buf[0], cairo_image_surface_get_data(surface), buf.size());
 }

@@ -386,10 +386,10 @@ std::string ScreenSongs::getHighScoreText() const {
 	};
 	std::string ret;
 	auto n = 0;
-	for (auto const& [track, scores]: scoresByTrack) {
+	for (auto const& [track, trackScores]: scoresByTrack) {
 		fmt::format_to(std::back_inserter(ret), "{}:\n", track);  // The part of the song played, e.g: "Vocals"
 		// One line for each player score
-		for (auto const& score: scores) {
+		for (auto const& score: trackScores) {
 			fmt::format_to(std::back_inserter(ret), "{:>10L}\t", score.score);   // score
 			playerFormatter(ret, score.playerid);                                // player name
 			timeFormatter(ret, score.unixtime);                                  // date-stamp

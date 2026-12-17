@@ -47,9 +47,9 @@ namespace {
 }
 
 Color::Color(std::string const& str) {
-	int r = 0, g = 0, b = 0, a = 255;
-	if (str.size() > 0 && str[0] == '#' && sscanf(str.c_str() + 1, "%02x %02x %02x %02x", &r, &g, &b, &a) >= 3) {
-		*this = Color(lin(static_cast<float>(r) / 255.0f), lin(static_cast<float>(g) / 255.0f), lin(static_cast<float>(b) / 255.0f), static_cast<float>(a) / 255.0f);
+	int red = 0, green = 0, blue = 0, alpha = 255;
+	if (str.size() > 0 && str[0] == '#' && sscanf(str.c_str() + 1, "%02x %02x %02x %02x", &red, &green, &blue, &alpha) >= 3) {
+		*this = Color(lin(static_cast<float>(red) / 255.0f), lin(static_cast<float>(green) / 255.0f), lin(static_cast<float>(blue) / 255.0f), static_cast<float>(alpha) / 255.0f);
 		return;
 	}
 	ColorNames::Map::const_iterator it = colors.m.find(str);
