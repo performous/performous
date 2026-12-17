@@ -11,6 +11,7 @@ set(SOURCE_FILES
 	"danceenginetest.cc"
 	"databasetest.cc"
 	"fixednotegraphscalertest.cc"
+	"fstest.cc"
 	"gamerecordertest.cc"
 	"gamereplay.cc"
 	"gamereplaytest.cc"
