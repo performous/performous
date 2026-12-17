@@ -115,7 +115,7 @@ bool AudioBuffer::read(float* begin, std::int64_t samples, std::int64_t pos, flo
 		else negative_samples = samples;
 
 		// put zeros to negative positions
-		std::fill(begin, begin + negative_samples, 0);
+		std::fill(begin, begin + negative_samples, 0.0f);
 
 		if (negative_samples == samples) return true;
 
@@ -142,7 +142,7 @@ bool AudioBuffer::read(float* begin, std::int64_t samples, std::int64_t pos, flo
 		// in case request position is not in the current possible range, we trigger a seek
 		// Note: m_write_pos is not checked on purpose: if pos is after
 		// m_write_pos, zeros present in buffer will be returned
-		std::fill(begin, begin + samples, 0);
+		std::fill(begin, begin + samples, 0.0f);
 		m_read_pos = pos + samples;
 		m_seek_asked = true;
 		std::fill(m_data.begin(), m_data.end(), 0);

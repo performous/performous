@@ -23,7 +23,7 @@ bool NoteStars::add(Color const& color) {
 	return true;
 }
 
-Note::Note(): begin(getNaN()), end(getNaN()), phase(getNaN()), power(getNaN()), type(Note::Type::NORMAL), note(), notePrev() {}
+Note::Note(): begin(getNaN()), end(getNaN()), phase(getNaN()), power(static_cast<float>(getNaN())), type(Note::Type::NORMAL), note(), notePrev() {}
 
 double Note::diff(double note, double n) { return remainder(n - note, 12.0); }
 double Note::maxScore() const { return scoreMultiplier() * (end - begin); }
