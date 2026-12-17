@@ -17,6 +17,7 @@ set(SOURCE_FILES
 	"hiscoretest.cc"
 	"microphones_test.cc"
 	"midifiletest.cc"
+	"midiparsertest.cc"
 	"notepowertest.cc"
 	"notestarstest.cc"
 	"notegraphscalerfactorytest.cc"
