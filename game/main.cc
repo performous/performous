@@ -169,7 +169,7 @@ void mainLoop(std::string const& songlist) {
 		}
 		gm.updateScreen();  // exit/enter, any exception is fatal error
 #ifdef USE_NETMIKE
-		netmike::updateSendMode(audio);  // After any screen change: whether the phones send pitch or their voice
+		netmike::updateSendMode(audio);  // After any screen change: whether the phones send pitch, their voice or nothing
 #endif
 		if (benchmarking) prof("misc");
 		try {
