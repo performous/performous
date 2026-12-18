@@ -105,6 +105,13 @@ Players const& Database::getPlayers() const {
 	return m_players;
 }
 
+namespace {
+	/// The song for a log message, which may be about having no song at all
+	std::string describe(SongPtr const& s) {
+		return s ? "artist=" + s->artist + ", title=" + s->title : "no song given";
+	}
+}
+
 void Database::addSong(std::shared_ptr<Song> s) {
 	m_songs.addSong(s);
 }
@@ -120,7 +127,7 @@ void Database::addHiscore(std::shared_ptr<Song> s) {
 	ScoreItem const& hiscore = scores.front();
 	const auto songid = m_songs.lookup(s);
 	if(!songid.has_value()) {
-		SpdLogger::error(LogSystem::DATABASE, "Invalid song ID for song: artist={}, title={}", s->artist, s->title);
+		SpdLogger::error(LogSystem::DATABASE, "Invalid song ID for song: {}", describe(s));
 		return;
 	}
 	unsigned short level = config["game/difficulty"].ui();
@@ -144,7 +151,7 @@ bool Database::reachedHiscore(std::shared_ptr<Song> s) const {
 	const auto track = scores.front().track;
 	const auto songid = m_songs.lookup(s);
 	if (!songid) {
-		SpdLogger::error(LogSystem::DATABASE, "Invalid song ID for song: artist={}, title={}", s->artist, s->title);
+		SpdLogger::error(LogSystem::DATABASE, "Invalid song ID for song: {}", describe(s));
 		return false;
 	}
 	unsigned short level = config["game/difficulty"].ui();
@@ -186,7 +193,7 @@ unsigned Database::getHiscore(SongPtr const& s) const {
 
 		return m_hiscores.getHiscore(songid);
 	} catch (const std::exception& e) {
-		SpdLogger::error(LogSystem::DATABASE, "Invalid song ID for song: artist={}, title={}, error={}", s->artist, s->title, e.what());
+		SpdLogger::error(LogSystem::DATABASE, "Invalid song ID for song: {}, error={}", describe(s), e.what());
 		throw;
 	}
 }
@@ -197,7 +204,7 @@ std::vector<HiscoreItem> Database::getHiscores(SongPtr const& s) const {
 
 		return m_hiscores.getHiscores(songid);
 	} catch (const std::exception& e) {
-		SpdLogger::error(LogSystem::DATABASE, "Invalid song ID for song: artist={}, title={}, error={}", s->artist, s->title, e.what());
+		SpdLogger::error(LogSystem::DATABASE, "Invalid song ID for song: {}, error={}", describe(s), e.what());
 		throw;
 	}
 }
