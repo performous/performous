@@ -380,7 +380,12 @@ std::string ScreenSongs::getHighScoreText() const {
 	};
 	auto const timeFormatter = [datetimeFormat](std::string& string, auto const& unixtime) {
 		if(unixtime.count()) {
-			std::string formatted = timeFormat(unixtime, datetimeFormat);
+			std::string formatted;
+			try {
+				formatted = timeFormat(unixtime, datetimeFormat);  // "%~" gives e.g. "just now" for the song just sung
+			} catch (std::exception const&) {
+				formatted = timeFormat(unixtime, "%Y-%m-%d %H:%M");  // the player's own format, with a code fmt does not know
+			}
 			std::replace(formatted.begin(), formatted.end(), ' ', '\t');  // time & date display in columns
 			fmt::format_to(std::back_inserter(string), " \t{}", formatted);
 		}

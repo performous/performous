@@ -102,7 +102,9 @@ size_t TextRenderer::measureColumns(const std::string& text, const TextStyle& st
         if (strchr(line.c_str(), '\t') != nullptr)
         {
             size_t colCount = tokenSplitter(line, '\t', columns);  // split line into column
-            for (size_t j=0; j<colCount; j++)
+            // Skip the line's last column: nothing follows it to push along, so a long last cell
+            // (e.g. "just now" where other lines have more date columns) must not widen the column for every line
+            for (size_t j=0; j+1<colCount; j++)
             {
                 size_t colStart = columns[j].first;
                 size_t colLength = columns[j].second;
