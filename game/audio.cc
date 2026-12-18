@@ -382,6 +382,7 @@ struct Output {
 			else { ++i; }
 		}
 		// Mix in microphones (if pass-through is on, or limited to singing and a song is being sung)
+		// Not reached while paused, so the pause menu is silent too
 		auto const passThrough = static_cast<PassThroughMode>(config["audio/pass-through"].ui());
 		if (mics.size() > 0 && (passThrough == PassThroughMode::On || (passThrough == PassThroughMode::SingingOnly && singing))) {
 			// Decrease music volume
