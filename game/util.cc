@@ -47,13 +47,17 @@ unsigned stou(std::string const& str, size_t* idx, int base) {
 
 std::vector<std::string> splitAtRelativeDateCode(std::string const& format) {
 	std::vector<std::string> pieces(1);
-	for (std::size_t i = 0; i < format.size(); ++i) {
-		if (format[i] == '%' && i + 1 < format.size()) {
-			if (format[++i] == '~') pieces.emplace_back();
-			else pieces.back() += {'%', format[i]};  // keep each code whole, so that "%%~" stays a percent sign and a "~"
+	bool afterPercent = false;
+	for (char c: format) {
+		if (afterPercent) {
+			if (c == '~') pieces.emplace_back();
+			else pieces.back() += {'%', c};  // keep each code whole, so that "%%~" stays a percent sign and a "~"
+			afterPercent = false;
 		}
-		else pieces.back() += format[i];
+		else if (c == '%') afterPercent = true;
+		else pieces.back() += c;
 	}
+	if (afterPercent) pieces.back() += '%';  // a lone "%" at the end
 	return pieces;
 }
 
