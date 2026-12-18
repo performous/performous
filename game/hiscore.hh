@@ -12,16 +12,15 @@
 class Hiscore {
 public:
 	static const unsigned MaximumScorePoints;
-	static const unsigned MaximumStoredScores;
 
 	void load(xmlpp::NodeSet const& n);
 	void save(xmlpp::Element *players);
 
 	/**Check if you reached a new highscore.
 
-	  You must be in TOP 3 of a specific song to enter the highscore list.
-	  This is because it will take forever to fill more.
-	  And people refuse to enter their names if they are not close to the top.
+	  Each song, track and level keeps at most config:"game/highscore_maximum_stored_scores" scores (0 means no limit).
+	  Once that list is full, only a score better than one in it is a hiscore. Lowering the setting
+	  removes no saved score: it only makes the list full sooner.
 
 	  @param score is a value between 0 and 10000. values below config:"game/highscore_minimum" will lead to instant disqualification.
 	  @return true if the score make it into the list
