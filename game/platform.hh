@@ -15,6 +15,8 @@
 #define _AMD64_
 #elif defined(i386) || defined(__i386) || defined(__i386__) || defined(__i386__) || defined(_M_IX86)
 #define _X86_
+#elif defined(__aarch64__) || defined(_M_ARM64)
+#define _ARM64_
 #elif defined(__arm__) || defined(_M_ARM) || defined(_M_ARMT)
 #define _ARM_
 #endif
