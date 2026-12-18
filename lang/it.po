@@ -1553,6 +1553,11 @@ msgstr "Abilitato"
 msgid "{:d} items"
 msgstr "%d elementi"
 
+#. shown in the menu in place of the example date, when a date format has a code like %! that does not exist
+#: ../game/configuration.cc:286
+msgid "Invalid Code"
+msgstr "Codice non valido"
+
 #: ../game/dancegraph.cc:18
 msgid "Beginner"
 msgstr "Principiante"

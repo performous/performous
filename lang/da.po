@@ -1489,6 +1489,11 @@ msgstr ""
 msgid "{:d} items"
 msgstr "%d emner"
 
+#. shown in the menu in place of the example date, when a date format has a code like %! that does not exist
+#: ../game/configuration.cc:286
+msgid "Invalid Code"
+msgstr "Ugyldig kode"
+
 #: ../game/dancegraph.cc:18
 #, fuzzy
 msgid "Beginner"

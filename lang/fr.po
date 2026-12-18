@@ -1545,6 +1545,11 @@ msgstr "Activé"
 msgid "{:d} items"
 msgstr "%d entrées"
 
+#. shown in the menu in place of the example date, when a date format has a code like %! that does not exist
+#: ../game/configuration.cc:286
+msgid "Invalid Code"
+msgstr "Code invalide"
+
 #: ../game/dancegraph.cc:18
 msgid "Beginner"
 msgstr "Débutant"
