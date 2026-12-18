@@ -79,6 +79,9 @@ SongId SongItems::addSongItem(std::string const& artist, std::string const& titl
 }
 
 void SongItems::addSong(SongPtr song) {
+    if (!song)
+        throw std::logic_error("SongItems::addSong: No song given!");
+
     std::lock_guard<std::recursive_mutex> l(m_mutex);
     SongItem si;
     // Do NOT use .value_or() here; it gets evaluated and addSongItem() runs regardless of whether we have a value, which results in duplicate entries in the database.
@@ -180,14 +183,10 @@ std::map<SongId, SongId> SongItems::mergeDuplicates() {
 }
 
 SongId SongItems::getSongId(SongPtr const& song) const {
+    if (!song)
+        throw std::logic_error("SongItems::getSongId: No song given!");
+
     std::lock_guard<std::recursive_mutex> l(m_mutex);
-    if (!song) {
-        // Not in the index: the first item that has no song yet
-        auto const it = std::find_if(m_songs.begin(), m_songs.end(), [](auto const& item) { return !item.getSong(); });
-        if (it == m_songs.end())
-            throw std::logic_error("SongItems::getSongId: Did not find an item matching to song!");
-        return it->id;
-    }
     auto const found = m_bySong.find(song.get());
     if (found == m_bySong.end())
         throw std::logic_error("SongItems::getSongId: Did not find an item matching to song!");
