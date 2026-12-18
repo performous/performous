@@ -4,10 +4,23 @@
 #include "game/database.hh"
 #include "game/fs.hh"
 #include "game/libxml++.hh"
+#include "game/song.hh"
+
+#include <nlohmann/json.hpp>
 
 #include <fstream>
 #include <iterator>
+#include <memory>
+#include <stdexcept>
 #include <string>
+
+/// The score window sets the current scores of the database after a song; the tests set them here
+struct DatabaseTestAccess {
+	static void setScore(Database& database, unsigned score) {
+		database.scores.clear();
+		database.scores.emplace_back(score, input::DevType::VOCALS, "Vocals", "vocals", Color());
+	}
+};
 
 namespace {
 	/// Each test gets a database file in its own folder; the Database saves it again when it goes away
@@ -143,4 +156,42 @@ TEST_F(UnitTest_Database, NewBackupDoesNotReplaceAnOlderOne) {
 	EXPECT_EQ(read(backup()), "older copy");
 	ASSERT_TRUE(fs::exists(backup(".bad.1")));
 	EXPECT_EQ(read(backup(".bad.1")), original);
+}
+
+// No song: there is nothing to look up, so it is an error, but reporting it must not crash the game
+
+TEST_F(UnitTest_Database, HiscoresOfNoSongThrow) {
+	write(document(players, songs, hiscores));
+	Database database(file());
+	EXPECT_THROW(database.getHiscore(SongPtr()), std::logic_error);
+	EXPECT_THROW(database.getHiscores(SongPtr()), std::logic_error);
+	EXPECT_THAT(database.queryPerSongHiscore(SongPtr()), IsEmpty());
+}
+
+TEST_F(UnitTest_Database, AddingNoSongThrows) {
+	write(document(players, songs, hiscores));
+	Database database(file());
+	EXPECT_THROW(database.addSong(SongPtr()), std::logic_error);
+}
+
+TEST_F(UnitTest_Database, NoSongReachesNoHiscoreAndSavesNone) {
+	config["game/difficulty"] = ConfigItem(static_cast<unsigned short>(0));
+	config["game/highscore_minimum"] = ConfigItem(static_cast<unsigned short>(0));
+	write(document(players, songs, hiscores));
+	{
+		Database database(file());
+		DatabaseTestAccess::setScore(database, 9500);
+		EXPECT_FALSE(database.reachedHiscore(SongPtr()));
+		database.addHiscore(SongPtr());
+	}
+	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 2u);
+	{
+		// The same score is kept for a real song, so it was the missing song that stopped it
+		Database database(file());
+		DatabaseTestAccess::setScore(database, 9500);
+		auto const song = std::make_shared<Song>(nlohmann::json{{"artist", "Queen"}, {"title", "Bohemian Rhapsody"}});
+		EXPECT_TRUE(database.reachedHiscore(song));
+		database.addHiscore(song);
+	}
+	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 3u);
 }

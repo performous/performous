@@ -3,13 +3,31 @@
 #include "unicode.hh"
 #include "libxml++.hh"
 
+#include <unicode/unistr.h>
+
 #include <algorithm>
 #include <memory>
 #include <string>
 #include <utility>
 
+namespace {
+    /// The text case-folded, the form in which names that differ only in case are the same: "ABBA" and "Abba" both
+    /// give "abba", "Straße" and "STRASSE" both give "strasse". Folding is not lower-casing, which leaves "ß" as it is.
+    /// UnicodeUtil::caseEqual(a, b, true) compares UnicodeString::fromUTF8 of each with caseCompare(U_FOLD_CASE_DEFAULT),
+    /// which ICU defines as comparing their foldCase(): two names it calls equal always have the same key here
+    std::string foldKey(std::string const& text) {
+        std::string key;
+        icu::UnicodeString::fromUTF8(text).foldCase(U_FOLD_CASE_DEFAULT).toUTF8String(key);
+        return key;
+    }
+
+    std::pair<std::string, std::string> nameKey(std::string const& artist, std::string const& title) {
+        return { foldKey(artist), foldKey(title) };
+    }
+}
 
 void SongItems::load(xmlpp::NodeSet const& n) {
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
     for (auto const& elem : n) {
         xmlpp::Element& element = dynamic_cast<xmlpp::Element&>(*elem);
 
@@ -33,6 +51,7 @@ void SongItems::load(xmlpp::NodeSet const& n) {
 }
 
 void SongItems::save(xmlpp::Element* songs) {
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
     for (auto const& song : m_songs) {
         xmlpp::Element* element = xmlpp::add_child_element(songs, "song");
         element->set_attribute("id", std::to_string(song.id));
@@ -43,6 +62,7 @@ void SongItems::save(xmlpp::Element* songs) {
 }
 
 SongId SongItems::addSongItem(std::string const& artist, std::string const& title, bool broken, std::optional<SongId> _id) {
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
     SongItem si;
     si.id = _id ? *_id : assign_id_internal();
     si.artist = artist;
@@ -54,10 +74,15 @@ SongId SongItems::addSongItem(std::string const& artist, std::string const& titl
         si.id = assign_id_internal();
         m_songs.insert(si); // now do the insert with the fresh id
     }
+    index(si);
     return si.id;
 }
 
 void SongItems::addSong(SongPtr song) {
+    if (!song)
+        throw std::logic_error("SongItems::addSong: No song given!");
+
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
     SongItem si;
     // Do NOT use .value_or() here; it gets evaluated and addSongItem() runs regardless of whether we have a value, which results in duplicate entries in the database.
     auto val = lookup(song);
@@ -74,8 +99,10 @@ void SongItems::addSong(SongPtr song) {
     si.setBroken(it->isBroken());
     si.setSong(song);
 
+    unindex(*it);
     m_songs.erase(it);
     m_songs.insert(si);
+    index(si);
 }
 
 namespace {
@@ -87,26 +114,25 @@ namespace {
 }
 
 std::optional<SongId> SongItems::lookup(Song const& song) const {
-    auto si = std::find_if(m_songs.begin(), m_songs.end(), [&song](SongItem const& si) {
-        return sameText(song.artist, si.artist) && sameText(song.title, si.title);
-        });
-    if (si != m_songs.end()) return si->id;
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
+    if (auto const id = findByName(song.artist, song.title)) return id;
     // A database saved by an older version holds the sorting form of game/sorting_ignore. It is found only as long as
     // that setting is unchanged, and addSong() then replaces it with the name of the song.
-    si = std::find_if(m_songs.begin(), m_songs.end(), [&song](SongItem const& si) {
-        return sameText(song.collateByArtistOnly, si.artist) && sameText(song.collateByTitleOnly, si.title);
-        });
-    if (si != m_songs.end()) return si->id;
+    return findByName(song.collateByArtistOnly, song.collateByTitleOnly);
+}
+
+std::optional<SongId> SongItems::findByName(std::string const& artist, std::string const& title) const {
+    auto const found = m_byName.find(nameKey(artist, title));
+    if (found == m_byName.end()) return std::nullopt;
+    // In id order, so that the item with the lowest id wins
+    for (SongId id: found->second) {
+        auto const it = find(id);
+        if (it != m_songs.end() && sameText(artist, it->artist) && sameText(title, it->title)) return id;
+    }
     return std::nullopt;
 }
 
 namespace {
-    SongItem itemWithId(SongId id) {
-        SongItem si;
-        si.id = id;
-        return si;
-    }
-
     /// Sorts a name with game/sorting_ignore until it no longer changes, which is where the sorting of #992 ended up.
     /// Gives the sorted name and the number of sorts that still changed it.
     std::pair<std::string, unsigned> sortedForGood(std::string name) {
@@ -122,6 +148,7 @@ namespace {
 }
 
 std::map<SongId, SongId> SongItems::mergeDuplicates() {
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
     struct Duplicate {
         SongId id;
         unsigned sortsLeft; ///< how many more sorts the artist and title of this item would take
@@ -147,24 +174,30 @@ std::map<SongId, SongId> SongItems::mergeDuplicates() {
         for (auto const& item: items) {
             if (item.id == keep) continue;
             merged[item.id] = keep;
-            m_songs.erase(itemWithId(item.id));
+            auto const it = find(item.id);
+            unindex(*it);
+            m_songs.erase(it);
         }
     }
     return merged;
 }
 
 SongId SongItems::getSongId(SongPtr const& song) const {
-    auto const it = std::find_if(m_songs.begin(), m_songs.end(), [song](auto const& item) { return item.getSong() == song; });
+    if (!song)
+        throw std::logic_error("SongItems::getSongId: No song given!");
 
-    if (it == m_songs.end())
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
+    auto const found = m_bySong.find(song.get());
+    if (found == m_bySong.end())
         throw std::logic_error("SongItems::getSongId: Did not find an item matching to song!");
 
-    return it->id;
+    return *found->second.begin();  // The lowest id, as a search in id order would find
 }
 
 SongPtr SongItems::getSong(SongId id) const
 {
-	auto const it = std::find_if(m_songs.begin(), m_songs.end(), [id](auto const& item) { return item.id == id; });
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
+	auto const it = find(id);
 
 	if (it == m_songs.end())
 		return {};
@@ -173,9 +206,8 @@ SongPtr SongItems::getSong(SongId id) const
 }
 
 std::optional<std::string> SongItems::lookup(const SongId& id) const {
-    SongItem si;
-    si.id = id;
-    auto it = m_songs.find(si);
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
+    auto it = find(id);
     if (it == m_songs.end())
         return std::nullopt;
     if (!it->getSong())
@@ -184,11 +216,42 @@ std::optional<std::string> SongItems::lookup(const SongId& id) const {
 }
 
 SongId SongItems::assign_id_internal() const {
-    // use the last one with highest id
-    auto it = std::max_element(m_songs.begin(), m_songs.end());
-    if (it != m_songs.end())
-        return it->id + 1;
+    // use the last one with highest id: the set is ordered by id
+    if (!m_songs.empty())
+        return m_songs.rbegin()->id + 1;
     return 0; // empty set
+}
+
+SongItems::songs_t::const_iterator SongItems::find(SongId id) const {
+    SongItem si;
+    si.id = id;
+    return m_songs.find(si);
+}
+
+void SongItems::index(SongItem const& item) {
+    m_byName[nameKey(item.artist, item.title)].insert(item.id);
+    if (auto const song = item.getSong()) m_bySong[song.get()].insert(item.id);
+}
+
+void SongItems::unindex(SongItem const& item) {
+    auto const byName = m_byName.find(nameKey(item.artist, item.title));
+    if (byName != m_byName.end()) {
+        byName->second.erase(item.id);
+        if (byName->second.empty()) m_byName.erase(byName);
+    }
+    if (auto const song = item.getSong()) {
+        auto const bySong = m_bySong.find(song.get());
+        if (bySong != m_bySong.end()) {
+            bySong->second.erase(item.id);
+            if (bySong->second.empty()) m_bySong.erase(bySong);
+        }
+    }
+}
+
+void SongItems::reindex() {
+    m_byName.clear();
+    m_bySong.clear();
+    for (auto const& item: m_songs) index(item);
 }
 
 
