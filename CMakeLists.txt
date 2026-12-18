@@ -5,7 +5,7 @@ set(CMAKE_VERBOSE_MAKEFILE TRUE CACHE BOOL "Produce verbose makefile" FORCE)
 
 include(GNUInstallDirs)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -51,6 +51,11 @@ if(MSVC)
 	set(PERFORMOUS_WERROR_FLAG /WX)
 else()
 	set(PERFORMOUS_WERROR_FLAG -Werror)
+endif()
+# In C++20, GCC warns falsely inside the memory buffer of fmt 8 and 9, where it inlines its growth
+# into memmove. Those two warnings stay warnings there; with a newer fmt they fail the build.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+	set(PERFORMOUS_FMT_FALSE_WARNINGS -Wno-error=stringop-overflow -Wno-error=array-bounds)
 endif()
 if(DEFINED CMAKE_COMPILE_WARNING_AS_ERROR)
 	set(_default_werror ${CMAKE_COMPILE_WARNING_AS_ERROR})
