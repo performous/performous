@@ -79,9 +79,10 @@ TEST(UnitTest_Fs, copyDirectoryRecursively_throws_when_source_is_missing) {
 	EXPECT_THROW(copyDirectoryRecursively(tmp.path / "missing", tmp.path / "dst"), std::runtime_error);
 }
 
-TEST(UnitTest_Fs, migrateConfigDir_moves_only_performous_folder_out_of_XDG_CONFIG_HOME) {
-	for (std::string const suffix: {"", "/"}) {
-		SCOPED_TRACE("XDG_CONFIG_HOME ends with '" + suffix + "'");
+namespace {
+	/// Migrates with XDG_CONFIG_HOME set to home/.config followed by suffix ("" or "/").
+	/// The suffix is in each message, as SCOPED_TRACE crashes when its scope ends with MSVC (gtest DLL).
+	void expectMigrationOutOfXdgConfigHome(std::string const& suffix) {
 		TempDir tmp;
 		fs::path const home = tmp.path / "home";
 		fs::path const configHome = home / ".config";
@@ -89,15 +90,23 @@ TEST(UnitTest_Fs, migrateConfigDir_moves_only_performous_folder_out_of_XDG_CONFI
 		fs::path const newConf = home / "Library" / "Preferences" / "Performous";
 		fs::create_directories(newConf.parent_path());
 
-		fs::path const oldConf = oldMacConfigDir(home, (configHome.string() + suffix).c_str());
-		migrateConfigDir(oldConf, newConf);
+		std::string const xdgConfigHome = configHome.string() + suffix;
+		migrateConfigDir(oldMacConfigDir(home, xdgConfigHome.c_str()), newConf);
 
-		EXPECT_EQ("<performous/>", readText(newConf / "config.xml"));
-		EXPECT_EQ("<players/>", readText(newConf / "players.xml"));
-		EXPECT_FALSE(fs::exists(newConf / "otherapp"));
-		EXPECT_FALSE(fs::exists(configHome / "performous"));
-		EXPECT_EQ("keep me", readText(configHome / "otherapp" / "settings.ini"));
+		EXPECT_EQ("<performous/>", readText(newConf / "config.xml")) << "XDG_CONFIG_HOME=" << xdgConfigHome;
+		EXPECT_EQ("<players/>", readText(newConf / "players.xml")) << "XDG_CONFIG_HOME=" << xdgConfigHome;
+		EXPECT_FALSE(fs::exists(newConf / "otherapp")) << "XDG_CONFIG_HOME=" << xdgConfigHome;
+		EXPECT_FALSE(fs::exists(configHome / "performous")) << "XDG_CONFIG_HOME=" << xdgConfigHome;
+		EXPECT_EQ("keep me", readText(configHome / "otherapp" / "settings.ini")) << "XDG_CONFIG_HOME=" << xdgConfigHome;
 	}
+}
+
+TEST(UnitTest_Fs, migrateConfigDir_moves_only_performous_folder_out_of_XDG_CONFIG_HOME) {
+	expectMigrationOutOfXdgConfigHome("");
+}
+
+TEST(UnitTest_Fs, migrateConfigDir_moves_only_performous_folder_out_of_XDG_CONFIG_HOME_with_a_final_slash) {
+	expectMigrationOutOfXdgConfigHome("/");
 }
 
 TEST(UnitTest_Fs, migrateConfigDir_moves_dot_config_performous_without_XDG_CONFIG_HOME) {
