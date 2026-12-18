@@ -253,13 +253,27 @@ if(cpprestsdk_FOUND OR CppRest_FOUND)
 endif()
 
 # Net Mike network microphones, from the submodule 3rdparty/netmike. AUTO: only if the submodule is checked out and
-# its libraries are installed; ON: downloads missing ones (pinned and SHA-256 verified, see
-# 3rdparty/netmike/cmake/NetMikeDeps.cmake), which needs CMake 3.28. NETMIKE_SOURCE_DIR builds another checkout of
-# Net Mike instead, for working on both at once. Before the QR codes, which it uses for pairing phones.
+# its libraries are installed; nothing is downloaded. ON: checks out the submodule if it is missing, and downloads
+# missing libraries (pinned and SHA-256 verified, see 3rdparty/netmike/cmake/NetMikeDeps.cmake), which needs CMake 3.28.
+# NETMIKE_SOURCE_DIR builds another checkout of Net Mike instead, for working on both at once. Before the QR codes,
+# which it uses for pairing phones.
 set(ENABLE_NETMIKE AUTO CACHE STRING "Net Mike network microphones")
 set_property(CACHE ENABLE_NETMIKE PROPERTY STRINGS AUTO ON OFF)
 set(NETMIKE_SOURCE_DIR "${PROJECT_SOURCE_DIR}/3rdparty/netmike" CACHE PATH "Net Mike's source: the submodule, or another checkout")
 set(NETMIKE_INTEGRATION_DIR "${NETMIKE_SOURCE_DIR}/integrations/performous")
+if(ENABLE_NETMIKE AND NOT ENABLE_NETMIKE STREQUAL "AUTO" AND NOT EXISTS "${NETMIKE_INTEGRATION_DIR}/NetMikeGame.cmake"
+  AND NETMIKE_SOURCE_DIR STREQUAL "${PROJECT_SOURCE_DIR}/3rdparty/netmike" AND EXISTS "${PROJECT_SOURCE_DIR}/.git")
+	# Only when it is missing: one that is there may be at another commit on purpose, or have changes
+	find_package(Git QUIET)
+	if(GIT_FOUND)
+		message(STATUS "Net Mike network microphones: checking out the submodule 3rdparty/netmike")
+		execute_process(COMMAND "${GIT_EXECUTABLE}" submodule update --init --recursive --depth 1 -- 3rdparty/netmike
+			WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" RESULT_VARIABLE _netmike_git_result)
+		if(NOT _netmike_git_result EQUAL 0)
+			message(WARNING "Net Mike: git could not check out the submodule (${_netmike_git_result}); its messages are above")
+		endif()
+	endif()
+endif()
 if(EXISTS "${NETMIKE_INTEGRATION_DIR}/NetMikeGame.cmake")
 	include("${NETMIKE_INTEGRATION_DIR}/NetMikeGame.cmake")
 	target_include_directories(performous PRIVATE "${NETMIKE_INTEGRATION_DIR}")  # netmikes.hh
@@ -269,7 +283,7 @@ elseif(ENABLE_NETMIKE STREQUAL "AUTO")
 	message(STATUS "Net Mike network microphones: Disabled (no Net Mike in ${NETMIKE_SOURCE_DIR}: "
 		"git submodule update --init)")
 else()
-	message(FATAL_ERROR "ENABLE_NETMIKE=ON: no Net Mike in ${NETMIKE_SOURCE_DIR} (git submodule update --init)")
+	message(FATAL_ERROR "ENABLE_NETMIKE=ON: no Net Mike in ${NETMIKE_SOURCE_DIR} (git submodule update --init --recursive)")
 endif()
 
 # QR codes on screen (the webserver's address, Net Mike's pairing code), with Nayuki's qrcodegen:
