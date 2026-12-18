@@ -13,7 +13,7 @@
 
 namespace {
 	/// Paths are stored as UTF-8 so that they survive the round trip on every platform (path::string() is lossy on Windows)
-	fs::path jsonPath(nlohmann::json const& json, char const* key) { return fs::u8path(getJsonEntry<std::string>(json, key).value_or("")); }
+	fs::path jsonPath(nlohmann::json const& json, char const* key) { return fromUtf8(getJsonEntry<std::string>(json, key).value_or("")); }
 	nlohmann::json const& jsonArray(nlohmann::json const& json, char const* key) {
 		static nlohmann::json const empty = nlohmann::json::array();
 		auto it = json.find(key);
@@ -52,7 +52,7 @@ Song::Song(nlohmann::json const& song)
 	year = getJsonEntry<int>(song, "year").value_or(0);
 	preview_start = getJsonEntry<double>(song, "previewStart").value_or(getNaN());  // NaN: not set, getPreviewStart() picks a default
 	if (auto it = song.find("music"); it != song.end() && it->is_object()) {
-		for (auto const& [track, file]: it->items()) music[track] = fs::u8path(file.get<std::string>());
+		for (auto const& [track, file]: it->items()) music[track] = fromUtf8(file.get<std::string>());
 	}
 
 	// Never load loadStatus as:
@@ -83,7 +83,7 @@ Song::Song(nlohmann::json const& song)
 nlohmann::json Song::toCacheJson() const {
 	auto json = nlohmann::json::object();
 	auto putString = [&json](char const* key, std::string const& value) { if (!value.empty()) json[key] = value; };
-	auto putPath = [&json](char const* key, fs::path const& value) { if (!value.empty()) json[key] = value.u8string(); };
+	auto putPath = [&json](char const* key, fs::path const& value) { if (!value.empty()) json[key] = toUtf8(value); };
 	auto putNumber = [&json](char const* key, double value) { if (std::isfinite(value)) json[key] = value; };  // JSON has no NaN
 
 	putPath("txtFileFolder", path);
@@ -113,7 +113,7 @@ nlohmann::json Song::toCacheJson() const {
 	putNumber("previewStart", preview_start);
 	auto files = nlohmann::json::object();
 	for (auto const& [track, file]: music) {
-		if (!file.empty()) files[track] = file.u8string();
+		if (!file.empty()) files[track] = toUtf8(file);
 	}
 	if (!files.empty()) json["music"] = std::move(files);
 	if (!m_bpms.empty()) {
@@ -152,7 +152,7 @@ std::int64_t Song::filesTime() const {
 	for (fs::path const* file: files) {
 		if (file->empty()) continue;
 		any = true;
-		std::string const name = file->u8string();
+		std::string const name = toUtf8(*file);
 		std::int64_t const time = lastWriteTime(*file);
 		mix(name.data(), name.size());
 		mix(&time, sizeof time);

@@ -186,7 +186,7 @@ std::string const ConfigItem::getValue() const {
 		return std::get<std::string>(m_value);
 	if (m_type == "string_list") {
 		StringList const& sl = std::get<StringList>(m_value);
-		return sl.size() == 1 ? "{" + sl[0] + "}" : fmt::format(_("{:d} items"), sl.size());
+		return sl.size() == 1 ? "{" + sl[0] + "}" : fmt::format(fmt::runtime(_("{:d} items")), sl.size());
 	}
 	if (m_type == "option_list")
 		return std::get<OptionList>(m_value).at(m_sel);
