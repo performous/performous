@@ -153,7 +153,7 @@ namespace {
 			dir = fs::temp_directory_path() / "performous_songcache_test" / testing::UnitTest::GetInstance()->current_test_info()->name();
 			fs::remove_all(dir);
 			fs::create_directories(dir);
-			cacheFile = fs::path(dir.u8string() + "-cache") / "songcache.json";
+			cacheFile = fs::path(toUtf8(dir) + "-cache") / "songcache.json";
 			fs::remove_all(cacheFile.parent_path());
 			fs::create_directories(cacheFile.parent_path());
 		}
@@ -360,7 +360,7 @@ TEST_F(UnitTest_SongCache, song_with_missing_audio_recovers_once_audio_is_added)
 
 TEST_F(UnitTest_SongCache, song_without_recorded_time_is_never_current) {
 	auto const txt = write("song.txt", TXT_SOLO);
-	Song const song(nlohmann::json{{"txtFileFolder", dir.u8string()}, {"txtFile", txt.u8string()}, {"title", "T"}, {"artist", "A"}});
+	Song const song(nlohmann::json{{"txtFileFolder", toUtf8(dir)}, {"txtFile", toUtf8(txt)}, {"title", "T"}, {"artist", "A"}});
 	EXPECT_EQ(0, song.mtime);
 	EXPECT_FALSE(song.cacheIsCurrent());
 }
@@ -426,10 +426,10 @@ TEST_F(UnitTest_SongCache, missing_or_corrupt_cache_file_is_empty) {
 
 TEST_F(UnitTest_SongCache, changed_file_outside_song_folder_is_parsed_again) {
 	// Referenced from another folder, so the song folder's time does not change with it
-	fs::path const shared = fs::path(dir.u8string() + "-shared");
+	fs::path const shared = fs::path(toUtf8(dir) + "-shared");
 	fs::create_directories(shared);
 	std::ofstream(shared / "album.mp3") << "audio";
-	auto const txt = write("song.txt", "#TITLE:T\n#ARTIST:A\n#MP3:../" + shared.filename().u8string() + "/album.mp3\n#BPM:240\n: 0 2 10 la\nE\n");
+	auto const txt = write("song.txt", "#TITLE:T\n#ARTIST:A\n#MP3:../" + toUtf8(shared.filename()) + "/album.mp3\n#BPM:240\n: 0 2 10 la\nE\n");
 	Song const song = cached(Song(dir, txt));
 	EXPECT_EQ(Song::LoadStatus::HEADER, song.loadStatus);
 	ASSERT_TRUE(song.cacheIsCurrent());

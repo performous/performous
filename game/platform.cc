@@ -92,9 +92,9 @@ Platform::Platform() {
 	fs::path pangoLibDir(resDirPath / "lib");
 	fs::path pangoSysConfDir(resDirPath / "etc");
 	setenv("LANG", defaultLang.c_str(), 1);
-	setenv("FONTCONFIG_PATH", fcPath.u8string().c_str(), 1);
-	setenv("PANGO_LIBDIR", pangoLibDir.u8string().c_str(), 1);
-	setenv("PANGO_SYSCONFDIR", pangoSysConfDir.u8string().c_str(), 1);
+	setenv("FONTCONFIG_PATH", toUtf8(fcPath).c_str(), 1);
+	setenv("PANGO_LIBDIR", toUtf8(pangoLibDir).c_str(), 1);
+	setenv("PANGO_SYSCONFDIR", toUtf8(pangoSysConfDir).c_str(), 1);
 	setenv("GDK_PIXBUF_MODULE_FILE", "", 1);
 #endif
 }
