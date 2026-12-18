@@ -1,5 +1,3 @@
-cmake_minimum_required(VERSION 3.24)
-
 include(LibFindMacros)
 include(LibFetchMacros)
 
@@ -23,6 +21,7 @@ if(SELF_BUILT_SPDLOG STREQUAL "ALWAYS")
 	)
 elseif(SELF_BUILT_SPDLOG STREQUAL "NEVER")
 	find_package(spdlog ${spdlog_needed} REQUIRED PATHS /usr/lib PATH_SUFFIXES ${CMAKE_CXX_LIBRARY_ARCHITECTURE}/cmake/spdlog)
+	set(Spdlog_VERSION ${spdlog_VERSION})
 elseif(SELF_BUILT_SPDLOG STREQUAL "AUTO")
 	find_package(spdlog ${spdlog_needed} PATHS /usr/lib PATH_SUFFIXES ${CMAKE_CXX_LIBRARY_ARCHITECTURE}/cmake/spdlog)
 	if(NOT spdlog_FOUND)
@@ -33,6 +32,7 @@ elseif(SELF_BUILT_SPDLOG STREQUAL "AUTO")
 			OVERRIDE_FIND_PACKAGE
 		)
 	else()
+		set(Spdlog_VERSION ${spdlog_VERSION})
 	endif()
 else()
 	message(FATAL_ERROR "unknown SELF_BUILT_SPDLOG value \"${SELF_BUILT_SPDLOG}\". Allowed values are NEVER, AUTO and ALWAYS")

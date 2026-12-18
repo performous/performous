@@ -25,6 +25,8 @@ sudo apt-get install git-core cmake build-essential gettext help2man \
    libwebp-dev libqrcodegencpp-dev
 ```
 
+Performous needs CMake 3.24 or newer. Ubuntu 22.04 and older ship an older CMake: install a current one from [Kitware's APT repository](https://apt.kitware.com/) (as `docker/Dockerfile.ubuntu` does) or with `pip install cmake`.
+
 Notice: Dependency problems may prevent installation of portaudio19-dev. At least with Ubuntu 13.04 this can be solved by first installing libjack-jackd2-dev, even though that package is not actually needed for Performous.
 
 Alternatively, you can do:

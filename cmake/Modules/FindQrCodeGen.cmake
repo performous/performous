@@ -44,16 +44,12 @@ else()
 	include(FetchContent)
 	set(_qrcodegen_url "https://github.com/nayuki/QR-Code-generator/archive/refs/tags/v1.8.0.tar.gz")
 	set(_qrcodegen_sha256 "2ec0a4d33d6f521c942eeaf473d42d5fe139abcfa57d2beffe10c5cf7d34ae60")
-	set(_qrcodegen_extra "")
-	if(NOT CMAKE_VERSION VERSION_LESS 3.24)
-		set(_qrcodegen_extra DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-	endif()
 	set(_qrcodegen_tls_verify "${CMAKE_TLS_VERIFY}")
 	set(CMAKE_TLS_VERIFY ON)  # Off by default before CMake 3.31
 	FetchContent_Declare(qrcodegen
 		URL "${_qrcodegen_url}"
 		URL_HASH SHA256=${_qrcodegen_sha256}
-		${_qrcodegen_extra}
+		DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 	)
 	if(NOT FETCHCONTENT_SOURCE_DIR_QRCODEGEN)
 		message(STATUS "QR code generator: not installed; using ${_qrcodegen_url} (SHA-256 ${_qrcodegen_sha256})")
