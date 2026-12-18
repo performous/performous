@@ -3,6 +3,7 @@
 #include "game/configuration.hh"
 #include "game/fs.hh"
 #include "game/log.hh"
+#include "game/util.hh"
 
 #include <spdlog/sinks/base_sink.h>
 #include <spdlog/sinks/dist_sink.h>
@@ -293,17 +294,24 @@ TEST_F(UnitTest_Configuration, badSchemaThrows) {
 	EXPECT_THROW(read(R"(<entry name="test/int" type="int" value="abc"><limits min="0" max="10" step="1"/></entry>)", schemaMode), std::runtime_error);
 }
 
-TEST_F(UnitTest_Configuration, dateFormatShowsAnExampleForTheRelativeDateCode) {
+TEST_F(UnitTest_Configuration, dateFormatShowsItsCodesAndAnExample) {
 	read(R"(<entry name="game/datetime_format" type="option_list">
 		<stringvalue>%Y-%m-%d</stringvalue><stringvalue>%~</stringvalue><stringvalue>%~ (%Y-%m-%d)</stringvalue>
+		<stringvalue>%Y %!</stringvalue>
 	</entry>)", schemaMode);
 	auto& item = config.at("game/datetime_format");
-	EXPECT_EQ("%Y-%m-%d", item.getValue());
+	std::string const arrow = " \xe2\x86\x92 ";
+	std::string const daysAgo = "3\xC2\xA0" "days\xC2\xA0" "ago";  // with no-break spaces
+	auto const now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
+	std::string const date = timeFormat(now - std::chrono::hours(3 * 24), "%Y-%m-%d");
+	EXPECT_EQ("%Y-%m-%d" + arrow + date, item.getValue());
 	item.select(1);
-	EXPECT_EQ("3 days ago", item.getValue());
+	EXPECT_EQ("%~" + arrow + daysAgo, item.getValue());
 	item.select(2);
-	EXPECT_EQ("3 days ago (%Y-%m-%d)", item.getValue());  // only "%~" is shown as an example
+	EXPECT_EQ("%~ (%Y-%m-%d)" + arrow + daysAgo + " (" + date + ")", item.getValue());
 	EXPECT_EQ("%~ (%Y-%m-%d)", item.so());  // the setting itself is unchanged
+	item.select(3);
+	EXPECT_EQ("%Y %!", item.getValue());  // not a valid format: no example, and no exception in the menu
 }
 
 namespace {
