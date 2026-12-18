@@ -122,6 +122,18 @@ TEST_F(UnitTest_SongItems, LookupByIdGivesArtistAndTitle) {
 	EXPECT_FALSE(items.lookup(id + 1).has_value());
 }
 
+TEST_F(UnitTest_SongItems, GetSongIdOfNoSongThrows) {
+	SongItems items;
+	items.addSongItem("Queen", "Bohemian Rhapsody");  // An item from the database whose song is not found yet
+	EXPECT_THROW(items.getSongId(nullptr), std::logic_error);
+}
+
+TEST_F(UnitTest_SongItems, AddingNoSongThrowsAndAddsNothing) {
+	SongItems items;
+	EXPECT_THROW(items.addSong(nullptr), std::logic_error);
+	EXPECT_EQ(items.size(), 0u);
+}
+
 // addSongItem
 
 TEST_F(UnitTest_SongItems, AddSongItemGivesATakenIdANewOne) {
