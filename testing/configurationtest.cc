@@ -311,7 +311,7 @@ TEST_F(UnitTest_Configuration, dateFormatShowsItsCodesAndAnExample) {
 	EXPECT_EQ("%~ (%Y-%m-%d)" + arrow + daysAgo + " (" + date + ")", item.getValue());
 	EXPECT_EQ("%~ (%Y-%m-%d)", item.so());  // the setting itself is unchanged
 	item.select(3);
-	EXPECT_EQ("%Y %!", item.getValue());  // not a valid format: no example, and no exception in the menu
+	EXPECT_EQ("%Y %!" + arrow + "Invalid Code", item.getValue());  // and no exception in the menu
 }
 
 namespace {
