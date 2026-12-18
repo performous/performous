@@ -274,6 +274,31 @@ def dedupe_rpaths():
 			# so nothing dylibbundler relied on gets silently dropped here.
 			subprocess.run(["codesign", "--force", "--deep", "--preserve-metadata=entitlements,requirements,flags,runtime", "--sign", "-", str(target)], check=True)
 
+def generate_dsym():
+	# On macOS the linker leaves the DWARF debug info in the object files of the build folder:
+	# the executable only points at them. Once the .app leaves the build machine those object
+	# files are gone, so a RelWithDebInfo build ships without file names, line numbers or
+	# variables. dsymutil gathers that debug info into a .dSYM bundle that can travel with it.
+	exe = performous_out_dir / "Performous.app/Contents/MacOS/Performous"
+	dsym = performous_out_dir / "Performous.app.dSYM"
+	print(f"--- Generating debug symbols at: {dsym}")
+	shutil.rmtree(str(dsym), ignore_errors=True)
+	subprocess.run(["dsymutil", str(exe), "-o", str(dsym)], check=True)
+
+	exe_uuids = subprocess.run(["dwarfdump", "--uuid", str(exe)], capture_output=True, text=True, check=True).stdout
+	dsym_uuids = subprocess.run(["dwarfdump", "--uuid", str(dsym)], capture_output=True, text=True, check=True).stdout
+	print(dsym_uuids.strip())
+	if sorted(findall(r"UUID: (\S+)", exe_uuids)) != sorted(findall(r"UUID: (\S+)", dsym_uuids)):
+		raise RuntimeError(f"dSYM generation failed: the UUIDs of {dsym} do not match those of {exe}:\n{exe_uuids}\n{dsym_uuids}")
+
+	# dsymutil only warns when it can't find the object files, and still writes an empty dSYM.
+	dwarf_file = dsym / "Contents/Resources/DWARF/Performous"
+	sections = subprocess.run(["otool", "-l", str(dwarf_file)], capture_output=True, text=True, check=True).stdout
+	debug_info = search(r"sectname __debug_info\n\s+segname __DWARF\n\s+addr \S+\n\s+size (0x[0-9a-fA-F]+)", sections)
+	if debug_info is None or int(debug_info.group(1), 16) == 0:
+		raise RuntimeError(f"dSYM generation failed: {dwarf_file} holds no debug info. Was the build made without -g?")
+	print(f"--- dSYM holds {int(debug_info.group(1), 16)} bytes of debug info.")
+
 def bundle_libs():
 	global performous_out_dir
 	print("Copying dependencies and fixing linkage inside Performous.app...")
@@ -541,6 +566,7 @@ if __name__ == "__main__":
 	else:
 		execute(f"make -C {performous_build_dir} -j {arguments['--jobs']} install VERBOSE=1")
 		if arguments["--debug"] != True:
+			generate_dsym()
 			bundle_libs()
 
 			if arguments["--verify-bundle"] == True:
