@@ -363,6 +363,9 @@ endif()
 
 if(PERFORMOUS_WERROR)
 	target_compile_options(performous PUBLIC ${PERFORMOUS_WERROR_FLAG})
+	if(fmt_VERSION VERSION_LESS 10)
+		target_compile_options(performous PUBLIC ${PERFORMOUS_FMT_FALSE_WARNINGS})
+	endif()
 endif()
 
 # Generate config.hh

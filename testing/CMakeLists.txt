@@ -135,6 +135,9 @@ if(GTest_FOUND)
 
 	if(PERFORMOUS_WERROR)
 		target_compile_options(performous_test PUBLIC ${PERFORMOUS_WERROR_FLAG})
+		if(fmt_VERSION VERSION_LESS 10)
+			target_compile_options(performous_test PUBLIC ${PERFORMOUS_FMT_FALSE_WARNINGS})
+		endif()
 	endif()
 
 	find_package(SDL2 REQUIRED)
