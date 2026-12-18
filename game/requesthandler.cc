@@ -121,8 +121,8 @@ void RequestHandler::setupRoutes() {
 		const std::string clientIp = req.remote_addr;
 		fs::path fileToSend;
 		try {
-			fileToSend = findFile(fileName);
-		} catch (std::exception const& e) {  // findFile("") (e.g. GET /js/) throws std::logic_error
+			fileToSend = findWebFile(fileName);
+		} catch (std::exception const& e) {  // findWebFile("") (e.g. GET /js/) throws std::logic_error
 			SpdLogger::error(LogSystem::WEBSERVER, "HandleFile() File Not Found. Client {}. {}", clientIp, e.what());
 			res.status = 404;
 			res.set_content(std::string("INTERNAL ERROR, MISSING FILE: ") + e.what(), "text/plain");

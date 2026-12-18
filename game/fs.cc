@@ -11,6 +11,8 @@
 #include <mutex>
 #include <set>
 #include <sstream>
+#include <stdexcept>
+#include <string>
 #include <regex>
 
 #include <boost/range.hpp>
@@ -404,7 +406,7 @@ Paths getThemePaths() {
 
 fs::path findFile(fs::path const& filename) {
 	if (filename.empty()) throw std::logic_error("findFile expects a filename.");
-	if (filename.is_absolute()) throw std::logic_error("findFile expects a filename without path.");
+	if (filename.has_root_path()) throw std::logic_error("findFile expects a filename without path.");
 	Paths list;
 	for (fs::path p: getThemePaths()) {
 		p /= filename;
@@ -417,8 +419,25 @@ fs::path findFile(fs::path const& filename) {
 	throw std::runtime_error("Cannot find file \"" + filename.string() + "\" in Performous theme or data folders");
 }
 
+/// Find a file for the web server, looking only in the themes' "www" folders.
+/// Searches "www" and its js, css, images and fonts subfolders, in the current theme and then
+/// the default theme. Nothing outside those folders is ever returned, as we don't trust the request.
+fs::path findWebFile(std::string const& name) {
+	// ':' covers Windows drives (X:foo) and alternate data streams (foo::$DATA)
+	if (name.empty() || name.find_first_of("/\\:") != std::string::npos)
+		throw std::runtime_error("Invalid web file name");
+	const fs::path themes = "themes";
+	for (fs::path const& theme : {themes / config["game/theme"].getEnumName(), themes / "default"})
+		for (char const* sub : {"", "js", "css", "images", "fonts"})
+			for (fs::path const& root : PathCache::getPaths()) {
+				fs::path p = root / theme / "www" / sub / name;
+				if (fs::is_regular_file(p)) return p;
+			}
+	throw std::runtime_error("Cannot find web file \"" + name + "\"");
+}
+
 Paths listFiles(fs::path const& dir) {
-	if (dir.is_absolute()) throw std::logic_error("listFiles expects a folder name without path.");
+	if (dir.has_root_path()) throw std::logic_error("listFiles expects a folder name without path.");
 	std::set<fs::path> found; // Filenames already found
 	Paths files; // Full paths of files found
 	for (fs::path path: getThemePaths()) {
