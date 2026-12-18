@@ -198,8 +198,8 @@ void SpdLogger::initializeSinks(spdlog::level::level_enum const& consoleLevel) {
 		"{1:*^80}\n",
 			fmt::format(" {} {} starting, {} ", PACKAGE, VERSION, timeFormat(time, "%Y/%m/%d @ %H:%M:%S")),
 			fmt::format(" Logging any events of level {}, or higher. ", spdlog::level::to_string_view(consoleLevel))));
-	spdlog::filename_t filename = PathCache::getLogFilename().u8string();
-	spdlog::filename_t profilerLogFilename = PathCache::getProfilerLogFilename().u8string();
+	spdlog::filename_t filename = toUtf8(PathCache::getLogFilename());
+	spdlog::filename_t profilerLogFilename = toUtf8(PathCache::getProfilerLogFilename());
 	m_sink = std::make_shared<spdlog::sinks::dist_sink_mt>();
 	
 	auto stdout_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
@@ -301,7 +301,7 @@ void SpdLogger::onExit() {
 }
 
 void SpdLogger::finish() {
-	notice(LogSystem::LOGGER, "More details might be available in {}", PathCache::getLogFilename().u8string());
+	notice(LogSystem::LOGGER, "More details might be available in {}", toUtf8(PathCache::getLogFilename()));
 	spdlog::shutdown();
 }
 

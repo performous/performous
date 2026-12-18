@@ -151,7 +151,7 @@ void mainLoop(std::string const& songlist) {
 		Profiler prof("mainloop");
 		bool benchmarking = config["graphic/fps"].b();
 		if (songs.doneLoading == true && songs.displayedAlert == false) {
-			gm.dialog(fmt::format(_("Done Loading!\n Loaded {0} songs."), songs.loadedSongs()));
+			gm.dialog(fmt::format(fmt::runtime(_("Done Loading!\n Loaded {0} songs.")), songs.loadedSongs()));
 			songs.displayedAlert = true;
 		}
 		if (g_take_screenshot) {
@@ -314,7 +314,7 @@ void outputOptionalFeatureStatus();
 	// the asynchronous logger), so without this the log could miss the very error it is about.
 	if (SpdLogger::initialized()) {
 		SpdLogger::error(LogSystem::LOGGER, "Fatal error, exception={}", msg);
-		SpdLogger::notice(LogSystem::LOGGER, "More details might be available in {}", PathCache::getLogFilename().u8string());
+		SpdLogger::notice(LogSystem::LOGGER, "More details might be available in {}", toUtf8(PathCache::getLogFilename()));
 		// The loggers are asynchronous: flush() only queues a flush request behind the pending
 		// messages, and shutdown() waits for that queue to be processed. Both are needed: the
 		// file sink is a buffered FILE*, which std::abort() will not flush for us.

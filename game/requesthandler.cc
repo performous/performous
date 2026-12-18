@@ -36,7 +36,7 @@ void RequestHandler::HandleFile(web::http::http_request request, std::string fil
 		fileToSend = findFile(fileName).string();
 	}
 	catch (std::exception const& e) {  // findFile("") (e.g. GET /js/) throws std::logic_error
-		SpdLogger::error(LogSystem::WEBSERVER, std::string("HandleFile() File Not Found. Client {}. {}"), clientIp, e.what());
+		SpdLogger::error(LogSystem::WEBSERVER, "HandleFile() File Not Found. Client {}. {}", clientIp, e.what());
 		auto const errorMsg = std::string("INTERNAL ERROR, MISSING FILE: ") + e.what();
 		request.reply(web::http::status_codes::NotFound, utility::conversions::to_string_t(errorMsg));
 		return;
@@ -74,13 +74,13 @@ void RequestHandler::HandleFile(web::http::http_request request, std::string fil
 				t.get();
 			}
 			catch (const web::http::http_exception &e) {
-				SpdLogger::error(LogSystem::WEBSERVER, std::string("HandleFile() HTTP Exception. Client {}. {}"), clientIp, e.what());
+				SpdLogger::error(LogSystem::WEBSERVER, "HandleFile() HTTP Exception. Client {}. {}", clientIp, e.what());
 				auto const errorMsg = std::string("HTTP ERROR: ") + e.what();
 				request.reply(web::http::status_codes::InternalError, utility::conversions::to_string_t(errorMsg));
 			}
 			catch (const std::exception &e)
 			{
-				SpdLogger::error(LogSystem::WEBSERVER, std::string("HandleFile() Std. Exception. Client {}. {}"), clientIp, e.what());
+				SpdLogger::error(LogSystem::WEBSERVER, "HandleFile() Std. Exception. Client {}. {}", clientIp, e.what());
 				auto const errorMsg = std::string("INTERNAL ERROR: ") + e.what();
 				request.reply(web::http::status_codes::InternalError, utility::conversions::to_string_t(errorMsg));
 			}

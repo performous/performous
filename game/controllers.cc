@@ -15,6 +15,23 @@
 #include <stdexcept>
 #include <string>
 
+// Defined before the log lines that print these: fmt checks a format string where it is used.
+template <>
+struct fmt::formatter<input::SourceId>: formatter<std::string_view> {
+	template <typename FormatContext>
+	auto format(const input::SourceId& id, FormatContext& ctx) const {
+		return formatter<std::string_view>::format(id.toString(), ctx);
+	}
+};
+
+template <>
+struct fmt::formatter<input::Event>: formatter<std::string_view> {
+	template <typename FormatContext>
+	auto format(const input::Event& ev, FormatContext& ctx) const {
+		return formatter<std::string_view>::format(ev.toString(), ctx);
+	}
+};
+
 namespace input {
 	// Return a NavButton corresponding to an Event
 	NavButton navigation(Event const& ev) {
@@ -400,19 +417,3 @@ namespace input {
 		m_events.push_back(ev);
 	}
 }
-
-template <>
-struct fmt::formatter<input::SourceId>: formatter<std::string_view> {
-	template <typename FormatContext>
-	auto format(const input::SourceId& id, FormatContext& ctx) const {
-		return formatter<std::string_view>::format(id.toString(), ctx);
-	}
-};
-
-template <>
-struct fmt::formatter<input::Event>: formatter<std::string_view> {
-	template <typename FormatContext>
-	auto format(const input::Event& ev, FormatContext& ctx) const {
-		return formatter<std::string_view>::format(ev.toString(), ctx);
-	}
-};

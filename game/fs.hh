@@ -9,6 +9,7 @@
 #include <fstream>
 #include <list>
 #include <mutex>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -17,6 +18,12 @@ namespace fs {
 	using std::ifstream;
 	using std::fstream;
 	using std::ofstream;
+}
+
+/// The path as UTF-8 in a std::string. (Since C++20, u8string() gives a std::u8string.)
+inline std::string toUtf8(fs::path const& path) {
+	auto const str = path.u8string();
+	return std::string(str.begin(), str.end());
 }
 
 using Paths = std::list<fs::path>;
