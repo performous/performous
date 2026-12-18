@@ -1545,6 +1545,11 @@ msgstr "Bekapcsolva"
 msgid "{:d} items"
 msgstr "%d eszköz"
 
+#. shown in the menu in place of the example date, when a date format has a code like %! that does not exist
+#: ../game/configuration.cc:286
+msgid "Invalid Code"
+msgstr "Érvénytelen kód"
+
 #: ../game/dancegraph.cc:18
 msgid "Beginner"
 msgstr "Kezdő"

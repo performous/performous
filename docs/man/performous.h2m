@@ -115,7 +115,7 @@ To use a format of your own, close Performous and edit its config file, usually 
 .RE
 .fi
 .PP
-The first format in the entry is the one in use. The standard formats can still be chosen in the menu. If one of the codes in your format is not valid, the menu shows no example for it, and the scores show their dates like 2026\-12\-16 19:30 instead.
+The first format in the entry is the one in use. The standard formats can still be chosen in the menu. If one of the codes in your format is not valid, the menu shows "Invalid Code" instead of an example, and the scores show their dates like 2026\-12\-16 19:30 instead.
 
 [see also]
 You can find more information at http://performous.org/ or

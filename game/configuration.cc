@@ -271,18 +271,22 @@ fs::path userConfFile;
 
 namespace {
 	/// The date format as the menu shows it: the codes, then an example of the result for a time three days ago,
-	/// e.g. "%~ (%Y-%m-%d) → 3 days ago (2026-12-16)". A format that cannot be used shows its codes only.
+	/// e.g. "%~ (%Y-%m-%d) → 3 days ago (2026-12-16)". A format that cannot be used shows "Invalid Code" instead of the example.
 	std::string getValue_datetime_format(ConfigItem const& item) {
 		auto const& format = std::get<ConfigItem::OptionList>(item.value()).at(item.getSelection());
 		auto const now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
 		// On the quarter hour, so that the seconds in e.g. "%c" do not tick while the menu is open
 		auto const time = now - now % std::chrono::minutes(15) - std::chrono::hours(3 * 24);
+		std::string example;
 		try {
-			// Escaped bytes of UTF-8 must be used here for compatibility with Windows (MSVC, mingw)
-			return format + " \xe2\x86\x92 " + timeFormat(time, format);  // →
+			example = timeFormat(time, format);
 		} catch (std::exception const&) {
-			return format;  // the player's own, added to the config file by hand: fmt does not know one of its codes
+			// The player's own format, added to the config file by hand: fmt does not know one of its codes
+			// TRANSLATORS: shown in the menu in place of the example date, when a date format has a code like %! that does not exist
+			example = _("Invalid Code");
 		}
+		// Escaped bytes of UTF-8 must be used here for compatibility with Windows (MSVC, mingw)
+		return format + " \xe2\x86\x92 " + example;  // →
 	}
 	std::string getValue_language(ConfigItem const& item) {
 		unsigned short autoLanguageType = 1337;
