@@ -158,6 +158,8 @@ class Music {
 	double srate; ///< Sample rate
 	std::int64_t m_pos = 0; ///< Current sample position
 	bool m_preview;
+	Audio::Files m_files;  ///< To say whose preview beats were found
+	bool m_previewBeatsFound = false;
 	class AudioClock m_clock;
 	Seconds durationOf(std::int64_t samples) const { return 1.0s * samples / srate / 2.0; }
 	float* sampleStartPtr = nullptr;

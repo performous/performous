@@ -38,11 +38,10 @@ public:
 	~Database();
 
 	/**Loads the whole database from xml.
-	  @exception bad_cast may be thrown if xml element is not of correct type
-	  @exception xmlpp exceptions may be thrown on any parse errors
-	  @exception PlayersException if some conditions of players fail (e.g. no id)
-	  @exception HiscoreException if some hiscore conditions fail (e.g. score too high)
-	  @exception SongItemsExceptions if some songs conditions fail (e.g. no id)
+	  A bad player, song or hiscore entry (e.g. no id, or a score too high) is left out and logged,
+	  and the others are still loaded. If any entry is left out, or the file cannot be read at all,
+	  a copy of the file is kept as database.xml.bad (or .bad.1, .bad.2, ... if older copies exist),
+	  because save() writes only what was loaded.
 	  @post filled database
 	  */
 	void load();

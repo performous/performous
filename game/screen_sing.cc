@@ -44,6 +44,10 @@ ScreenSing::ScreenSing(Game &game, std::string const& name, Audio& audio, Databa
 
 void ScreenSing::enter() {
 	keyPressed = false;
+	if (!m_song) {  // e.g. the playlist was emptied from a phone just before
+		getGame().activateScreen("Songs");
+		return;
+	}
 	m_DuetTimeout.setValue(10);
 	// Initialize webcam
 	getGame().loading(_("Initializing webcam..."), 0.1f);
@@ -118,14 +122,17 @@ SingSessionSetup::Mode ScreenSing::duetMode() const {
 
 void ScreenSing::setupVocals() {
 	std::vector<unsigned> selections;
+	selections.reserve(players());
 	for (size_t player = 0; player < players(); ++player) selections.push_back(m_vocalTracks[player].ui());
 	auto const session = SingSessionSetup::plan(selections, duetMode(), m_song->hasDuet());
 	if (!m_song->vocalTracks.empty()) {
 		m_layout_singer.clear();
 		Engine::VocalTrackPtrs selectedTracks;
+		selectedTracks.reserve(session.playerTracks.size());
 		auto& analyzers = m_audio.analyzers();
 		for (unsigned track: session.playerTracks) selectedTracks.push_back(&m_song->getVocalTrack(track));
 		std::vector<VocalTrack*> shownTracks;  // Tracks to be included in layout_singer (preserve player order, merge duplicates)
+		shownTracks.reserve(session.shownTracks.size());
 		for (unsigned track: session.shownTracks) shownTracks.push_back(&m_song->getVocalTrack(track));
 
 		std::string shownTracksStr;
@@ -194,7 +201,7 @@ void ScreenSing::exit() {
 	m_cam.reset();
 	m_video.reset();
 	m_background.reset();
-	m_song->dropNotes();
+	if (m_song) m_song->dropNotes();
 	m_menuTheme.reset();
 	theme.reset();
 	m_exitFadingOut = false;
@@ -401,6 +408,7 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 			if (time < 0) m_audio.seek(0.0);
 			else {
 				std::vector<VocalTrack const*> tracks;
+				tracks.reserve(m_layout_singer.size());
 				for (auto const& layout: m_layout_singer) tracks.push_back(&layout->vocalTrack());
 				double diff = SingSessionSetup::instrumentalBreakSkip(tracks, time);
 				if (diff > 0.0) m_audio.seek(diff);

@@ -166,77 +166,71 @@ bool TxtSongParser::txtParseField(Song& song, std::string const& line) {
 	return true;
 }
 
+namespace {
+	const int MAX_STARTBEAT = 262144; // 2^18, about 2 hours on an average song (depends on BPM)
+	const int MAX_LENGTH = 2048; // A very long note
+}
+
+/// Parse one line of the notes section; false once the notes end
 bool TxtSongParser::txtParseNote(Song& song, std::string line) {
-    const int MAX_STARTBEAT = 262144; // 2^18, about 2 hours on an average song (depends on BPM)
-    const int MAX_LENGTH = 2048; // A very long note
 	if (line.empty() || line == "\r") return true;
 	if (line[0] == '#') throw SongParserException(song, "Key found in the middle of notes", m_linenum);
 	if (line[line.size() - 1] == '\r') line.erase(line.size() - 1);
 	if (line[0] == 'E') return false;
+	if (line[0] == 'B') txtParseBPM(song, line);
+	else if (line[0] == 'P') txtParsePlayer(song, line);
+	else {
+		unsigned ts = 0;
+		Note n = txtReadNote(song, line, ts);
+		txtAddNote(song, n, ts);
+	}
+	return true;
+}
+
+/// B line: a change of tempo from the beat given
+void TxtSongParser::txtParseBPM(Song& song, std::string const& line) {
 	std::istringstream iss(line);
-	if (line[0] == 'B') {
-		int ts;
-		float bpm;
-		iss.ignore();
-		if (!(iss >> ts >> bpm) || ts < 0 || ts > MAX_STARTBEAT)
-        	throw SongParserException(song, "Invalid BPM line format", m_linenum);
-		addBPM(song, static_cast<unsigned int>(ts), bpm, m_gap);
-		return true;
-	}
-	if (line[0] == 'P') {
-		if (m_relative) // FIXME?
-			throw SongParserException(song, "Relative note timing not supported with multiple singers", m_linenum);
-		if (line.size() < 2) throw SongParserException(song, fmt::format("Invalid player info line [too short]: {}", line), m_linenum);
-		else if (line[1] == '1') m_curSinger = CurrentSinger::P1;
-		else if (line[1] == '2') m_curSinger = CurrentSinger::P2;
-		else if (line[1] == '3') m_curSinger = CurrentSinger::BOTH;
-		else if (line.size() < 3) throw SongParserException(song, fmt::format("Invalid player info line [too short]: {}", line), m_linenum);
-		else if (line[2] == '1') m_curSinger = CurrentSinger::P1;
-		else if (line[2] == '2') m_curSinger = CurrentSinger::P2;
-		else if (line[2] == '3') m_curSinger = CurrentSinger::BOTH;
-		else throw SongParserException(song, fmt::format("Invalid player info line [malformed]: {}", line), m_linenum);
-		txtResetState(song);
-		return true;
-	}
+	int ts;
+	float bpm;
+	iss.ignore();
+	if (!(iss >> ts >> bpm) || ts < 0 || ts > MAX_STARTBEAT)
+		throw SongParserException(song, "Invalid BPM line format", m_linenum);
+	addBPM(song, static_cast<unsigned int>(ts), bpm, m_gap);
+}
+
+/// P line: who sings the notes that follow (P1, P2 or P3 for both, with or without a space)
+void TxtSongParser::txtParsePlayer(Song& song, std::string const& line) {
+	if (m_relative) // FIXME?
+		throw SongParserException(song, "Relative note timing not supported with multiple singers", m_linenum);
+	if (line.size() < 2) throw SongParserException(song, fmt::format("Invalid player info line [too short]: {}", line), m_linenum);
+	else if (line[1] == '1') m_curSinger = CurrentSinger::P1;
+	else if (line[1] == '2') m_curSinger = CurrentSinger::P2;
+	else if (line[1] == '3') m_curSinger = CurrentSinger::BOTH;
+	else if (line.size() < 3) throw SongParserException(song, fmt::format("Invalid player info line [too short]: {}", line), m_linenum);
+	else if (line[2] == '1') m_curSinger = CurrentSinger::P1;
+	else if (line[2] == '2') m_curSinger = CurrentSinger::P2;
+	else if (line[2] == '3') m_curSinger = CurrentSinger::BOTH;
+	else throw SongParserException(song, fmt::format("Invalid player info line [malformed]: {}", line), m_linenum);
+	txtResetState(song);
+}
+
+/// Read a note or sleep line into a note; ts gets the beat where it begins
+Note TxtSongParser::txtReadNote(Song& song, std::string const& line, unsigned& ts) {
+	std::istringstream iss(line);
 	Note n;
 	n.type = Note::Type(iss.get());
-	unsigned int ts = m_txt.prevts;
+	ts = m_txt.prevts;
 	switch (n.type) {
 		case Note::Type::NORMAL:
 		case Note::Type::RAP:
 		case Note::Type::FREESTYLE:
 		case Note::Type::GOLDEN:
 		case Note::Type::GOLDENRAP:
-		{
-			int readTs = 0;  // read as signed int to check for negative values
-			int readLength = 0;
-			unsigned int length = 0;
-			if (!(iss >> readTs >> readLength >> n.note) || readTs < 0 || readTs > MAX_STARTBEAT || readLength < 0 || readLength > MAX_LENGTH)
-				throw SongParserException(song, "Invalid note line format", m_linenum);
-			ts = static_cast<unsigned int>(readTs);
-			length = static_cast<unsigned int>(readLength);
-			if (length < 1) {
-				SpdLogger::info(LogSystem::SONGPARSER, "TXT Parser ({}, line {}) -- Notes must have positive durations.", song.filename, m_linenum);
-				length = 1;
-			}
-			n.notePrev = n.note; // No slide notes in TXT yet.
-			if (m_relative) ts += m_txt.relativeShift;
-			if (iss.get() == ' ') std::getline(iss, n.syllable);
-			n.end = tsTime(song, ts + length, m_gap);
-		}
-		break;
+			txtReadSungNote(song, iss, n, ts);
+			break;
 		case Note::Type::SLEEP:
-		{
-			unsigned int end;
-			if (!(iss >> ts >> end)) end = ts;
-			if (m_relative) {
-				ts += m_txt.relativeShift;
-				end += m_txt.relativeShift;
-				m_txt.relativeShift = end;
-			}
-			n.end = tsTime(song, end, m_gap);
-		}
-		break;
+			txtReadSleep(song, iss, n, ts);
+			break;
 		case Note::Type::SLIDE:
 		case Note::Type::TAP:
 		case Note::Type::HOLDBEGIN:
@@ -248,6 +242,42 @@ bool TxtSongParser::txtParseNote(Song& song, std::string line) {
 			throw SongParserException(song, "Unknown note type", m_linenum);
 	}
 	n.begin = tsTime(song, ts, m_gap);
+	return n;
+}
+
+/// The rest of a sung note line: beat, length, pitch, then the syllable
+void TxtSongParser::txtReadSungNote(Song& song, std::istringstream& iss, Note& n, unsigned& ts) {
+	int readTs = 0;  // read as signed int to check for negative values
+	int readLength = 0;
+	unsigned int length = 0;
+	if (!(iss >> readTs >> readLength >> n.note) || readTs < 0 || readTs > MAX_STARTBEAT || readLength < 0 || readLength > MAX_LENGTH)
+		throw SongParserException(song, "Invalid note line format", m_linenum);
+	ts = static_cast<unsigned int>(readTs);
+	length = static_cast<unsigned int>(readLength);
+	if (length < 1) {
+		SpdLogger::info(LogSystem::SONGPARSER, "TXT Parser ({}, line {}) -- Notes must have positive durations.", song.filename, m_linenum);
+		length = 1;
+	}
+	n.notePrev = n.note; // No slide notes in TXT yet.
+	if (m_relative) ts += m_txt.relativeShift;
+	if (iss.get() == ' ') std::getline(iss, n.syllable);
+	n.end = tsTime(song, ts + length, m_gap);
+}
+
+/// The rest of a sleep line (line break): its beat, and in relative timing the beat where the next line counts from
+void TxtSongParser::txtReadSleep(Song& song, std::istringstream& iss, Note& n, unsigned& ts) {
+	unsigned int end;
+	if (!(iss >> ts >> end)) end = ts;
+	if (m_relative) {
+		ts += m_txt.relativeShift;
+		end += m_txt.relativeShift;
+		m_txt.relativeShift = end;
+	}
+	n.end = tsTime(song, end, m_gap);
+}
+
+/// Add a note read from the file to the track of the current singer, unless it must be left out
+void TxtSongParser::txtAddNote(Song& song, Note& n, unsigned ts) {
 	VocalTrack& vocal = song.getVocalTrack(
 	  (m_curSinger == CurrentSinger::P1) || (m_curSinger == CurrentSinger::BOTH)
 	  ? TrackName::VOCAL_LEAD : DUET_P2);
@@ -255,19 +285,7 @@ bool TxtSongParser::txtParseNote(Song& song, std::string line) {
 	if (m_relative && notes.empty()) m_txt.relativeShift = ts;
 	m_txt.prevts = ts;
 	// FIXME: These work-arounds don't work for P3 (both singers) case
-	if (n.begin < m_txt.prevtime) {
-		// Oh no, overlapping notes (b0rked file)
-		// Can't do this because too many songs are b0rked: throw std::runtime_error("Note overlaps with previous note");
-		if (notes.size() >= 1) {
-			Note& p = notes.back();
-			if (p.begin > n.begin) {
-				std::string msg{fmt::format("Skipped overlapping notes: {} and {}.", p.syllable, n.syllable)};
-				fmt::format_to(std::back_inserter(song.b0rked), fmt::runtime("{}{}"), !song.b0rked.empty() ? "\n" : "", msg);
-				SpdLogger::notice(LogSystem::SONGPARSER, "TXT Parser ({}) -- {}.", song.filename, msg);
-				return true;
-			}
-		} else throw SongParserException(song, "The first note has a negative timestamp");
-	}
+	if (n.begin < m_txt.prevtime && txtSkipOverlapping(song, notes, n)) return;
 	double prevtime = m_txt.prevtime;
 	m_txt.prevtime = n.end;
 	if (n.type != Note::Type::SLEEP && n.end > n.begin) {
@@ -275,16 +293,27 @@ bool TxtSongParser::txtParseNote(Song& song, std::string line) {
 		vocal.noteMax = std::max(vocal.noteMax, n.note);
 	}
 	if (n.type == Note::Type::SLEEP) {
-		if (notes.empty()) return true; // Ignore sleeps at song beginning
+		if (notes.empty()) return; // Ignore sleeps at song beginning
 		else {
 			Note& p = notes.back();
 			n.begin = n.end = prevtime; // Normalize sleep notes
 
-			if (p.type == Note::Type::SLEEP) return true; // Ignore consecutive sleeps
+			if (p.type == Note::Type::SLEEP) return; // Ignore consecutive sleeps
 		}
 	}
 	notes.push_back(n);
 	if (m_curSinger == CurrentSinger::BOTH) { song.getVocalTrack(DUET_P2).notes.push_back(n); }
+}
+
+/// A note that begins before the previous one ends (b0rked file): whether to skip it, recorded in song.b0rked
+bool TxtSongParser::txtSkipOverlapping(Song& song, Notes const& notes, Note const& n) {
+	// Overlaps are skipped rather than reported as errors, because too many songs have them
+	if (notes.empty()) throw SongParserException(song, "The first note has a negative timestamp");
+	Note const& p = notes.back();
+	if (p.begin <= n.begin) return false;
+	std::string msg{fmt::format("Skipped overlapping notes: {} and {}.", p.syllable, n.syllable)};
+	fmt::format_to(std::back_inserter(song.b0rked), fmt::runtime("{}{}"), !song.b0rked.empty() ? "\n" : "", msg);
+	SpdLogger::notice(LogSystem::SONGPARSER, "TXT Parser ({}) -- {}.", song.filename, msg);
 	return true;
 }
 

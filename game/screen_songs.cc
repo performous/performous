@@ -200,7 +200,6 @@ void ScreenSongs::update() {
 	if (m_playing != music) songChange = true;
 	// Switch songs if needed, only when the user is not browsing for a moment
 	if (!songChange) return;
-	ScreenSongs::previewBeatsBuffer.reset(new_fvec(1));
 	{
 	std::lock_guard<std::recursive_mutex> l(Audio::aubio_mutex);
 	Audio::aubioTempo.reset(new_aubio_tempo("default", Audio::aubio_win_size, Audio::aubio_hop_size, static_cast<uint_t>(Audio::getSR())));
@@ -228,14 +227,16 @@ bool ScreenSongs::addSong() {
 	else {
 		getGame().dialog(_("Song load status is error. Please check what's wrong with it."));
 	}
-	auto size = pl.getList().size();
+	auto size = pl.size();
 
 	return size == 1;
 }
 
 void ScreenSongs::sing() {
 	ScreenSing& ss = dynamic_cast<ScreenSing&>(*getGame().getScreen("Sing"));
-	ss.setSong(getGame().getCurrentPlayList().getNext());
+	auto next = getGame().getCurrentPlayList().getNext();
+	if (!next) return;  // Emptied from a phone meanwhile
+	ss.setSong(next);
 	getGame().activateScreen("Sing");
 }
 
@@ -415,11 +416,14 @@ void ScreenSongs::drawCovers() {
 	double beat = 0.5 + m_idleTimer.get() / 2.0;  // 30 BPM
 	if (ss > 0) {
 		// Use actual song BPM. FIXME: Should only do this if currentId is also playing.
-		if (m_songs.currentPtr() && m_songs.currentPtr()->music == m_playing) {
-				if (m_songs.currentPtr()->hasControllers() || !m_songs.currentPtr()->beats.empty()) {
+		auto const song = m_songs.currentPtr();
+		if (song && song->music == m_playing) {
+			// Instruments have their beats in the song; for the others, the audio thread finds them in the preview
+			auto const previewBeats = song->hasControllers() ? nullptr : m_previewBeats.get(song->music);
+			if (song->hasControllers() || (previewBeats && !previewBeats->empty())) {
 				double t = m_audio.getPosition() - config["audio/video_delay"].f();
-				Song::Beats const& beats = m_songs.current().beats;
-				auto it = std::lower_bound(m_songs.currentPtr()->hasControllers() ? beats.begin() : (beats.begin() + 1), beats.end(), t);
+				Song::Beats const& beats = previewBeats ? *previewBeats : song->beats;
+				auto it = std::lower_bound(song->hasControllers() ? beats.begin() : (beats.begin() + 1), beats.end(), t);
 				if (it != beats.begin() && it != beats.end()) {
 					double t1 = *(it - 1), t2 = *it;
 					beat = (t - t1) / (t2 - t1);
@@ -468,7 +472,7 @@ void ScreenSongs::drawCovers() {
 		s.draw(window);
 	}
 	// Draw the playlist
-	auto const& playlist = getGame().getCurrentPlayList().getList();
+	auto const playlist = getGame().getCurrentPlayList().getList();
 	float c = static_cast<float>(m_menuPos == 0 /* Playlist */ ? beat : 1.0);
 	ColorTrans c1(window, Color(c, c, c));
 	for (size_t i = playlist.size() - 1; i < playlist.size(); --i) {
@@ -607,8 +611,6 @@ void ScreenSongs::drawMenu() {
 	}
 	m_menu.dimensions.stretch(w, h);
 }
-
-std::unique_ptr<fvec_t, void(*)(fvec_t*)> ScreenSongs::previewBeatsBuffer = std::unique_ptr<fvec_t, void(*)(fvec_t*)>(new_fvec(1), [](fvec_t* p){del_fvec(p);});
 
 void ScreenSongs::createPlaylistMenu() {
 	m_menu.clear();
