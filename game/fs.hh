@@ -104,6 +104,11 @@ fs::path execname(); ///< Get the path and filename of the main executable.
 
 fs::path findFile(fs::path const& filename);  ///< Look for the specified file in theme and data folders.
 
+/// Find a file for the web server, looking only in the themes' "www" folders.
+/// Searches "www" and its js, css, images and fonts subfolders, in the current theme and then
+/// the default theme. Nothing outside those folders is ever returned, as we don't trust the request.
+fs::path findWebFile(std::string const& name);
+
 BinaryBuffer readFile(fs::path const& path); ///< Reads a file into a buffer. 
 
 Paths listFiles(fs::path const& dir);  ///< List contents of specified folder in theme and data folders (omit duplicates).
