@@ -15,6 +15,9 @@
 #include "graphic/window.hh"
 #include "webcam.hh"
 #include "webserver.hh"
+#ifdef USE_NETMIKE
+#include "netmikes.hh"
+#endif
 
 // Screens
 #include "screen_intro.hh"
@@ -165,6 +168,10 @@ void mainLoop(std::string const& songlist) {
 			g_take_screenshot = false;
 		}
 		gm.updateScreen();  // exit/enter, any exception is fatal error
+#ifdef USE_NETMIKE
+		netmike::updateColours(audio);  // Phones that joined, left or changed colour, on any screen but not while singing
+		netmike::updateSendMode(audio);  // After any screen change: whether the phones send pitch, their voice or nothing
+#endif
 		if (benchmarking) prof("misc");
 		try {
 			window.blank();
@@ -200,6 +207,9 @@ void mainLoop(std::string const& songlist) {
 				gm.flashMessage(std::string("ERROR: ") + e.what());
 		}
 	}
+#ifdef USE_NETMIKE
+	netmike::shutdownHub();
+#endif
 
 	writeConfig(gm);
 }

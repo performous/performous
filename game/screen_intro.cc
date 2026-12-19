@@ -10,6 +10,9 @@
 #include "menu.hh"
 #include "game.hh"
 #include "graphic/color_trans.hh"
+#ifdef USE_NETMIKE
+#include "netmikes.hh"
+#endif
 
 #include <SDL_timer.h>
 
@@ -38,9 +41,7 @@ void ScreenIntro::enter() {
 
 void ScreenIntro::reloadGL() {
 	theme = std::make_unique<ThemeIntro>();
-#ifdef USE_WEBSERVER
 	m_noticeSmallText = std::make_unique<SvgTxtThemeSimple>(findFile("intro_webserver_notice.svg"), config["graphic/text_lod"].f());
-#endif
 #ifdef USE_QRCODE
 	m_noticeQr.reset();
 #endif
@@ -49,9 +50,7 @@ void ScreenIntro::reloadGL() {
 void ScreenIntro::exit() {
 	m_menu.clear();
 	theme.reset();
-#ifdef USE_WEBSERVER
 	m_noticeSmallText.reset();
-#endif
 #ifdef USE_QRCODE
 	m_noticeQr.reset();
 #endif
@@ -171,6 +170,9 @@ void ScreenIntro::draw() {
 	}
 	// Menu
 	draw_menu_options();
+#ifdef USE_NETMIKE
+	netmike::updateMicrophones(m_audio);  // Its setting only changes here, in the main menu
+#endif
 	draw_webserverNotice();
 }
 
@@ -202,6 +204,9 @@ void ScreenIntro::populateMenu() {
 					continue;
 				}
 #endif
+#ifndef USE_NETMIKE
+				if (item == "audio/net_mikes") continue;
+#endif
 				ConfigItem& c = config[item];
 				opts.emplace_back(MenuOption(c.getShortDesc(), c.getLongDesc()));
 				opts.back().changer(c);
@@ -217,18 +222,33 @@ void ScreenIntro::populateMenu() {
 	m_menu.add(MenuOption(translate_noop("Quit"), translate_noop("Leave the game."), imgQuit)).screen("");
 }
 
-#ifdef USE_WEBSERVER
-/// The webserver notice blinks for MESSAGE_PERIOD: on for some seconds, then off for the same
+/// The webserver notice blinks for MESSAGE_PERIOD: on for some seconds, then off for the same. While Net Mike runs,
+/// its notice fills the off phases; on its own it stays up, so that phones have time to scan its code.
 void ScreenIntro::draw_webserverNotice() {
 	if(m_webserverNoticeTimeout.get() == 0) {
 		m_drawNotice = !m_drawNotice;
 		m_webserverNoticeTimeout.setValue(ScreenIntro::MESSAGE_PERIOD);
 	}
-	if((webserversetting == 1 || webserversetting == 2) && m_drawNotice) {
+	std::string webserverText, webserverAddress, webserverQr;
+#ifdef USE_WEBSERVER
+	if (webserversetting == 1 || webserversetting == 2) {
 		auto const message = getGame().subscribeWebserverMessages();
+		webserverText = _("Webserver active!\nConnect to this computer");
+		webserverAddress = message.text;
 		// A QR code only if the phone that scans it can connect
-		draw_notice(_("Webserver active!\nConnect to this computer"), message.text, message.reachable ? message.text : std::string());
+		if (message.reachable) webserverQr = message.text;
 	}
+#endif
+	std::string netMikeText, netMikeCode, netMikeQr;
+#ifdef USE_NETMIKE
+	if (auto const notice = netmike::menuNotice()) {
+		netMikeText = _("Net Microphones Active");
+		netMikeCode = notice->pairingCode;
+		netMikeQr = notice->pairingUri;
+	}
+#endif
+	if (!webserverText.empty() && m_drawNotice) draw_notice(webserverText, webserverAddress, webserverQr);
+	else if (!netMikeText.empty()) draw_notice(netMikeText, netMikeCode, netMikeQr);
 }
 
 void ScreenIntro::draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText) {
@@ -257,7 +277,3 @@ void ScreenIntro::draw_notice(std::string const& text, std::string const& smallT
 	(void)qrText;
 #endif
 }
-
-#else
-void ScreenIntro::draw_webserverNotice() {}
-#endif

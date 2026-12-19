@@ -437,6 +437,17 @@ to save the current settings to XML.
 		<short>Pass-through volume ratio</short>
 		<long>How much voice is amplified compared to the music.</long>
 	</entry>
+	<entry name="audio/net_mikes" type="uint" value="0">
+		<limits>
+			<enum>Off</enum>
+			<enum>1</enum>
+			<enum>2</enum>
+			<enum>3</enum>
+			<enum>4</enum>
+		</limits>
+		<short>Network Microphones</short>
+		<long>Phones running the Net Mike app, used as microphones over the local network. Performous finds them and connects to them; pair a phone by scanning the code shown on the main menu.</long>
+	</entry>
 	<entry name="audio/suppress_center_channel" type="bool" value="false">
 		<short>Suppress center channel</short>
 		<long>Suppress audio of center channel (e.g. vocals).</long>
