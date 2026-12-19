@@ -146,6 +146,15 @@ void mainLoop(std::string const& songlist) {
 	// Main loop
 	auto time = Clock::now();
 	unsigned frames = 0;
+	// Each part of a frame is tried on its own: an error in one may come back on every frame, and if it stopped the parts
+	// after it too, the game would no longer respond to the player
+	auto const tryPart = [&gm](auto const& part) {
+		try {
+			part();
+		} catch (std::runtime_error const& e) {
+			gm.reportError(e.what());
+		}
+	};
 	SpdLogger::info(LogSystem::LOGGER, "Assets loaded, entering main loop.");
 	while (!gm.isFinished()) {
 		Profiler prof("mainloop");
@@ -166,39 +175,40 @@ void mainLoop(std::string const& songlist) {
 		}
 		gm.updateScreen();  // exit/enter, any exception is fatal error
 		if (benchmarking) prof("misc");
-		try {
+		tryPart([&] {
 			window.blank();
 			// Draw
 			window.render(gm, [&gm]{ gm.drawScreen(); });
 			if (benchmarking) { glFinish(); prof("draw"); }
-			// Display (and wait until next frame)
-			window.swap();
-			if (benchmarking) { glFinish(); prof("swap"); }
+		});
+		// Display (and wait until next frame)
+		window.swap();
+		if (benchmarking) { glFinish(); prof("swap"); }
+		tryPart([&] {
 			updateTextures();
 			gm.prepareScreen();
 			if (benchmarking) { glFinish(); prof("textures"); }
-			if (benchmarking) {
-				++frames;
-				if (Clock::now() - time > 1s) {
-					gm.flashMessage(fmt::format("{} FPS", frames));
-					time += 1s;
-					frames = 0;
-				}
-			} else {
-				std::this_thread::sleep_until(time + 10ms); // Max 100 FPS
-				time = Clock::now();
+		});
+		if (benchmarking) {
+			++frames;
+			if (Clock::now() - time > 1s) {
+				gm.flashMessage(fmt::format("{} FPS", frames));
+				time += 1s;
 				frames = 0;
 			}
-			if (benchmarking) prof("fpsctrl");
+		} else {
+			std::this_thread::sleep_until(time + 10ms); // Max 100 FPS
+			time = Clock::now();
+			frames = 0;
+		}
+		if (benchmarking) prof("fpsctrl");
+		tryPart([&] {
 			// Process events for the next frame
 			auto eventTime = Clock::now();
 			gm.controllers.process(eventTime);
 			checkEvents(gm, eventTime);
 			if (benchmarking) prof("events");
-			} catch (std::runtime_error& e) {
-				SpdLogger::error(LogSystem::LOGGER, "Caught error, exception={}", e.what());
-				gm.flashMessage(std::string("ERROR: ") + e.what());
-		}
+		});
 	}
 
 	writeConfig(gm);

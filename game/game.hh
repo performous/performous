@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <memory>
 #ifdef USE_WEBSERVER
 #include <mutex>
@@ -13,6 +14,7 @@
 #include "playlist.hh"
 #include "fbo.hh"
 #include "audio.hh"
+#include "chrono.hh"
 #include "screen.hh"
 #include "i18n.hh"
 
@@ -49,6 +51,9 @@ class Game {
 	void fatalError(std::string const& message);
 	/// Set a message to flash in current screen
 	void flashMessage(std::string const& message, float fadeIn=0.5f, float hold=1.5f, float fadeOut=1.0f);
+	/// Log an error and show it as a flash message. An error that keeps coming, e.g. on every frame, is logged only once,
+	/// and its message comes back each time it has faded out.
+	void reportError(std::string const& error);
 	/// Create a new dialog message
 	void dialog(std::string const& text);
 	/// Close dialog and return true if it was opened in the first place
@@ -110,6 +115,7 @@ private:
 	std::string m_message;
 	AnimValue m_messagePopup;
 	SvgTxtTheme m_textMessage;
+	std::map<std::string, Time> m_recentErrors;  ///< When each error of the last second was last reported
 	float m_loadingProgress;
 	Texture m_logo;
 	AnimValue m_logoAnim;
