@@ -45,6 +45,8 @@ class Analyzer {
 	void output(float* begin, float* end, double rate);
 	/** Returns the id (color name) of the mic */
 	std::string const& getId() const { return m_id; }
+	/** Changes the id. Main thread only, like reading it. A Player keeps the color it started the song with. **/
+	void setId(std::string id) { m_id = std::move(id); }
 	/** A tone found elsewhere, e.g. by a network microphone that analyses its own audio. **/
 	struct RemoteTone {
 		double freq = 0.0;  ///< Hz; 0 = no tone

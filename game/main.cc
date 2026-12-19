@@ -169,6 +169,7 @@ void mainLoop(std::string const& songlist) {
 		}
 		gm.updateScreen();  // exit/enter, any exception is fatal error
 #ifdef USE_NETMIKE
+		netmike::updateColours(audio);  // Phones that joined, left or changed colour, on any screen but not while singing
 		netmike::updateSendMode(audio);  // After any screen change: whether the phones send pitch, their voice or nothing
 #endif
 		if (benchmarking) prof("misc");
