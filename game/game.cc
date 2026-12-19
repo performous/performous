@@ -49,7 +49,11 @@ void Game::prepareScreen() {
 }
 
 void Game::drawScreen() {
-	getCurrentScreen()->draw();
+	try {
+		getCurrentScreen()->draw();
+	} catch (std::runtime_error const& e) {
+		reportError(e.what());  // drawn below, with the other notifications
+	}
 	drawLogo();
 	drawNotifications();
 }
@@ -100,6 +104,18 @@ void Game::flashMessage(std::string const& message, float fadeIn, float hold, fl
 	m_timeToFadeOut = fadeOut;
 	m_messagePopup.setTarget(fadeIn + hold + fadeOut);
 	m_messagePopup.setValue(0.0);
+}
+
+void Game::reportError(std::string const& error) {
+	auto const now = Clock::now();
+	for (auto it = m_recentErrors.begin(); it != m_recentErrors.end();) {
+		if (now - it->second > 1s) it = m_recentErrors.erase(it);
+		else ++it;
+	}
+	bool const isNew = m_recentErrors.insert_or_assign(error, now).second;
+	if (isNew) SpdLogger::error(LogSystem::LOGGER, "Caught error, exception={}", error);
+	// Flashing a message restarts its fade-in, so doing that on every frame would keep it invisible
+	if (isNew || m_messagePopup.get() == 0.0) flashMessage("ERROR: " + error);
 }
 
 void Game::dialog(std::string const& text) {
