@@ -282,8 +282,11 @@ jobs:
         run: |
           cd performous/build/windows-x64-debinfo
           cpack -G NSIS64 windows-x64-debinfo
-          $MASTER_ARTIFACT_FILENAME = "Performous-master[${{ inputs.package_complete_version }}]-msvc.exe"
-          $ARTIFACT_FILENAME = "Performous-${{ inputs.package_complete_version }}-msvc.exe"
+          # Tag the artifact with the windows_<buildtype> OS/buildtype token so
+          # it matches the self-labelling filter used to group artifacts in the
+          # PR comment.
+          $MASTER_ARTIFACT_FILENAME = "Performous-master[${{ inputs.package_complete_version }}]-windows_msvc.exe"
+          $ARTIFACT_FILENAME = "Performous-${{ inputs.package_complete_version }}-windows_msvc.exe"
           Copy-Item $(Get-ChildItem -Filter '*win64.exe').Name $MASTER_ARTIFACT_FILENAME
           Rename-Item $(Get-ChildItem -Filter '*win64.exe').Name -NewName $ARTIFACT_FILENAME
           chcp 65001 #set code page to utf-8
@@ -409,8 +412,11 @@ jobs:
         run: |
           cd "${{ env.workpath }}/performous/build"
           "${{ env.workpath }}/msys64/clang64/bin/cpack.exe" -G NSIS64 -DCPACK_MINGW_SYSTEM_PREFIX="${{ env.workpath }}/msys64/clang64" -DCPACK_NSIS_EXECUTABLE="${{ env.workpath }}/msys64/clang64/bin/makensis.exe" -DCMAKE_BUILD_TYPE="RelWithDebInfo" --verbose
-          MASTER_ARTIFACT_FILENAME="Performous-master[${{ inputs.package_complete_version }}]-msys-w64.exe"
-          ARTIFACT_FILENAME="Performous-${{ inputs.package_complete_version }}-msys-w64.exe"
+          # Name the artifact with a windows_<buildtype> structure so
+          # it matches the self-labelling filter used to group artifacts in the
+          # PR commenter.
+          MASTER_ARTIFACT_FILENAME="Performous-master[${{ inputs.package_complete_version }}]-windows_msys-w64.exe"
+          ARTIFACT_FILENAME="Performous-${{ inputs.package_complete_version }}-windows_msys-w64.exe"
           powershell -command "Copy-Item \$(Get-ChildItem -Filter '*win64.exe').Name '${MASTER_ARTIFACT_FILENAME}'"
           powershell -command "Rename-Item \$(Get-ChildItem -Filter '*win64.exe').Name -NewName '${ARTIFACT_FILENAME}'"
           powershell -command "echo ('ARTIFACT_PATH=${{ env.workpath }}/performous/build/${ARTIFACT_FILENAME}') >> \$env:GITHUB_ENV"

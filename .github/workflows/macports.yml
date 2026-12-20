@@ -402,19 +402,15 @@ jobs:
           DSYM_PATH="${{ github.workspace }}/performous/osx-utils/out/Performous-${{ inputs.package_complete_version }}-$(uname -m).dSYM.zip"
           ditto -c -k --keepParent "${{ github.workspace }}/performous/osx-utils/out/Performous.app.dSYM" "${DSYM_PATH}"
           echo "DSYM_PATH=${DSYM_PATH}" >> ${GITHUB_ENV}
-          # Multiple matrix entries can share the same architecture (e.g. arm64 at both intel_target and
-          # arm_target), so the upload-artifact *name* needs to stay unique across the whole workflow run
-          # even though the underlying file on disk keeps its normal name. Only tag non-min builds, so the
-          # canonical intel_target (shipped) artifact name is unchanged from before this matrix was widened.
-          if [[ "${{ matrix.is_min }}" == "true" ]]; then
-            echo "ARTIFACT_NAME=$(basename ${PACKAGE_PATH})" >> ${GITHUB_ENV}
-            echo "MASTER_ARTIFACT_NAME=$(basename ${MASTER_PACKAGE_PATH})" >> ${GITHUB_ENV}
-            echo "DSYM_NAME=$(basename ${DSYM_PATH})" >> ${GITHUB_ENV}
-          else
-            echo "ARTIFACT_NAME=$(basename ${PACKAGE_PATH} .dmg)-macos${{ matrix.target }}.dmg" >> ${GITHUB_ENV}
-            echo "MASTER_ARTIFACT_NAME=$(basename ${MASTER_PACKAGE_PATH} .dmg)-macos${{ matrix.target }}.dmg" >> ${GITHUB_ENV}
-            echo "DSYM_NAME=$(basename ${DSYM_PATH} .dSYM.zip)-macos${{ matrix.target }}.dSYM.zip" >> ${GITHUB_ENV}
-          fi
+          # Name every macOS artifact with a mac_<arch>_<target> structure
+          # before its extension, so all of them match the self-labelling
+          # filter used to group artifacts in the PR commenter.
+          MACOS_ARCH=$(uname -m)
+          MACOS_TARGET="${{ matrix.target }}"
+          MACOS_VERSION="${{ inputs.package_complete_version }}"
+          echo "ARTIFACT_NAME=Performous-${MACOS_VERSION}-mac_${MACOS_ARCH}_${MACOS_TARGET}.dmg" >> ${GITHUB_ENV}
+          echo "MASTER_ARTIFACT_NAME=Performous-master[${MACOS_VERSION}]-mac_${MACOS_ARCH}_${MACOS_TARGET}.dmg" >> ${GITHUB_ENV}
+          echo "DSYM_NAME=Performous-${MACOS_VERSION}-mac_${MACOS_ARCH}_${MACOS_TARGET}.dSYM.zip" >> ${GITHUB_ENV}
       - name: Run unittests directly called.
         run: |
           cd "${{ github.workspace }}/performous/build/testing"
