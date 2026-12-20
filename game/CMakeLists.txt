@@ -210,45 +210,49 @@ endif()
 # Activating webserver
 set(ENABLE_WEBSERVER AUTO CACHE STRING "Use webserver")
 set_property(CACHE ENABLE_WEBSERVER PROPERTY STRINGS AUTO ON OFF)
+set(SELF_BUILT_HTTPLIB "AUTO" CACHE STRING "rule to allow self build of HttpLib (cpp-httplib) dependency [NEVER|AUTO*|ALWAYS]")
 if("AUTO" STREQUAL "${ENABLE_WEBSERVER}")
 	# webserver not requested explicitly, best effort try to find it
-	find_package(cpprestsdk QUIET)
-	if (NOT cpprestsdk_FOUND)
-		find_package(CppRest QUIET)
-	endif()
-	if(cpprestsdk_FOUND OR CppRest_FOUND)
+	find_package(HttpLib QUIET)
+	if(HttpLib_FOUND)
 		message(STATUS "Webserver support: Enabled (automatically found)")
 	else()
-		message(STATUS "Webserver support: Disabled (cpprestsdk not found)")
+		message(STATUS "Webserver support: Disabled (cpp-httplib not found)")
 		SET (ENABLE_WEBSERVER OFF FORCE)
 	endif()
 elseif(ENABLE_WEBSERVER)
-	# webserver explicitly requested, make it mandatory
-	find_package(cpprestsdk)
-	if (NOT cpprestsdk_FOUND)
-		find_package(CppRest QUIET REQUIRED)
+	# webserver explicitly requested, make it mandatory. find_package(HttpLib
+	# REQUIRED) configures with a fatal error when cpp-httplib is missing, so
+	# reaching here without HttpLib_FOUND only happens on a stale cache.
+	find_package(HttpLib REQUIRED)
+	if(NOT HttpLib_FOUND)
+		message(WARNING "Webserver support: cpp-httplib was requested but not found; "
+			"clear the CMake cache or set SELF_BUILT_HTTPLIB=ALWAYS.")
 	endif()
-	if(cpprestsdk_FOUND OR CppRest_FOUND)
-		message(STATUS "Webserver support: Enabled (explicitly enabled)")
-	else()
-	# webserver explicitly disabled
-		message(STATUS "Webserver support: Disabled (explicitly disabled)")
-	endif()
+	message(STATUS "Webserver support: Enabled (explicitly enabled)")
 endif()
 
-# if cpprest is found, add it to the dependencies
-if(cpprestsdk_FOUND OR CppRest_FOUND)
-	# add other required dependencies then
-	# FIXME: move this to the CppRest package includes if possible
-	find_package(Boost 1.70 CONFIG REQUIRED COMPONENTS chrono thread)
-	find_package(OpenSSL REQUIRED)
-	if(cpprestsdk_FOUND)
-		target_link_libraries(performous PRIVATE cpprestsdk::cpprest)
-	else()
-		target_include_directories(performous SYSTEM PRIVATE ${CppRest_INCLUDE_DIRS})
-		target_link_libraries(performous PRIVATE ${CppRest_LIBRARIES})
+# if cpp-httplib is found, add it to the dependencies
+if(HttpLib_FOUND)
+	target_include_directories(performous SYSTEM PRIVATE ${HttpLib_INCLUDE_DIRS})
+	target_link_libraries(performous PRIVATE ${HttpLib_LIBRARIES})
+	# Distros that ship cpp-httplib precompiled (Debian/Ubuntu) bake
+	# CPPHTTPLIB_* defines into the library; the header must be compiled
+	# with the same defines or the ABI will not match.
+	target_compile_definitions(performous PRIVATE ${HttpLib_DEFINITIONS})
+	# The request handlers run on a single-threaded httplib::ThreadPool (see
+	# requesthandler.cc). When cpp-httplib is compiled with OpenSSL support
+	# (CPPHTTPLIB_OPENSSL_SUPPORT, as propagated above for distro prebuilt
+	# libraries), that pool's worker calls OPENSSL_thread_stop(), so OpenSSL
+	# must be linked. Only add it in that case; header-only builds without
+	# OpenSSL support keep the dependency-free link. The define may arrive
+	# from pkg-config with a leading "-D", so strip it before matching.
+	set(_httplib_defs "${HttpLib_DEFINITIONS}")
+	list(TRANSFORM _httplib_defs REPLACE "^-D" "")
+	if("CPPHTTPLIB_OPENSSL_SUPPORT" IN_LIST _httplib_defs)
+		find_package(OpenSSL REQUIRED)
+		target_link_libraries(performous PRIVATE OpenSSL::SSL OpenSSL::Crypto)
 	endif()
-	target_link_libraries(performous PRIVATE Boost::boost Boost::chrono OpenSSL::SSL OpenSSL::Crypto)
 	add_definitions("-DUSE_WEBSERVER")
 endif()
 
@@ -294,7 +298,7 @@ set(ENABLE_QRCODE AUTO CACHE STRING "QR codes on screen")
 set_property(CACHE ENABLE_QRCODE PROPERTY STRINGS AUTO ON OFF)
 # Only the webserver and Net Mike use QR codes, so they are left out without both, whatever ENABLE_QRCODE says.
 # Anything else that comes to use them belongs in this condition.
-if(cpprestsdk_FOUND OR CppRest_FOUND OR TARGET netmike_hub)
+if(HttpLib_FOUND OR TARGET netmike_hub)
 	set(QRCODE_NEEDED TRUE)
 else()
 	set(QRCODE_NEEDED FALSE)
