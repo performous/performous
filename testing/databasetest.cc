@@ -177,6 +177,7 @@ TEST_F(UnitTest_Database, AddingNoSongThrows) {
 TEST_F(UnitTest_Database, NoSongReachesNoHiscoreAndSavesNone) {
 	config["game/difficulty"] = ConfigItem(static_cast<unsigned short>(0));
 	config["game/highscore_minimum"] = ConfigItem(static_cast<unsigned short>(0));
+	config["game/highscore_maximum_stored_scores"] = ConfigItem(static_cast<unsigned short>(16));
 	write(document(players, songs, hiscores));
 	{
 		Database database(file());
