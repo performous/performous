@@ -4,6 +4,7 @@
 #include "i18n.hh"
 #include "log.hh"
 
+#include <optional>
 #include <regex>
 #include <stdexcept>
 #include <unicode/unistr.h>
@@ -179,21 +180,43 @@ std::string UnicodeUtil::toTitle (std::string_view str) {
 	return convertToUTF8 (str, "", CaseMapping::TITLE);
 }
 
-void UnicodeUtil::collate (songMetadata& stringmap) {
-	for (auto const& [key, value]: stringmap) { 
-		ConfigItem::StringList termsToCollate = config["game/sorting_ignore"].sl();
-		std::string pattern = std::string ("^((");
-		for (auto term : termsToCollate) {
-			if (term != termsToCollate.front()) {
-				pattern += std::string("|");
-			}
-			pattern += term;
-			if (term == termsToCollate.back()) {
-				pattern += std::string(")\\s(.+))$");
-			}
+namespace {
+	std::string escapeRegex(std::string const& text) {
+		static std::string const special = "\\^$.|?*+()[]{}";
+		std::string out;
+		for (char c: text) {
+			if (special.find(c) != std::string::npos) out += '\\';
+			out += c;
 		}
-		std::string collatedString = regex_replace(convertToUTF8(value),
-		std::regex(pattern, std::regex_constants::icase), "$3,$2");
-		stringmap[key] = collatedString;
+		return out;
+	}
+
+	/// The pattern for collate(), built once for each list of leading words to ignore rather than for every string.
+	/// Null when the list is empty (nothing to move).
+	std::shared_ptr<std::regex const> collatePattern(ConfigItem::StringList const& terms) {
+		static std::mutex mutex;  // Songs are collated on the song loader thread as well as the main thread
+		static std::optional<ConfigItem::StringList> builtFor;
+		static std::shared_ptr<std::regex const> pattern;
+		std::lock_guard<std::mutex> l(mutex);
+		if (builtFor != terms) {
+			std::string alternatives;
+			for (auto const& term: terms) {
+				if (term.empty()) continue;
+				if (!alternatives.empty()) alternatives += '|';
+				alternatives += escapeRegex(term);
+			}
+			// "The Beatles" -> "Beatles,The"
+			pattern = alternatives.empty() ? nullptr : std::make_shared<std::regex const>("^((" + alternatives + ")\\s(.+))$", std::regex_constants::icase);
+			builtFor = terms;
+		}
+		return pattern;
+	}
+}
+
+void UnicodeUtil::collate (songMetadata& stringmap) {
+	auto const pattern = collatePattern(config["game/sorting_ignore"].sl());
+	for (auto& [key, value]: stringmap) {
+		std::string utf8 = convertToUTF8(value);
+		value = pattern ? std::regex_replace(utf8, *pattern, "$3,$2") : std::move(utf8);
 	}
 }
