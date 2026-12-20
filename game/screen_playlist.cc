@@ -30,9 +30,6 @@ void ScreenPlaylist::enter() {
 	}
 	keyPressed = false;
 	auto timervalue = config["game/playlist_screen_timeout"].ui();
-	if(timervalue < 0.0) {
-		timervalue = 0.0;
-	}
 	m_nextTimer.setValue(timervalue);
 	overlay_menu.close();
 	getGame().loading(_("Loading song timestamps..."), 0.2f);
@@ -270,7 +267,7 @@ void ScreenPlaylist::draw_menu_options() {
 			if (selanim < 0.0) selanim = 0.0;
 			// Draw the text, dim if option not available
 			{
-				ColorTrans c(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
+				ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
 				theme->option_selected.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.049f);
 				theme->option_selected.draw(window, opt.getName());
 			}
@@ -286,7 +283,7 @@ void ScreenPlaylist::draw_menu_options() {
 		} else {
 			std::string title = opt.getName();
 			SvgTxtTheme& txt = getTextObject(title);
-			ColorTrans c(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
+			ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
 			txt.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.05f);
 			txt.draw(window, title);
 			wcounter = std::max(wcounter, txt.w() + 2.0f * sel_margin); // Calculate the widest entry

@@ -17,7 +17,7 @@ void ScreenPractice::enter() {
 	m_audio.playMusic(getGame(), findFile("practice.ogg"));
 	// draw vu meters
 	for (size_t i = 0, mics = m_audio.analyzers().size(); i < mics; ++i) {
-		auto progressBarPtr = std::unique_ptr<ProgressBar>(std::make_unique<ProgressBar>(findFile("vumeter_bg.svg"), findFile("vumeter_fg.svg"), ProgressBar::Mode::VERTICAL, 0.136, 0.023));
+		auto progressBarPtr = std::unique_ptr<ProgressBar>(std::make_unique<ProgressBar>(findFile("vumeter_bg.svg"), findFile("vumeter_fg.svg"), ProgressBar::Mode::VERTICAL, 0.136f, 0.023f));
 		m_vumeters.push_back(std::move(progressBarPtr));
 	}
 	m_samples.push_back("drum bass");

@@ -459,10 +459,10 @@ void readConfigXML(fs::path const& file, unsigned mode) {
 				}
 				catch (xmlpp::XMLError&) {}
 				if (!hidden) {
-					for (auto& elem : configMenu) {
-						const auto prefix = elem.name + '/';
+					for (auto& menuEntry : configMenu) {
+						const auto prefix = menuEntry.name + '/';
 						if (name.substr(0, prefix.size()) == prefix) {
-							elem.items.push_back(name);
+							menuEntry.items.push_back(name);
 							break;
 						}
 					}

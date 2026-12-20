@@ -183,7 +183,7 @@ LoggerPtr SpdLogger::constructLogger(const LogSystem system) {
 	try {
 		spdlog::register_logger(newLogger);
 	}
-	catch (spdlog::spdlog_ex const& e) {
+	catch (spdlog::spdlog_ex const&) {
 		m_defaultLogger->log(spdlog::level::trace, "Logger for system {} was already registered.", system);
 	}
 	builtLoggers.try_emplace(system, newLogger);

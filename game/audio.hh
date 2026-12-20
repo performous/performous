@@ -178,7 +178,7 @@ class Music {
 	double duration() const;
 	/// Prepare (seek) all tracks to current position, return true when done (nonblocking)
 	bool prepare();
-	void trackFade(std::string const& name, double fadeLevel);
+	void trackFade(std::string const& name, double level);
 	void trackPitchBend(std::string const& name, double pitchFactor);
 
   private:

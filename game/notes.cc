@@ -23,7 +23,7 @@ bool NoteStars::add(Color const& color) {
 	return true;
 }
 
-Note::Note(): begin(getNaN()), end(getNaN()), phase(getNaN()), power(getNaN()), type(Note::Type::NORMAL), note(), notePrev() {}
+Note::Note(): begin(getNaN()), end(getNaN()), phase(getNaN()), power(static_cast<float>(getNaN())), type(Note::Type::NORMAL), note(), notePrev() {}
 
 double Note::diff(double note, double n) { return remainder(n - note, 12.0); }
 double Note::maxScore() const { return scoreMultiplier() * (end - begin); }
@@ -87,13 +87,13 @@ double thresholdForNonzeroScore() {
 	}
 }
 
-float Note::powerFactor(double note) const {
-	return powerFactor(note, thresholdForFullScore(), thresholdForNonzeroScore());
+float Note::powerFactor(double pitch) const {
+	return powerFactor(pitch, thresholdForFullScore(), thresholdForNonzeroScore());
 }
 
-float Note::powerFactor(double note, double thresholdFull, double thresholdNonzero) const {
+float Note::powerFactor(double pitch, double thresholdFull, double thresholdNonzero) const {
 	if (type == Note::Type::FREESTYLE) return 1.0;
-	double error = std::abs(diff(note));
+	double error = std::abs(diff(pitch));
 	return static_cast<float>(clamp((thresholdNonzero - error)/(thresholdNonzero - thresholdFull), 0.0, 1.0));
 }
 

@@ -573,7 +573,7 @@ void Songs::sort_internal(bool descending) {
 
 std::shared_ptr<Song> Songs::currentPtr() const try {
 	return m_filtered.at(static_cast<size_t>(math_cover.getTarget()));
-} catch (std::out_of_range const& e) { return nullptr; }
+} catch (std::out_of_range const&) { return nullptr; }
 
 Song& Songs::current() try {
 	return *m_filtered.at(static_cast<size_t>(math_cover.getTarget()));
