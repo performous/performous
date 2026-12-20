@@ -118,8 +118,7 @@ if(GTest_FOUND)
 	target_include_directories(performous_test SYSTEM PRIVATE ${LibXML++_INCLUDE_DIRS})
 	target_link_libraries(performous_test PRIVATE ${LibXML++_LIBRARIES})
 
-	find_package(Ced REQUIRED)
-	target_link_libraries(performous_test PRIVATE ced)
+	target_link_libraries(performous_test PRIVATE ced) # Found or built by game/CMakeLists.txt
 
 	find_package(Spdlog REQUIRED MODULE)
 
