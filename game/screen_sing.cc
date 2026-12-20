@@ -362,7 +362,7 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 			else if (type == input::DevType::DANCEPAD)
 				m_instruments.push_back(std::make_unique<DanceGraph>(getGame(), m_audio, *m_song, dev));
 			else if (type != input::DevType::GENERIC)
-				m_instruments.push_back(std::make_unique<GuitarGraph>(getGame(), m_audio, *m_song, dev, m_instruments.size()));
+				m_instruments.push_back(std::make_unique<GuitarGraph>(getGame(), m_audio, *m_song, dev, static_cast<int>(m_instruments.size())));
 		}
 	}
 

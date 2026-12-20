@@ -281,6 +281,10 @@ namespace {
 		std::string languageName = (val != autoLanguageType) ? item.getEnumName() : "Auto";
 		return languageName;
 	}
+	std::string getValue_highscore_maximum_stored_scores(ConfigItem const& item) {
+		auto const value = item.ui();
+		return value == 0 ? _("Unlimited") : std::to_string(value);
+	}
 	std::string getValue_audio_backend(ConfigItem const& item) {
 		if (item.getName() != "audio/backend")
 			throw std::logic_error("getValue_audio_backend: item must be 'audio/backend' but is '" + item.getName() + "'");
@@ -473,10 +477,10 @@ void readConfigXML(fs::path const& file, unsigned mode) {
 				}
 				catch (xmlpp::XMLError&) {}
 				if (!hidden) {
-					for (auto& elem : configMenu) {
-						const auto prefix = elem.name + '/';
+					for (auto& menuEntry : configMenu) {
+						const auto prefix = menuEntry.name + '/';
 						if (name.substr(0, prefix.size()) == prefix) {
-							elem.items.push_back(name);
+							menuEntry.items.push_back(name);
 							break;
 						}
 					}
@@ -485,6 +489,8 @@ void readConfigXML(fs::path const& file, unsigned mode) {
 					item.setGetValueFunction(getValue_language);
 				else if (item.getName() == "audio/backend")
 					item.setGetValueFunction(getValue_audio_backend);
+				else if (item.getName() == "game/highscore_maximum_stored_scores")
+					item.setGetValueFunction(getValue_highscore_maximum_stored_scores);
 			}
 			else {
 				if (it == config.end()) {

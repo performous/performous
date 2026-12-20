@@ -367,7 +367,9 @@ void ScreenSongs::draw() {
 std::string ScreenSongs::getHighScoreText() const {
 	auto const scores = m_database.queryPerSongHiscore(m_songs.currentPtr());
 	auto const datetimeFormat = config["game/datetime_format"].so();
-	auto const maxLines = 8;
+	// The list fits about this many scores per track. Older versions never kept more, but with
+	// game/highscore_maximum_stored_scores at 0 (no limit) a song can have many more.
+	auto const maxScoresPerTrack = 16u;
 
 	// Reorder hiscores by track / score
 	std::map<std::string, std::multiset<HiscoreItem>> scoresByTrack;
@@ -386,20 +388,20 @@ std::string ScreenSongs::getHighScoreText() const {
 		}
 	};
 	std::string ret;
-	auto n = 0;
-	for (auto const& [track, scores]: scoresByTrack) {
+	for (auto const& [track, trackScores]: scoresByTrack) {
 		fmt::format_to(std::back_inserter(ret), "{}:\n", track);  // The part of the song played, e.g: "Vocals"
-		// One line for each player score
-		for (auto const& score: scores) {
+		// One line for each player score, best first
+		auto shown = 0u;
+		for (auto const& score: trackScores) {
+			if (shown++ == maxScoresPerTrack) {
+				break;
+			}
 			fmt::format_to(std::back_inserter(ret), "{:>10L}\t", score.score);   // score
 			playerFormatter(ret, score.playerid);                                // player name
 			timeFormatter(ret, score.unixtime);                                  // date-stamp
 			ret.append("\n");
 		}
 		ret.append("\n");
-		if(++n == maxLines) {
-			break;
-		}
 	}
 
 	return ret;

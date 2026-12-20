@@ -11,6 +11,8 @@
 #include <mutex>
 #include <set>
 #include <sstream>
+#include <stdexcept>
+#include <string>
 #include <regex>
 
 #include <boost/range.hpp>
@@ -197,15 +199,13 @@ void PathCache::pathInit() {
 	}
 	if (Platform::currentOS() == Platform::HostOS::OS_MAC) {
 		Lock l(m_mutex);
-		char const* p = getenv("XDG_CONFIG_HOME");
-		fs::path oldConf = (p ? p : home / ".config/performous");
+		fs::path oldConf = oldMacConfigDir(home, getenv("XDG_CONFIG_HOME"));
 		if (fs::is_directory(oldConf)) {
 			SpdLogger::info(LogSystem::FILESYSTEM, "Configuration files found in old location, path={}", oldConf);
 			conf = home / "Library" / "Preferences" / "Performous";
 			if (bootstrapping) {
-				copyDirectoryRecursively(oldConf, conf);
 				try {
-					fs::remove_all(oldConf);
+					migrateConfigDir(oldConf, conf);
 					fs::path oldCache = (home / ".cache/performous");
 					fs::remove_all(oldCache);
 					didMigrateConfig = true;
@@ -236,8 +236,8 @@ void PathCache::pathInit() {
 		}
 		// Adding paths from config file (during bootstrap config options are not yet available)
 		if (!bootstrapping) {
-			auto const& conf = config["paths/system"].sl();
-			for (std::string const& dir: conf) dirs.splice(dirs.end(), pathExpand(dir));
+			auto const& configPaths = config["paths/system"].sl();
+			for (std::string const& dir: configPaths) dirs.splice(dirs.end(), pathExpand(dir));
 		}
 		// Check if they actually exist and print debug
 		paths.clear();
@@ -273,16 +273,20 @@ void copyDirectoryRecursively(const fs::path& sourceDir, const fs::path& destina
 	if (!fs::create_directory(destinationDir) && !fs::exists(destinationDir)) {
 		throw std::runtime_error("Cannot create destination directory " + destinationDir.string());
 	}
-	for (const auto& dirEnt : fs::recursive_directory_iterator{sourceDir}) {
+	// Without its final slash, if any, so that the paths below are relative to it. A path that starts
+	// with a slash would make destinationDir / relativePath a path from the root folder.
+	fs::path source = sourceDir.lexically_normal();
+	if (!source.has_filename() && source.has_parent_path()) source = source.parent_path();
+	for (const auto& dirEnt : fs::recursive_directory_iterator{source}) {
 		const auto& path = dirEnt.path();
-		auto relativePathStr = replaceFirst(path.string(), sourceDir.string(), "");
+		auto const relativePath = path.lexically_relative(source);
 
 		try {
 			if (!fs::is_directory(path)) {
-				fs::copy_file(path, destinationDir / relativePathStr);
+				fs::copy_file(path, destinationDir / relativePath);
 			}
 			else {
-				create_directory(destinationDir / relativePathStr, path);
+				create_directory(destinationDir / relativePath, path);
 			}
 		} catch (...) {
 			throw std::runtime_error("Cannot copy file " + path.string() + ", because it already exists in the destination folder.");
@@ -290,8 +294,26 @@ void copyDirectoryRecursively(const fs::path& sourceDir, const fs::path& destina
 	}
 }
 
+fs::path oldMacConfigDir(fs::path const& home, char const* xdgConfigHome) {
+	// XDG_CONFIG_HOME holds the configuration of every application, so only its performous folder is ours.
+	fs::path const configHome = (xdgConfigHome && *xdgConfigHome) ? fs::path(xdgConfigHome) : home / ".config";
+	return configHome / performous;
+}
+
+void migrateConfigDir(fs::path const& oldConf, fs::path const& newConf) {
+	copyDirectoryRecursively(oldConf, newConf);
+	fs::remove_all(oldConf);
+}
+
 // void pathBootstrap() { Lock l(mutex); cache.pathBootstrap(); }
 // void pathInit() { Lock l(mutex); cache.pathInit(); }
+
+std::int64_t lastWriteTime(fs::path const& path) noexcept {
+	std::error_code ec;
+	auto const time = fs::last_write_time(path, ec);
+	if (ec) return 0;
+	return static_cast<std::int64_t>(time.time_since_epoch().count());  // .count() can be __int128 (macOS)
+}
 
 std::string formatPath(const fs::path& target) {
 	if (target.empty()) {
@@ -404,7 +426,7 @@ Paths getThemePaths() {
 
 fs::path findFile(fs::path const& filename) {
 	if (filename.empty()) throw std::logic_error("findFile expects a filename.");
-	if (filename.is_absolute()) throw std::logic_error("findFile expects a filename without path.");
+	if (filename.has_root_path()) throw std::logic_error("findFile expects a filename without path.");
 	Paths list;
 	for (fs::path p: getThemePaths()) {
 		p /= filename;
@@ -417,8 +439,25 @@ fs::path findFile(fs::path const& filename) {
 	throw std::runtime_error("Cannot find file \"" + filename.string() + "\" in Performous theme or data folders");
 }
 
+/// Find a file for the web server, looking only in the themes' "www" folders.
+/// Searches "www" and its js, css, images and fonts subfolders, in the current theme and then
+/// the default theme. Nothing outside those folders is ever returned, as we don't trust the request.
+fs::path findWebFile(std::string const& name) {
+	// ':' covers Windows drives (X:foo) and alternate data streams (foo::$DATA)
+	if (name.empty() || name.find_first_of("/\\:") != std::string::npos)
+		throw std::runtime_error("Invalid web file name");
+	const fs::path themes = "themes";
+	for (fs::path const& theme : {themes / config["game/theme"].getEnumName(), themes / "default"})
+		for (char const* sub : {"", "js", "css", "images", "fonts"})
+			for (fs::path const& root : PathCache::getPaths()) {
+				fs::path p = root / theme / "www" / sub / name;
+				if (fs::is_regular_file(p)) return p;
+			}
+	throw std::runtime_error("Cannot find web file \"" + name + "\"");
+}
+
 Paths listFiles(fs::path const& dir) {
-	if (dir.is_absolute()) throw std::logic_error("listFiles expects a folder name without path.");
+	if (dir.has_root_path()) throw std::logic_error("listFiles expects a folder name without path.");
 	std::set<fs::path> found; // Filenames already found
 	Paths files; // Full paths of files found
 	for (fs::path path: getThemePaths()) {

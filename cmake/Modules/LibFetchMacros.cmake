@@ -28,7 +28,7 @@ function (libfetch_git_pkg PREFIX)
 		endif()
 	endforeach()
 
-	string(TOLOWER ${PREFIX}-src pkgname)
+	string(TOLOWER ${PREFIX} pkgname)
 
 	if (NOT pkgrepository OR NOT pkgreference)
 		message(FATAL_ERROR "libfetch_git_pkg requires attributes REPOSITORY and REFERENCE.")
@@ -43,10 +43,10 @@ function (libfetch_git_pkg PREFIX)
 	set(${PREFIX}_VERSION ${pkgreference} PARENT_SCOPE)
 
 	FetchContent_Declare(${pkgname}
-		GIT_REPOSITORY ${pkgrepository}
-		GIT_SHALLOW    TRUE
-		GIT_TAG        ${pkgreference}
-		SOURCE_DIR     ${pkgname}-src
+		GIT_REPOSITORY         ${pkgrepository}
+		GIT_SHALLOW            TRUE
+		GIT_TAG                ${pkgreference}
+		UPDATE_DISCONNECTED    FALSE
 	)
 
 	FetchContent_MakeAvailable(${pkgname})

@@ -66,6 +66,10 @@ Paths getThemePaths();  ///< Get the data/theme file search path (includes curre
 
 std::string formatPath(const fs::path& target);
 
+/// Modification time of a file or folder, in the filesystem clock's native ticks; 0 if it does not exist or cannot be read.
+/// Only meant for comparing with an earlier value from the same build (the song cache).
+std::int64_t lastWriteTime(fs::path const& path) noexcept;
+
 // Make std::filesystem::path formattable.
 template <>
 struct fmt::formatter<std::filesystem::path>: formatter<std::string_view>
@@ -100,9 +104,21 @@ std::list<std::string> getThemes();  ///< Find all theme folders and return them
 /// Recursively copies a folder, throws on error.
 void copyDirectoryRecursively(const fs::path& sourceDir, const fs::path& destinationDir);
 
+/// Where older macOS versions kept the user's configuration: the performous folder of XDG_CONFIG_HOME,
+/// or of ~/.config when XDG_CONFIG_HOME is not set (xdgConfigHome may be null).
+fs::path oldMacConfigDir(fs::path const& home, char const* xdgConfigHome);
+
+/// Copies the old configuration folder into newConf, then removes the old folder. Throws on error.
+void migrateConfigDir(fs::path const& oldConf, fs::path const& newConf);
+
 fs::path execname(); ///< Get the path and filename of the main executable.
 
 fs::path findFile(fs::path const& filename);  ///< Look for the specified file in theme and data folders.
+
+/// Find a file for the web server, looking only in the themes' "www" folders.
+/// Searches "www" and its js, css, images and fonts subfolders, in the current theme and then
+/// the default theme. Nothing outside those folders is ever returned, as we don't trust the request.
+fs::path findWebFile(std::string const& name);
 
 BinaryBuffer readFile(fs::path const& path); ///< Reads a file into a buffer. 
 

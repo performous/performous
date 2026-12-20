@@ -21,7 +21,17 @@ namespace {
 	void readPngHelper(png_structp pngPtr, png_bytep data, png_size_t length) {
 		static_cast<std::istream*>(png_get_io_ptr(pngPtr))->read((char*)data, static_cast<std::streamsize>(length));
 	}
-	void loadPNG_internal(png_structp pngPtr, png_infop infoPtr, std::ifstream& file, Bitmap& bitmap, std::vector<png_bytep>& rows) {
+	// The functions that call setjmp only call libpng or libjpeg. A library error longjmps back
+	// to their setjmp, which would skip the destructors of any C++ object created in between.
+	// They must not be inlined, or the setjmp would end up in a caller that does own such objects.
+#ifdef _MSC_VER
+	#define SETJMP_FUNCTION __declspec(noinline)
+	#pragma warning(push)
+	#pragma warning(disable: 4611)  // setjmp with C++ objects: the SETJMP_FUNCTIONs create none.
+#else
+	#define SETJMP_FUNCTION __attribute__((noinline))
+#endif
+	SETJMP_FUNCTION void readPNGHeader(png_structp pngPtr, png_infop infoPtr, std::ifstream& file) {
 		if (setjmp(png_jmpbuf(pngPtr))) throw std::runtime_error("Reading PNG failed");
 		png_set_read_fn(pngPtr,(png_voidp)&file, readPngHelper);
 		png_read_info(pngPtr, infoPtr);
@@ -29,13 +39,14 @@ namespace {
 		png_set_strip_16(pngPtr);  // Strip everything down to 8 bit/component
 		png_set_gray_to_rgb(pngPtr);  // Convert even grayscale to RGB(A)
 		png_set_filler(pngPtr, 0xFF, PNG_FILLER_AFTER); // Add alpha channel if it is missing
-		bitmap.resize(png_get_image_width(pngPtr, infoPtr), png_get_image_height(pngPtr, infoPtr));
-		rows.resize(bitmap.height);
-		for (unsigned y = 0; y < bitmap.height; ++y) rows[y] = reinterpret_cast<png_bytep>(&bitmap.buf[std::size_t{y} * bitmap.width * 4]);
+	}
+
+	SETJMP_FUNCTION void readPNGRows(png_structp pngPtr, std::vector<png_bytep>& rows) {
+		if (setjmp(png_jmpbuf(pngPtr))) throw std::runtime_error("Reading PNG failed");
 		png_read_image(pngPtr, &rows[0]);
 	}
 
-	static void writePNG_internal(png_structp pngPtr, png_infop infoPtr, std::ofstream& file, unsigned w, unsigned h, int colorType, std::vector<png_bytep>& rows) {
+	SETJMP_FUNCTION void writePNG_internal(png_structp pngPtr, png_infop infoPtr, std::ofstream& file, unsigned w, unsigned h, int colorType, std::vector<png_bytep>& rows) {
 		// There must be no objects initialized within this function because longjmp will mess them up
 		if (setjmp(png_jmpbuf(pngPtr))) throw std::runtime_error("Writing PNG failed");
 		png_set_write_fn(pngPtr, &file, writePngHelper, nullptr);
@@ -45,10 +56,17 @@ namespace {
 		png_write_end(pngPtr, nullptr);
 	}
 
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable: 4324)  // Padding before setjmp_buffer, which MSVC aligns to 16 bytes; pub must stay first.
+#endif
 	struct my_jpeg_error_mgr {
 		struct jpeg_error_mgr pub;	/* "public" fields */
 		jmp_buf setjmp_buffer;	/* for return to caller */
 	};
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 	typedef struct my_jpeg_error_mgr * my_jpeg_error_mgr_ptr;
 
@@ -92,6 +110,32 @@ namespace {
 		src->next_input_byte = static_cast<JOCTET*>(buffer);
 	}
 	#endif
+
+	/// Creates the decompressor and reads the header. Returns false on a libjpeg error.
+	SETJMP_FUNCTION bool readJPEGHeader(jpeg_decompress_struct& cinfo, my_jpeg_error_mgr& jerr, unsigned char* data, std::size_t size) {
+		if (setjmp(jerr.setjmp_buffer)) return false;
+		jpeg_create_decompress(&cinfo);
+		jpeg_mem_src(&cinfo, data, static_cast<long unsigned>(size));
+		if (jpeg_read_header(&cinfo, TRUE) != JPEG_HEADER_OK) return false;
+		if (cinfo.num_components == 1) {
+			cinfo.out_color_space = JCS_RGB;  // Monochrome images will be promoted to RGB (wasteful, but simple)
+		}
+		jpeg_start_decompress(&cinfo);
+		return true;
+	}
+
+	/// Decodes all rows into out, stride bytes apart. Returns false on a libjpeg error.
+	SETJMP_FUNCTION bool readJPEGRows(jpeg_decompress_struct& cinfo, my_jpeg_error_mgr& jerr, unsigned char* out, unsigned stride) {
+		if (setjmp(jerr.setjmp_buffer)) return false;
+		while (cinfo.output_scanline < cinfo.output_height) {
+			unsigned char* row = out + std::size_t{cinfo.output_scanline} * stride;
+			jpeg_read_scanlines(&cinfo, &row, 1);
+		}
+		return true;
+	}
+#ifdef _MSC_VER
+	#pragma warning(pop)
+#endif
 }
 
 void writePNG(fs::path const& filename, Bitmap const& img, unsigned stride) {
@@ -115,10 +159,9 @@ void writePNG(fs::path const& filename, Bitmap const& img, unsigned stride) {
 	// Construct row pointers
 	bool reverse = img.bottomFirst;
 	if (stride == 0) stride = img.width * bpp;
-	unsigned pos = reverse ? img.height * stride : -stride;
 	for (unsigned y = 0; y < img.height; ++y) {
-		pos += (reverse ? -stride : stride);
-		rows[y] = (png_bytep)(&img.data()[pos]);
+		unsigned row = reverse ? img.height - 1 - y : y;
+		rows[y] = (png_bytep)(&img.data()[std::size_t{row} * stride]);
 	}
 	// Initialize libpng structures
 	png_structp pngPtr = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
@@ -154,8 +197,11 @@ void loadPNG(Bitmap& bitmap, fs::path const& filename) {
 	} cleanup(pngPtr, infoPtr);
 	infoPtr = png_create_info_struct(pngPtr);
 	if (!infoPtr) throw std::runtime_error("png_create_info_struct failed");
-	std::vector<png_bytep> rows;
-	loadPNG_internal(pngPtr, infoPtr, file, bitmap, rows);
+	readPNGHeader(pngPtr, infoPtr, file);
+	bitmap.resize(png_get_image_width(pngPtr, infoPtr), png_get_image_height(pngPtr, infoPtr));
+	std::vector<png_bytep> rows(bitmap.height);
+	for (unsigned y = 0; y < bitmap.height; ++y) rows[y] = reinterpret_cast<png_bytep>(&bitmap.buf[std::size_t{y} * bitmap.width * 4]);
+	readPNGRows(pngPtr, rows);
 }
 
 void loadJPEG(Bitmap& bitmap, fs::path const& filename) {
@@ -163,33 +209,19 @@ void loadJPEG(Bitmap& bitmap, fs::path const& filename) {
 	bitmap.fmt = pix::Format::RGB;
 	struct my_jpeg_error_mgr jerr;
 	BinaryBuffer data = readFile(filename);
-	jpeg_decompress_struct cinfo;
+	jpeg_decompress_struct cinfo{};  // Zeroed, so destroying it is safe even if creating it failed
 	cinfo.err = jpeg_std_error(&jerr.pub);
 	jerr.pub.error_exit = my_jpeg_error_exit;
-	if (setjmp(jerr.setjmp_buffer)) {
-		jpeg_destroy_decompress(&cinfo);
+	struct Cleanup {
+		jpeg_decompress_struct& cinfo;
+		~Cleanup() { jpeg_destroy_decompress(&cinfo); }
+	} cleanup{cinfo};
+	if (!readJPEGHeader(cinfo, jerr, data.data(), data.size()))
+		throw std::runtime_error("Error in libjpeg when reading the header of " + filename.string());
+	bitmap.resize(cinfo.output_width, cinfo.output_height);
+	unsigned stride = (bitmap.width * 3 + 3) & ~3u;  // Number of bytes per row (word-aligned)
+	if (!readJPEGRows(cinfo, jerr, &bitmap.buf[0], stride))
 		throw std::runtime_error("Error in libjpeg when decoding " + filename.string());
-	}
-	jpeg_create_decompress(&cinfo);
-	try {
-		jpeg_mem_src(&cinfo, data.data(), static_cast<long unsigned>(data.size()));
-		if (jpeg_read_header(&cinfo, TRUE) != JPEG_HEADER_OK) throw std::runtime_error("Cannot read header of " + filename.string());
-		if (cinfo.num_components == 1) {
-			cinfo.out_color_space = JCS_RGB;  // Monochrome images will be promoted to RGB (wasteful, but simple)
-		}
-		jpeg_start_decompress(&cinfo);
-		bitmap.resize(cinfo.output_width, cinfo.output_height);
-		unsigned stride = (bitmap.width * 3 + 3) & ~3u;  // Number of bytes per row (word-aligned)
-		unsigned char* ptr = &bitmap.buf[0];
-		while (cinfo.output_scanline < bitmap.height) {
-			jpeg_read_scanlines(&cinfo, &ptr, 1);
-			ptr += stride;
-		}
-	} catch (...) {
-		jpeg_destroy_decompress(&cinfo);  // C++ exceptions (bad header, oversized image) bypass the setjmp handler
-		throw;
-	}
-	jpeg_destroy_decompress(&cinfo);
 }
 
 /**
@@ -310,9 +342,9 @@ const std::string &getImageMimeType(const std::string &filePath)
 	return ImageTypeMime[static_cast<size_t>(ImageType::UNKNOWN)];
 }
 
-void Bitmap::crop(const unsigned width, const unsigned height, const unsigned x, const unsigned y) {
+void Bitmap::crop(const unsigned newWidth, const unsigned newHeight, const unsigned x, const unsigned y) {
 	if (ptr) throw std::logic_error("Cannot Bitmap::crop foreign pointers.");
-	if (x + width > this->width || y+ height > this->height)
+	if (x + newWidth > this->width || y + newHeight > this->height)
 		throw std::logic_error("Cannot crop to a size bigger then source image.");
 
 	unsigned char bpp;
@@ -325,8 +357,8 @@ void Bitmap::crop(const unsigned width, const unsigned height, const unsigned x,
 	}
 
 	unsigned newpos = 0;
-	for (unsigned row = y; row < y + height; row++) {
-		for (unsigned col = x; col < x + width; col++) {
+	for (unsigned row = y; row < y + newHeight; row++) {
+		for (unsigned col = x; col < x + newWidth; col++) {
 			for (unsigned char subp = 0; subp < bpp; subp++) {
 				unsigned oldpos = (row * this->width + col) * bpp + subp;
 				if (oldpos != newpos) {
@@ -336,13 +368,13 @@ void Bitmap::crop(const unsigned width, const unsigned height, const unsigned x,
 			}
 		}
 	}
-	this->width = width;
-	this->height = height;
+	this->width = newWidth;
+	this->height = newHeight;
 }
 
 void Bitmap::copyFromCairo(cairo_surface_t* surface) {
-	unsigned width = static_cast<unsigned>(cairo_image_surface_get_width(surface));
-	unsigned height = static_cast<unsigned>(cairo_image_surface_get_height(surface));
-	resize(width, height);
+	unsigned surfaceWidth = static_cast<unsigned>(cairo_image_surface_get_width(surface));
+	unsigned surfaceHeight = static_cast<unsigned>(cairo_image_surface_get_height(surface));
+	resize(surfaceWidth, surfaceHeight);
 	std::memcpy(&buf[0], cairo_image_surface_get_data(surface), buf.size());
 }

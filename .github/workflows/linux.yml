@@ -95,8 +95,6 @@ jobs:
       matrix:
         include:
           - os: ubuntu
-            version: 20.04
-          - os: ubuntu
             version: 22.04
           - os: ubuntu
             version: 24.04
@@ -118,6 +116,8 @@ jobs:
             version: 43
           - os: fedora
             version: 44
+          - os: fedora
+            version: 45
     steps:
       - name: Container name
         run: |

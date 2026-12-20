@@ -9,7 +9,6 @@
 #include <stdexcept>
 
 const unsigned Hiscore::MaximumScorePoints = 10000;
-const unsigned Hiscore::MaximumStoredScores = 16;
 
 bool Hiscore::reachedHiscore(unsigned score, SongId songid, unsigned short level, std::string const& track) const {
 	if (score > MaximumScorePoints) {
@@ -19,13 +18,17 @@ bool Hiscore::reachedHiscore(unsigned score, SongId songid, unsigned short level
 		return false; // come on, did you even try to sing?
 	}
 
+	auto const maximumStoredScores = config["game/highscore_maximum_stored_scores"].ui();
+	if (maximumStoredScores == 0) {
+		return true; // no limit: every score above the minimum is kept
+	}
 	unsigned position = 0;
 	for (auto const& elem: m_hiscore) {
 		if (elem.songid != songid) continue;
 		if (elem.track != track) continue;
 		if (elem.level != level) continue;
 		if (score > elem.score) return true;
-		if (++position >= MaximumStoredScores) return false;
+		if (++position >= maximumStoredScores) return false;
 	}
 	return true; // nothing found for that song -> true
 }

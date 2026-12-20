@@ -54,8 +54,6 @@ else()
 endif()
 if(DEFINED CMAKE_COMPILE_WARNING_AS_ERROR)
 	set(_default_werror ${CMAKE_COMPILE_WARNING_AS_ERROR})
-elseif(WIN32 AND MSVC)
-	set(_default_werror OFF)
 else()
 	set(_default_werror ON)
 endif()
@@ -110,6 +108,8 @@ add_subdirectory(data)
 add_subdirectory(game)
 
 target_compile_options(performous PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wextra> $<$<CXX_COMPILER_ID:gcc>:-fcx-limited-range> $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wconversion>)
+# MSVC flags portable C functions such as getenv and sscanf as unsafe; the _s versions are not portable.
+target_compile_definitions(performous PRIVATE $<$<CXX_COMPILER_ID:MSVC>:_CRT_SECURE_NO_WARNINGS>)
 
 
 add_subdirectory(docs)
@@ -175,7 +175,7 @@ set(CPACK_DEBIAN_PACKAGE_SECTION "Games")
 # RPM specific settings
 set(CPACK_RPM_PACKAGE_GROUP "Amusements/Games")
 
-set(CPACK_RPM_PACKAGE_REQUIRES "cairo-devel, librsvg2-devel, glibmm24-devel, libxml++-devel, boost-devel, SDL2-devel, libepoxy-devel, ffmpeg-devel, portaudio-devel, opencv-devel, portmidi-devel, libjpeg-turbo-devel, pango-devel, libpng-devel, glm-devel, openblas-devel, fftw-devel, cpprest-devel, libwebp-devel")
+set(CPACK_RPM_PACKAGE_REQUIRES "cairo-devel, librsvg2-devel, glibmm24-devel, libxml++-devel, boost-devel, SDL2-devel, libepoxy-devel, ffmpeg-devel, portaudio-devel, opencv-devel, portmidi-devel, libjpeg-turbo-devel, pango-devel, libpng-devel, glm-devel, openblas-devel, fftw-devel, cpp-httplib-devel, libwebp-devel")
 set(CPACK_RPM_PACKAGE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.md")
 
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION "${LC_MESSAGES_DIRS}")
