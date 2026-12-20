@@ -106,9 +106,9 @@ Players const& Database::getPlayers() const {
 }
 
 namespace {
-	/// The song for a log message, which may be about having no song at all
+	/// The song for a log message, which may be about having no song at all.
 	std::string describe(SongPtr const& s) {
-		return s ? "artist=" + s->artist + ", title=" + s->title : "no song given";
+		return s ? "artist=" + s->artist + ", title=" + s->title + ", file=" + s->filename.string() : "no song given";
 	}
 }
 
