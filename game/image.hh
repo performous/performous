@@ -49,18 +49,20 @@ struct Bitmap {
 		std::swap(timestamp, b.timestamp);
 		std::swap(fmt, b.fmt);
 		std::swap(m_isText, b.m_isText);
+		std::swap(linearPremul, b.linearPremul);
 	}
 	unsigned char const* data() const { return ptr ? ptr : buf.data(); }
 	unsigned char* data() { return ptr ? ptr : buf.data(); }
 	void copyFromCairo(cairo_surface_t* surface);
 	void crop(const unsigned newWidth, const unsigned newHeight, const unsigned x, const unsigned y);
 	void cropToSquare();  ///< Keep the middle. Pictures that are nearly square already are left as they are.
+	float renderScale() const;
 	bool isText() const { return m_isText; }
   private:
 	bool m_isText;
 };
 
-enum class ImageType { UNKNOWN, BMP, GIF, ICON, PNG, JPEG, SVG, WEBP,  _INVALID };  // Types of images we can identify
+enum class ImageType { UNKNOWN, BMP, GIF, ICON, PNG, JPEG, SVG, WEBP, _INVALID };  // Types of images we can identify
 const std::vector<std::string> ImageTypeMime{ "application/octet-stream", "image/bmp", "image/gif", "image/x-icon", "image/png", "image/jpg", "image/svg+xml", "image/webp" };  // Ordering must match ImageType
 
 

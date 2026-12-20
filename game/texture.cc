@@ -369,11 +369,26 @@ void Texture::load(Bitmap const& bitmap) {
 	// Initialize dimensions
 	m_width = static_cast<float>(bitmap.width);
 	m_height = static_cast<float>(bitmap.height);
-	if (!floatingEqual(bitmap.ar, 0.0f) || (!floatingEqual(bitmap.width, 0.0f) && !floatingEqual(bitmap.height, 0.0f))) {
-		dimensions = Dimensions(bitmap.ar).middle().center().fitInside(1.0f, 1.0f);
+	if (!almostEqual(bitmap.ar, 0.0f) || (bitmap.width != 0 && bitmap.height != 0)) {
+		float textureWidth = 0.0f;
+		float textureHeight = 0.0f;
+		float _ar = bitmap.ar;
+		if (almostEqual(bitmap.ar, 0.0f)) {
+			_ar =  m_width / m_height;
+		}
+		textureWidth = m_width / bitmap.renderScale() / Window::screenW();
+		textureHeight = textureWidth / _ar;
+		if (dimensions.w() < 0.0f || dimensions.h() < 0.0f) {
+			dimensions = Dimensions(_ar).middle().center().fitInside(textureWidth, textureHeight);
+// 			fitInside(textureWidth, textureHeight.rawValue());
+		}
+		else {
+// 			dimensions = Dimensions(_ar).middle().center();
+// 			.fixedHeight(1.0f);
+		}
 	}
-	m_premultiplied = bitmap.linearPremul;
 
+	m_premultiplied = bitmap.linearPremul;
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(type(), id());
 

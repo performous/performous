@@ -1,4 +1,6 @@
+#include "configuration.hh"
 #include "fs.hh"
+#include "graphic/window.hh"
 #include "image.hh"
 #include "log.hh"
 
@@ -233,7 +235,7 @@ void writePNG(fs::path const& filename, Bitmap const& img, unsigned stride) {
 void loadPNG(Bitmap& bitmap, fs::path const& filename) {
 	SpdLogger::debug(LogSystem::IMAGE, "Loading PNG file, path={}", filename);
 	// A hack to assume linear premultiplied data if file extension is .premul.png (used for cached SVGs)
-	if (filename.stem().extension() == "premul") bitmap.linearPremul = true;
+	if (filename.stem().extension() == ".premul") bitmap.linearPremul = true;
 	std::ifstream file(filename.string(), std::ios::binary);
 	loadPNG(bitmap, file);
 }
@@ -408,4 +410,13 @@ void Bitmap::copyFromCairo(cairo_surface_t* surface) {
 	unsigned surfaceHeight = static_cast<unsigned>(cairo_image_surface_get_height(surface));
 	resize(surfaceWidth, surfaceHeight);
 	std::memcpy(&buf[0], cairo_image_surface_get_data(surface), buf.size());
+float Bitmap::renderScale() const {
+	float ret = Window::hiDPIScale();
+	if (isText()) {
+		ret *= config["graphic/text_lod"].f() * 2.0f;
+		}
+		else if (linearPremul) {
+		ret *= config["graphic/svg_lod"].f();
+	}
+	return ret;
 }
