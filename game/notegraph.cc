@@ -235,7 +235,7 @@ void NoteGraph::drawWaves(Window& window, Database const& database) {
 		double oldval = getNaN();
 		glutil::VertexArray va;
 		auto noteIt = m_vocal.notes.begin();
-		glmath::vec4 c(player.m_color.r, player.m_color.g, player.m_color.b, 1.0f);
+		glm::vec4 c(player.m_color.r, player.m_color.g, player.m_color.b, 1.0f);
 		for (; idx < endIdx; ++idx, t += Engine::TIMESTEP) {
 			double const freq = pitch[idx].first;
 			// If freq is NaN, we have nothing to process

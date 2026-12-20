@@ -382,7 +382,7 @@ void DanceGraph::drawBeats(double time) {
 			texCoord -= texCoordStep * (tEnd - future) / (tEnd - tBeg);
 			tEnd = future;
 		}*/
-		glmath::vec4 c(1.0f, 1.0f, 1.0f, static_cast<float>(time2a(tEnd)));
+		glm::vec4 c(1.0f, 1.0f, 1.0f, static_cast<float>(time2a(tEnd)));
 		va.color(c).normal(0.0f, 1.0f, 0.0f).texCoord(0.0f, texCoord).vertex(-w, time2y(tEnd));
 		va.color(c).normal(0.0f, 1.0f, 0.0f).texCoord(1.0f, texCoord).vertex(w, time2y(tEnd));
 	}

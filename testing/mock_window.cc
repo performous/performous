@@ -65,11 +65,11 @@ void Window::updateColor() {
 	return;
 }
 
-void updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& stroke, glmath::vec4 const& newFill, glmath::vec4 const& newStroke) {
+void updateLyricHighlight(glm::vec4 const& fill, glm::vec4 const& stroke, glm::vec4 const& newFill, glm::vec4 const& newStroke) {
 	return;
 }
 
-void updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& stroke) {
+void updateLyricHighlight(glm::vec4 const& fill, glm::vec4 const& stroke) {
 	return;
 }
 

@@ -459,7 +459,7 @@ namespace {
 	void vertexPair(glutil::VertexArray& va, float x, float y, Color color, float ty, float fretW = fretWid, float zn = 0.0f) {
 		color.a = y2a(y);
 		{
-			glmath::vec4 c(color.r, color.g, color.b, color.a);
+			glm::vec4 c(color.r, color.g, color.b, color.a);
 			va.color(c).texCoord(0.0f, ty).vertex(x - fretW, y, 0.1f + zn);
 			va.color(c).texCoord(1.0f, ty).vertex(x + fretW, y, 0.1f - zn);
 		}
@@ -485,7 +485,7 @@ void GuitarGraph::drawNotes(double time) {
 	}
 	if (time != time) return;  // Check that time is not NaN
 
-	glmath::vec4 neckglow{};  // Used for calculating the average neck color
+	glm::vec4 neckglow{};  // Used for calculating the average neck color
 
 	// Iterate chords
 	for (auto const& chord: m_engine.chords()) {
@@ -567,7 +567,7 @@ void GuitarGraph::drawNeckStuff(double time) {
 				texCoord -= texCoordStep * (tEnd - future) / (tEnd - tBeg);
 				tEnd = future;
 			}
-			glmath::vec4 c = colorize(Color::alpha(time2a(tEnd)), time + tBeg).linear();
+			glm::vec4 c = colorize(Color::alpha(time2a(tEnd)), time + tBeg).linear();
 			va.normal(0.0f, 1.0f, 0.0f).color(c).texCoord(0.0f, texCoord).vertex(-w, time2y(tEnd));
 			va.normal(0.0f, 1.0f, 0.0f).color(c).texCoord(1.0f, texCoord).vertex(w, time2y(tEnd));
 		}
@@ -620,7 +620,7 @@ void GuitarGraph::drawNeckStuff(double time) {
 			float h = flameAnim * 4.0f * fretWid;
 			UseTexture tblock(window, *ftex);
 			glutil::VertexArray va;
-			glmath::vec4 c(1.0f, 1.0f, 1.0f, 1.0f - flameAnim);
+			glm::vec4 c(1.0f, 1.0f, 1.0f, 1.0f - flameAnim);
 			va.texCoord(0.0f, 1.0f).color(c).vertex(x - fretWid, time2y(0.0f), 0.0f);
 			va.texCoord(1.0f, 1.0f).color(c).vertex(x + fretWid, time2y(0.0f), 0.0f);
 			va.texCoord(0.0f, 0.0f).color(c).vertex(x - fretWid, time2y(0.0f), h);
@@ -639,7 +639,7 @@ void GuitarGraph::drawNeckStuff(double time) {
 	float bgcol = static_cast<float>(m_errorMeterFlash.get());
 	// Indicator background
 	{
-		glmath::vec4 c(bgcol, bgcol, bgcol, 0.6f * alpha);
+		glm::vec4 c(bgcol, bgcol, bgcol, 0.6f * alpha);
 		glutil::VertexArray va;
 		va.color(c).texCoord(0.0f,0.0f).vertex(x - thickness, y + maxsize);
 		va.color(c).texCoord(0.0f,0.0f).vertex(x, y + maxsize);
@@ -652,7 +652,7 @@ void GuitarGraph::drawNeckStuff(double time) {
 	if (error != 0.0f) {
 		if (m_errorMeter.get() == m_errorMeter.getTarget()) m_errorMeter.setTarget(0.0);
 		float y1 = 0.0f, y2 = 0.0f;
-		glmath::vec4 c;
+		glm::vec4 c;
 		if (error > 0.0f) { c = glmath::vec4(0.0f, 1.0f, 0.0f, alpha); y2 = -maxsize * error; }
 		else { c = glmath::vec4(1.0f, 0.0f, 0.0f, alpha); y1 = -maxsize * error; }
 		glutil::VertexArray va;

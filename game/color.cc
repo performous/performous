@@ -58,7 +58,7 @@ Color::Color(std::string const& str) {
 	*this = Color(1.0f, 0.0f, 1.0f, 1.0f);
 }
 
-glmath::vec4 Color::linear() const {
+glm::vec4 Color::linear() const {
 	return a * glmath::vec4(r, g, b, 1.0f);
 }
 

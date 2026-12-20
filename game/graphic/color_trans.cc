@@ -4,7 +4,7 @@
 #include "window.hh"
 #include "video_driver.hh"
 
-ColorTrans::ColorTrans(Window& window, glmath::mat4 const& mat)
+ColorTrans::ColorTrans(Window& window, glm::mat4 const& mat)
 : m_window(window), m_old(Global::color) {
 	Global::color = Global::color * mat;
 	window.updateColor();

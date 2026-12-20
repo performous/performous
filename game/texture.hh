@@ -16,6 +16,8 @@
 #include <string>
 #include <vector>
 
+class Window;
+
 /// class for geometry stuff
 class Dimensions {
 	enum class InitStates { NONE, AR, HEIGHTWIDTH, ALL };
@@ -25,8 +27,8 @@ class Dimensions {
 	Dimensions(float ar_ = 0.0f): m_ar(ar_), m_x(), m_w(-1337.0f), m_y(), m_h(-1337.0f), m_xAnchor(), m_screenXAnchor(), m_yAnchor(), m_screenYAnchor()  {}
 	/** Initialize with top-left corner and width & height **/
 	Dimensions(XScreenPos x1, YScreenPos y1, XScreenPos w, YScreenPos h): m_ar(), m_x(x1), m_w(w), m_y(y1), m_h(h), m_xAnchor(XAnchor::LEFT), m_screenXAnchor(), m_yAnchor(YAnchor::TOP), m_screenYAnchor() {
-	m_ar = m_w.rawValue() / m_h.rawValue();
 	SpdLogger::notice(LogSystem::IMAGE, "initialized dimensions from: x1: {}, y1: {}, w: {}, h: {}... ar is: {}", x1, y1, w, h, m_ar);
+		m_ar = m_w.adjustedValue() / m_h.adjustedValue();
 	}
 	/// sets middle
 	Dimensions& middle(XScreenPos x = 0.0f, bool keepAnchor = false);
@@ -92,6 +94,7 @@ class Dimensions {
 	YScreenPos screenY() const;
   private:
 	float m_ar = 0.0f;
+	float adjustedAR() const;
 	XScreenPos m_x, m_w;
 	YScreenPos m_y, m_h;
 	enum class XAnchor { MIDDLE, LEFT, RIGHT } m_xAnchor, m_screenXAnchor;
@@ -101,10 +104,10 @@ class Dimensions {
 
 /// texture coordinates
 struct TexCoords {
-	XScreenPos x1; ///< left
-	YScreenPos y1; ///< top
-	XScreenPos x2; ///< right
-	YScreenPos y2; ///< bottom
+	float x1; ///< left
+	float y1; ///< top
+	float x2; ///< right
+	float y2; ///< bottom
 	/// constructor
 	TexCoords(float x1_ = 0.0f, float y1_ = 0.0f, float x2_ = 1.0f, float y2_ = 1.0f):
 	  x1(x1_), y1(y1_), x2(x2_), y2(y2_) {}
@@ -133,7 +136,7 @@ template <GLenum Type> class OpenGLTexture {
 	GLuint id() const { return m_id; };
 	/// draw in given dimensions, with given texture coordinates
 	void draw(Window&, Dimensions const& dim, TexCoords const& tex = TexCoords()) const;
-	void draw(Window&, Dimensions const& dim, TexCoords const& tex, glmath::mat3 const& matrix) const;
+	void draw(Window&, Dimensions const& dim, TexCoords const& tex, glm::mat3 const& matrix) const;
 	/// draw a subsection of the orig dimensions, cropping by tex
 	void drawCropped(Window&, Dimensions const& orig, TexCoords const& tex) const;
   private:
@@ -169,16 +172,16 @@ template <GLenum Type> void OpenGLTexture<Type>::draw(Window& window, Dimensions
 	glTexParameteri(type(), GL_TEXTURE_WRAP_S, repeating ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 	glTexParameteri(type(), GL_TEXTURE_WRAP_T, repeating ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 	glerror.check("repeat mode");
+	va.texCoord(tex.x1, tex.y1).vertex(dim.x1(), dim.y1());
+	va.texCoord(tex.x2, tex.y1).vertex(dim.x2(), dim.y1());
+	va.texCoord(tex.x1, tex.y2).vertex(dim.x1(), dim.y2());
+	va.texCoord(tex.x2, tex.y2).vertex(dim.x2(), dim.y2());
 
-	va.texCoord(tex.x1.rawValue(), tex.y1.rawValue()).vertex(dim.x1(), dim.y1().rawValue());
-	va.texCoord(tex.x2.rawValue(), tex.y1.rawValue()).vertex(dim.x2(), dim.y1().rawValue());
-	va.texCoord(tex.x1.rawValue(), tex.y2.rawValue()).vertex(dim.x1(), dim.y2().rawValue());
-	va.texCoord(tex.x2.rawValue(), tex.y2.rawValue()).vertex(dim.x2(), dim.y2().rawValue());
 // 	SpdLogger::notice(LogSystem::OPENGL, "draw(Window&, Dimensions&, TexCoords&, mat3&): tex x1: {}, x2: {}, y1: {}, y2:{}", tex.x1, tex.x2, tex.y1, tex.y2);
 	va.draw();
 }
 
-template <GLenum Type> void OpenGLTexture<Type>::draw(Window& window, Dimensions const& dim, TexCoords const& tex, glmath::mat3 const& matrix) const {
+template <GLenum Type> void OpenGLTexture<Type>::draw(Window& window, Dimensions const& dim, TexCoords const& tex, glm::mat3 const& matrix) const {
 	glutil::GLErrorChecker glerror("OpenGLTexture::draw()");
 	glutil::VertexArray va;
 
@@ -191,15 +194,16 @@ template <GLenum Type> void OpenGLTexture<Type>::draw(Window& window, Dimensions
 	glTexParameteri(type(), GL_TEXTURE_WRAP_T, repeating ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 	glerror.check("repeat mode");
 
-	auto const v0 = matrix * glmath::vec3(dim.x1(), dim.y1().rawValue(), 1.0f);
-	auto const v1 = matrix * glmath::vec3(dim.x2(), dim.y1().rawValue(), 1.0f);
-	auto const v2 = matrix * glmath::vec3(dim.x1(), dim.y2().rawValue(), 1.0f);
-	auto const v3 = matrix * glmath::vec3(dim.x2(), dim.y2().rawValue(), 1.0f);
+	auto const v0 = matrix * glmath::vec3(dim.x1(), dim.y1(), 1.0f);
+	auto const v1 = matrix * glmath::vec3(dim.x2(), dim.y1(), 1.0f);
+	auto const v2 = matrix * glmath::vec3(dim.x1(), dim.y2(), 1.0f);
+	auto const v3 = matrix * glmath::vec3(dim.x2(), dim.y2(), 1.0f);
 
-	va.texCoord(tex.x1.rawValue(), tex.y1.rawValue()).vertex(v0);
-	va.texCoord(tex.x2.rawValue(), tex.y1.rawValue()).vertex(v1);
-	va.texCoord(tex.x1.rawValue(), tex.y2.rawValue()).vertex(v2);
-	va.texCoord(tex.x2.rawValue(), tex.y2.rawValue()).vertex(v3);
+
+	va.texCoord(tex.x1, tex.y1).vertex(v0);
+	va.texCoord(tex.x2, tex.y1).vertex(v1);
+	va.texCoord(tex.x1, tex.y2).vertex(v2);
+	va.texCoord(tex.x2, tex.y2).vertex(v3);
 	va.draw();
 }
 
@@ -243,7 +247,7 @@ public:
 	bool empty() const { return m_width * m_height == 0.f; } ///< Test if the loading has failed
 	/// draws texture
 	void draw(Window&) const;
-	void draw(Window&, glmath::mat3 const&) const;
+	void draw(Window&, glm::mat3 const&) const;
 	using OpenGLTexture<GL_TEXTURE_2D>::draw;
 	/// loads texture into buffer
 	void load(Bitmap const& bitmap);

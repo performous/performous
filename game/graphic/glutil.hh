@@ -1,11 +1,14 @@
 #pragma once
 
 
-#include "../color.hh"
 #include "glmath.hh"
+#include "../color.hh"
+#include "../screenpos.hh"
+
 #include <epoxy/gl.h>
-#include <string>
+
 #include <iostream>
+#include <string>
 #include <vector>
 
 namespace glutil {
@@ -14,18 +17,18 @@ namespace glutil {
 
 	// Note: if you reorder or otherwise change the contents of this, VertexArray::Draw() must be modified accordingly
 	struct VertexInfo {
-		glmath::vec3 vertPos = glmath::vec3(0.0f);
-		glmath::vec2 vertTexCoord = glmath::vec2(0.0f);
-		glmath::vec3 vertNormal = glmath::vec3(0.0f);
-		glmath::vec4 vertColor = glmath::vec4(1.0f);
+		glm::vec3 vertPos = glmath::vec3(0.0f);
+		glm::vec2 vertTexCoord = glmath::vec2(0.0f);
+		glm::vec3 vertNormal = glmath::vec3(0.0f);
+		glm::vec4 vertColor = glmath::vec4(1.0f);
 	};
 	
 	// Uniform block structs
 	struct shaderMatrices {
-		glmath::mat4 projMatrix; // 0 --- Equals vec4[4].
-		glmath::mat4 mvMatrix; // 64 --- Equals vec4[4].
-		glmath::mat4 normalMatrix; // 128 --- Equals vec4[4], but this one should be converted to mat3 in the shader.
-		glmath::mat4 colorMatrix; // 192 --- Equals vec4[4].
+		glm::mat4 projMatrix; // 0 --- Equals vec4[4].
+		glm::mat4 mvMatrix; // 64 --- Equals vec4[4].
+		glm::mat4 normalMatrix; // 128 --- Equals vec4[4], but this one should be converted to mat3 in the shader.
+		glm::mat4 colorMatrix; // 192 --- Equals vec4[4].
 		
 		static GLsizeiptr size() { return sizeof(shaderMatrices); };
 		static GLintptr offset() { return 0; };
@@ -47,10 +50,10 @@ namespace glutil {
 	}; // 16 bytes
 	
 	struct lyricColorUniforms {
-		glmath::vec4 origFill; // 272
-		glmath::vec4 origStroke; // 288
-		glmath::vec4 newFill; // 304
-		glmath::vec4 newStroke; // 320
+		glm::vec4 origFill; // 272
+		glm::vec4 origStroke; // 288
+		glm::vec4 newFill; // 304
+		glm::vec4 newStroke; // 320
 
 		static GLsizeiptr size() { return sizeof(lyricColorUniforms); };
 		static GLintptr offset() { return alignOffset(stereo3dParams::offset() + stereo3dParams::size()); };
@@ -64,7 +67,7 @@ namespace glutil {
 		float hitAnim; // 340
 		float clock; // 344
 		float scale; // 348
-		glmath::vec2 position; // 352
+		glm::vec2 position; // 352
 		float dnPadding[2] = {7.0f, 13.0f};
 
 		static GLsizeiptr size() { return sizeof(danceNoteUniforms); };
@@ -85,7 +88,20 @@ namespace glutil {
 			return vertex(glmath::vec3(x, y, z));
 		}
 
-		VertexArray& vertex(glmath::vec3 const& v) {
+		template<CoordAxis Axis>
+		VertexArray& vertex(float x, ScreenPos<Axis> y, float z = 0.0f) {
+			return vertex(glmath::vec3(x, y.adjustedValue(), z));
+		}
+
+		template<CoordAxis AxisA, CoordAxis AxisB>
+		VertexArray& vertex(ScreenPos<AxisA> x, ScreenPos<AxisB> y, float z = 0.0f) {
+			return vertex(glmath::vec3(x.adjustedValue(), y.adjustedValue(), z));
+		}
+		template<CoordAxis AxisA, CoordAxis AxisB>
+		VertexArray& vertex(ScreenPos<AxisA> x, ScreenPos<AxisB> y, ScreenPos<AxisB> z) {
+			return vertex(glmath::vec3(x.adjustedValue(), y.adjustedValue(), z.adjustedValue()));
+		}
+		VertexArray& vertex(glm::vec3 const& v) {
 			m_vert.vertPos = v;
 			m_vertices.push_back(m_vert);
 			m_vert = VertexInfo();
@@ -96,7 +112,7 @@ namespace glutil {
 			return normal(glmath::vec3(x, y, z));
 		}
 
-		VertexArray& normal(glmath::vec3 const& v) {
+		VertexArray& normal(glm::vec3 const& v) {
 			m_vert.vertNormal = v;
 			return *this;
 		}
@@ -105,12 +121,12 @@ namespace glutil {
 			return texCoord(glmath::vec2(s, t));
 		}
 
-		VertexArray& texCoord(glmath::vec2 const& v) {
+		VertexArray& texCoord(glm::vec2 const& v) {
 			m_vert.vertTexCoord = v;
 			return *this;
 		}
 
-		VertexArray& color(glmath::vec4 const& v) {
+		VertexArray& color(glm::vec4 const& v) {
 			m_vert.vertColor = v;
 			return *this;
 		}

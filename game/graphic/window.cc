@@ -312,10 +312,10 @@ void Window::updateStereo(float sepFactor) {
 
 void Window::updateColor() {
 	m_matrixUniforms.colorMatrix = Global::color;
-	glBufferSubData(GL_UNIFORM_BUFFER, (glutil::shaderMatrices::offset() + static_cast<GLint>(offsetof(glutil::shaderMatrices, colorMatrix))), sizeof(glmath::mat4), &m_matrixUniforms.colorMatrix);
+	glBufferSubData(GL_UNIFORM_BUFFER, (glutil::shaderMatrices::offset() + static_cast<GLint>(offsetof(glutil::shaderMatrices, colorMatrix))), sizeof(glm::mat4), &m_matrixUniforms.colorMatrix);
 }
 
-void Window::updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& stroke, glmath::vec4 const& newFill, glmath::vec4 const& newStroke) {
+void Window::updateLyricHighlight(glm::vec4 const& fill, glm::vec4 const& stroke, glm::vec4 const& newFill, glm::vec4 const& newStroke) {
 	m_lyricColorUniforms.origFill = fill;
 	m_lyricColorUniforms.origStroke = stroke;
 	m_lyricColorUniforms.newFill = newFill;
@@ -324,7 +324,7 @@ void Window::updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& 
 }
 
 void Window::clearLyricHighlight() {
-	glmath::vec4 const noRecolour(-1.0f);
+	glm::vec4 const noRecolour(-1.0f);
 	updateLyricHighlight(noRecolour, noRecolour, noRecolour, noRecolour);
 }
 
@@ -383,7 +383,7 @@ void Window::render(Game &game, std::function<void (void)> drawFunc) {
 	UseTexture use(window, getFBO().getTexture());
 	view(0);  // Viewport for drawable area
 	glDisable(GL_BLEND);
-	glmath::mat4 colorMatrix = glmath::mat4(1.0f);
+	auto colorMatrix = glmath::mat4(1.0f);
 	updateStereo(0.0f);  // Disable stereo mode while we composite
 	glerror.check("FBO->FB setup");
 	for (int num = 0; num < 2; ++num) {

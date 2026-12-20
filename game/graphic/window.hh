@@ -59,7 +59,7 @@ class Window {
 	void createShaders();
 	void resetShaders();
 	void updateColor();
-	void updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& stroke, glmath::vec4 const& newFill, glmath::vec4 const& newStroke);
+	void updateLyricHighlight(glm::vec4 const& fill, glm::vec4 const& stroke, glm::vec4 const& newFill, glm::vec4 const& newStroke);
 	/// Disable lyric recolouring: core.frag recolours texels matching origFill/origStroke, and no texel can match a negative colour (issue #723)
 	void clearLyricHighlight();
 	void updateTransforms();

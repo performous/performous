@@ -5,12 +5,12 @@
 float getSeparation();
 
 /// Performs a GL transform for displaying background image at far distance
-glmath::mat4 farTransform();
+glm::mat4 farTransform();
 
 namespace Global {
-	extern glmath::mat4 projection;
-	extern glmath::mat4 modelview;
-	extern glmath::mat4 color;
+	extern glm::mat4 projection;
+	extern glm::mat4 modelview;
+	extern glm::mat4 color;
 }
 
 namespace Constant {

@@ -4,6 +4,7 @@
 #include "configuration.hh"
 #include "game.hh"
 #include "graphic/video_driver.hh"
+#include "graphic/window.hh"
 #include "log.hh"
 #include "screen.hh"
 #include "svg.hh"
@@ -42,8 +43,8 @@ YScreenPos Dimensions::screenY() const {
 
 Dimensions::InitStates Dimensions::initialized() const {
 	bool _ar = !almostEqual(m_ar, 0.0f) && !std::isnan(m_ar);
-	bool _w = (m_w >= 0.0f) && !std::isnan(m_w);
-	bool _h = (m_h >= 0.0f) && !std::isnan(m_h);
+	bool _w = (m_w > 0.0f) && !isnan(m_w);
+	bool _h = (m_h > 0.0f) && !isnan(m_h);
 	SpdLogger::notice(LogSystem::IMAGE, "Dimensions::initialized(): ar={:.4f}, width={}, height={}, _ar={}, _w={}, _h={}", m_ar, m_w, m_h, _ar, _w, _h);
 	if (_ar && _w && _h) return InitStates::ALL;
 	if (_w && _h) return InitStates::HEIGHTWIDTH;
@@ -122,14 +123,19 @@ Dimensions& Dimensions::ar(float ar) {
 	return fixedWidth(m_w);
 }
 
+float Dimensions::adjustedAR() const {
+	return m_ar * Window::virtH();
+}
+
 Dimensions& Dimensions::fixedWidth(XScreenPos w) {
-		if (almostEqual(m_ar, 0.0f) || w < 0.0f) return *this; // no-op if Dimensions not actually initialized.
-// 		SpdLogger::notice(LogSystem::IMAGE, "fixedWidth() before, w={}, Dimensions={}", w, *this);
-		m_w = w;
-		m_h = (w / m_ar).rawValue();
-// 		SpdLogger::notice(LogSystem::IMAGE, "fixedWidth() after, w={}, Dimensions={}", w, *this);
-		return *this;
-	}
+	auto _init = initialized();
+	if (_init != InitStates::ALL && _init != InitStates::AR) return *this; // no-op if Dimensions not actually initialized.
+		SpdLogger::notice(LogSystem::IMAGE, "fixedWidth() before, w={}, Dimensions={}", w, *this);
+	m_w = w;
+	m_h = YScreenPos(w / adjustedAR());
+	SpdLogger::notice(LogSystem::IMAGE, "fixedWidth() after, w={}, Dimensions={}", w, *this);
+	return *this;
+}
 
 Dimensions& Dimensions::fitInside(XScreenPos w, YScreenPos h) {
 	return fitInternal(w, h, false);
@@ -140,13 +146,14 @@ Dimensions& Dimensions::fitOutside(XScreenPos w, YScreenPos h) {
 }
 
 Dimensions& Dimensions::fixedHeight(YScreenPos h) {
-		if (almostEqual(m_ar, 0.0f) || h < 0.0f) return *this; // no-op if Dimensions not actually initialized.
-// 		SpdLogger::notice(LogSystem::IMAGE, "fixedHeight() before, h={}, Dimensions={}", h, *this);
-		m_w = h * m_ar;
-		m_h = h;
-// 		SpdLogger::notice(LogSystem::IMAGE, "fixedHeight() after, h={}, Dimensions={}", h, *this);
-		return *this;
-	}
+	auto _init = initialized();
+	if (_init != InitStates::ALL && _init != InitStates::AR) return *this; // no-op if Dimensions not actually initialized.
+	SpdLogger::notice(LogSystem::IMAGE, "fixedHeight() before, h={}, Dimensions={}", h, *this);
+	m_w = XScreenPos(h * adjustedAR());
+	m_h = h;
+	SpdLogger::notice(LogSystem::IMAGE, "fixedHeight() after, h={}, Dimensions={}", h, *this);
+	return *this;
+}
 	
 Dimensions& Dimensions::move(XScreenPos x, YScreenPos y) {
 	m_x += x;
@@ -192,51 +199,59 @@ YScreenPos Dimensions::h() const {
 }
 
 Dimensions& Dimensions::stretch(XScreenPos w, YScreenPos h) {
+	if (w < 0.0f || h < 0.0f) {
+		SpdLogger::error(LogSystem::IMAGE, "Dimensions::stretch() invalid size, w={}, h={}.", w, h);
+		return *this;
+	}
 	std::string logMsg{"Dimensions::stretch(XScreenPos, YScreenPos)..."};
 	fmt::format_to(std::back_inserter(logMsg), " w: {}, h: {}, ar: {}", m_w, m_h, ar());
 	m_w = w;
 	m_h = h;
-	if (!almostEqual(h.rawValue(), 0.0f)) {
-		m_ar = w / h.rawValue();
-	}
+	m_ar = w.adjustedValue() / h.adjustedValue();
 	fmt::format_to(std::back_inserter(logMsg), ", new w: {}, new h: {}, new ar: {}", m_w, m_h, ar());
 	SpdLogger::notice(LogSystem::IMAGE, "{}", logMsg);
 	return *this;
 }
 
 Dimensions& Dimensions::fitInternal(XScreenPos w, YScreenPos h, bool outside) {
+	if (initialized() == InitStates::NONE) {
+		return *this; // No-op if uninitialized.
+	}
+	if (!(w > 0.0f) || !(h > 0.0f)) { // Rejects <= 0 and NaN
+		SpdLogger::error(LogSystem::IMAGE, "fitInternal(): invalid container dimensions w={}, h={}", w, h);
+		return *this;
+	}
+	XScreenPos containerWidth = w;
+	YScreenPos containerHeight = h;
+	if (w > 1.0f || h > 1.0f) {
+		const float containerScale = std::fmin(XScreenPos(1.0f) / w, YScreenPos(1.0f) / h);
+		containerWidth *= containerScale;
+		containerHeight *= containerScale;
+	}
 	float xRatio = 1.0f;
 	float yRatio = 1.0f;
-	float factor = 1.0f;
-	float containerWidth = w;
-	float containerHeight = h.rawValue();
 	std::string logMsg{"fitInternal() "};
 	switch (initialized()) {
-		case InitStates::NONE: return *this; // No-op if uninitialized.
 		case InitStates::ALL: [[fallthrough]];
 		case InitStates::HEIGHTWIDTH:
 			logMsg += ", initialized state: HEIGHTWIDTH";
 			xRatio = containerWidth / m_w;
-			yRatio = containerHeight / m_h.rawValue();
+			yRatio = containerHeight / m_h;
 			break;
 		case InitStates::AR: // Use dummy height and width, we only care about AR.
 			logMsg += ", initialized state: AR";
-			m_h = h;
-			yRatio = 1.0f;
-			xRatio = yRatio * m_ar;
-			m_w = h.adjustedValue() * m_ar;
-			break;
+			// Translate pixel AR into raw screen-fraction proportions so that
+			// adjustedValue() at draw time reproduces m_ar exactly.
+			m_w = XScreenPos(adjustedAR());
+			m_h = YScreenPos(1.0f);
+			xRatio = containerWidth / m_w;
+			yRatio = containerHeight / m_h;
 	}
 	fmt::format_to(std::back_inserter(logMsg), ", m_w={}, m_h={}", m_w, m_h);
-	if (outside) {
-		factor = std::fmax(xRatio, yRatio);
-	}
-	else {
-		factor = std::fmin(xRatio, yRatio);
-	}
+	const float factor = outside ? std::fmax(xRatio, yRatio) : std::fmin(xRatio, yRatio);
 	m_w *= factor;
 	m_h *= factor;
-	fmt::format_to(std::back_inserter(logMsg), ", containerWidth={}, containerHeight={}, xRatio={:.4f}, yRatio={:.4f}, factor={:.4f}, containerWidth={:.4f}, containerHeight={:.4f}, *this={}", containerWidth, containerHeight, xRatio, yRatio, factor, containerWidth, containerHeight, *this);
+	fmt::format_to(std::back_inserter(logMsg), ", containerWidth={}, containerHeight={}, xRatio={:.4f}, yRatio={:.4f}, factor={:.4f}, *this={}", containerWidth, containerHeight, xRatio, yRatio, factor, *this);
 	SpdLogger::notice(LogSystem::IMAGE, "{}", logMsg);
 	return *this;
 }
@@ -387,13 +402,13 @@ void Texture::draw(Window& window) const {
 	// FIXME: This gets image alpha handling right but our ColorMatrix system always assumes premultiplied alpha
 	// (will produce incorrect results for fade effects)
 	glBlendFunc(m_premultiplied ? GL_ONE : GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	draw(window, dimensions, TexCoords(tex.x1.rawValue(), tex.y1.rawValue(), tex.x2.rawValue(), tex.y2.rawValue()));
+	draw(window, dimensions, TexCoords(tex.x1, tex.y1, tex.x2, tex.y2));
 }
 
-void Texture::draw(Window& window, glmath::mat3 const& matrix) const {
+void Texture::draw(Window& window, glm::mat3 const& matrix) const {
 	if (empty()) return;
 	// FIXME: This gets image alpha handling right but our ColorMatrix system always assumes premultiplied alpha
 	// (will produce incorrect results for fade effects)
 	glBlendFunc(m_premultiplied ? GL_ONE : GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	draw(window, dimensions, TexCoords(tex.x1.rawValue(), tex.y1.rawValue(), tex.x2.rawValue(), tex.y2.rawValue()), matrix);
+	draw(window, dimensions, TexCoords(tex.x1, tex.y1, tex.x2, tex.y2), matrix);
 }

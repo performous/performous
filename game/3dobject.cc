@@ -34,9 +34,9 @@ void Object3d::loadWavefrontObj(fs::path const& filepath, float scale) {
 	std::string row;
 	fs::ifstream file(filepath, std::ios::binary);
 	if (!file) throw std::runtime_error("Couldn't open object file "+filepath.string());
-	std::vector<glmath::vec3> vertices;
-	std::vector<glmath::vec3> normals;
-	std::vector<glmath::vec2> texcoords;
+	std::vector<glm::vec3> vertices;
+	std::vector<glm::vec3> normals;
+	std::vector<glm::vec2> texcoords;
 	std::vector<Face> m_faces;
 	while (getline(file, row)) {
 		++linenumber;

@@ -76,6 +76,7 @@ set(GAME_SOURCES
 	"../game/playlist.cc"
 	"../game/previewbeats.cc"
 	"../game/singsessionsetup.cc"
+	"../game/screenpos.cc"
 	"../game/relative_date.cc"
 	"../game/tone.cc"
 	"../game/util.cc"
