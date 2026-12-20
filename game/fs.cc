@@ -199,15 +199,13 @@ void PathCache::pathInit() {
 	}
 	if (Platform::currentOS() == Platform::HostOS::OS_MAC) {
 		Lock l(m_mutex);
-		char const* p = getenv("XDG_CONFIG_HOME");
-		fs::path oldConf = (p ? p : home / ".config/performous");
+		fs::path oldConf = oldMacConfigDir(home, getenv("XDG_CONFIG_HOME"));
 		if (fs::is_directory(oldConf)) {
 			SpdLogger::info(LogSystem::FILESYSTEM, "Configuration files found in old location, path={}", oldConf);
 			conf = home / "Library" / "Preferences" / "Performous";
 			if (bootstrapping) {
-				copyDirectoryRecursively(oldConf, conf);
 				try {
-					fs::remove_all(oldConf);
+					migrateConfigDir(oldConf, conf);
 					fs::path oldCache = (home / ".cache/performous");
 					fs::remove_all(oldCache);
 					didMigrateConfig = true;
@@ -275,16 +273,20 @@ void copyDirectoryRecursively(const fs::path& sourceDir, const fs::path& destina
 	if (!fs::create_directory(destinationDir) && !fs::exists(destinationDir)) {
 		throw std::runtime_error("Cannot create destination directory " + destinationDir.string());
 	}
-	for (const auto& dirEnt : fs::recursive_directory_iterator{sourceDir}) {
+	// Without its final slash, if any, so that the paths below are relative to it. A path that starts
+	// with a slash would make destinationDir / relativePath a path from the root folder.
+	fs::path source = sourceDir.lexically_normal();
+	if (!source.has_filename() && source.has_parent_path()) source = source.parent_path();
+	for (const auto& dirEnt : fs::recursive_directory_iterator{source}) {
 		const auto& path = dirEnt.path();
-		auto relativePathStr = replaceFirst(path.string(), sourceDir.string(), "");
+		auto const relativePath = path.lexically_relative(source);
 
 		try {
 			if (!fs::is_directory(path)) {
-				fs::copy_file(path, destinationDir / relativePathStr);
+				fs::copy_file(path, destinationDir / relativePath);
 			}
 			else {
-				create_directory(destinationDir / relativePathStr, path);
+				create_directory(destinationDir / relativePath, path);
 			}
 		} catch (...) {
 			throw std::runtime_error("Cannot copy file " + path.string() + ", because it already exists in the destination folder.");
@@ -292,8 +294,26 @@ void copyDirectoryRecursively(const fs::path& sourceDir, const fs::path& destina
 	}
 }
 
+fs::path oldMacConfigDir(fs::path const& home, char const* xdgConfigHome) {
+	// XDG_CONFIG_HOME holds the configuration of every application, so only its performous folder is ours.
+	fs::path const configHome = (xdgConfigHome && *xdgConfigHome) ? fs::path(xdgConfigHome) : home / ".config";
+	return configHome / performous;
+}
+
+void migrateConfigDir(fs::path const& oldConf, fs::path const& newConf) {
+	copyDirectoryRecursively(oldConf, newConf);
+	fs::remove_all(oldConf);
+}
+
 // void pathBootstrap() { Lock l(mutex); cache.pathBootstrap(); }
 // void pathInit() { Lock l(mutex); cache.pathInit(); }
+
+std::int64_t lastWriteTime(fs::path const& path) noexcept {
+	std::error_code ec;
+	auto const time = fs::last_write_time(path, ec);
+	if (ec) return 0;
+	return static_cast<std::int64_t>(time.time_since_epoch().count());  // .count() can be __int128 (macOS)
+}
 
 std::string formatPath(const fs::path& target) {
 	if (target.empty()) {

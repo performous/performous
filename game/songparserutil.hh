@@ -39,7 +39,8 @@ namespace SongParserUtil {
 
 	/// Shared two-pass load control flow: header-only pass on first load, full notes pass once the
 	/// header is already known. Also handles guessFiles, BPM recompute, and the MIDI header hook.
-	void parseSong(Song& song, std::function<void(Song&)> const& parseHeader, std::function<void(Song&)> const& parseNotes);
+	/// midiHeader: the format keeps its tracks in a MIDI file (INI), so read them from midifilename in the header pass.
+	void parseSong(Song& song, std::function<void(Song&)> const& parseHeader, std::function<void(Song&)> const& parseNotes, bool midiHeader = false);
 }
 
 

@@ -4,6 +4,7 @@
 #include "game/libxml++.hh"
 #include "game/song.hh"
 #include "game/songitems.hh"
+#include "game/unicode.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -229,6 +230,50 @@ TEST_F(UnitTest_SongItems, OtherSongsKeepTheirIdsAcrossRestarts) {
 	EXPECT_EQ(items.lookup(*theATeam), std::optional<SongId>(0));
 	EXPECT_EQ(items.lookup(*yesterday), std::optional<SongId>(1));
 	EXPECT_EQ(items.size(), 2u);
+}
+
+// UnicodeUtil::collate, which makes the sorting forms
+
+namespace {
+	std::string collated(std::string const& text) {
+		songMetadata m{{"text", text}};
+		UnicodeUtil::collate(m);
+		return m["text"];
+	}
+}
+
+TEST_F(UnitTest_SongItems, CollateMovesALeadingIgnoredWordToTheEnd) {
+	EXPECT_EQ("Beatles,The", collated("The Beatles"));
+	EXPECT_EQ("Beatles,the", collated("the Beatles"));  // Matched without case, kept as written
+	EXPECT_EQ("Theatre", collated("Theatre"));
+	EXPECT_EQ("Beatles", collated("Beatles"));
+}
+
+TEST_F(UnitTest_SongItems, CollateWithNoIgnoredWordsKeepsTheText) {
+	// Used to build an invalid pattern and throw, so that no song could be loaded
+	setSortingIgnore({});
+	EXPECT_EQ("The Beatles", collated("The Beatles"));
+}
+
+TEST_F(UnitTest_SongItems, CollateTakesIgnoredWordsLiterally) {
+	setSortingIgnore({"A.", "(The"});
+	EXPECT_EQ("AX Band", collated("AX Band"));  // '.' is not "any character"
+	EXPECT_EQ("Band,A.", collated("A. Band"));
+	EXPECT_EQ("Band,(The", collated("(The Band"));
+}
+
+TEST_F(UnitTest_SongItems, CollateIgnoresDuplicateAndEmptyWords) {
+	setSortingIgnore({"The", "", "A", "The"});
+	EXPECT_EQ("Beatles,The", collated("The Beatles"));
+	EXPECT_EQ("Team,A", collated("A Team"));
+	EXPECT_EQ(" Space", collated(" Space"));
+}
+
+TEST_F(UnitTest_SongItems, CollateFollowsAChangedList) {
+	EXPECT_EQ("Beatles,The", collated("The Beatles"));
+	setSortingIgnore({"Les"});
+	EXPECT_EQ("The Beatles", collated("The Beatles"));
+	EXPECT_EQ("Miserables,Les", collated("Les Miserables"));
 }
 
 // Original artist and title: the database keeps the name the song file gives. It used to keep the sorting form of
