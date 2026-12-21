@@ -1,4 +1,3 @@
-cmake_minimum_required(VERSION 3.24)
 include(GoogleTest)
 
 set(SOURCE_FILES
@@ -122,8 +121,7 @@ if(GTest_FOUND)
 	target_include_directories(performous_test SYSTEM PRIVATE ${LibXML++_INCLUDE_DIRS})
 	target_link_libraries(performous_test PRIVATE ${LibXML++_LIBRARIES})
 
-	find_package(Ced REQUIRED)
-	target_link_libraries(performous_test PRIVATE ced)
+	target_link_libraries(performous_test PRIVATE ced) # Found or built by game/CMakeLists.txt
 
 	find_package(Spdlog REQUIRED MODULE)
 
@@ -136,6 +134,9 @@ if(GTest_FOUND)
 
 	if(PERFORMOUS_WERROR)
 		target_compile_options(performous_test PUBLIC ${PERFORMOUS_WERROR_FLAG})
+		if(fmt_VERSION VERSION_LESS 10)
+			target_compile_options(performous_test PUBLIC ${PERFORMOUS_FMT_FALSE_WARNINGS})
+		endif()
 	endif()
 
 	find_package(SDL2 REQUIRED)

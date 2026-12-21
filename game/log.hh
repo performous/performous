@@ -28,7 +28,7 @@ template<>
 struct fmt::formatter<LogSystem> : fmt::formatter<std::string> {
 	auto format(LogSystem subsystem, format_context &ctx) const -> decltype(ctx.out())
 	{
-		return format_to(ctx.out(), "{}", subsystem.toString());
+		return fmt::format_to(ctx.out(), "{}", subsystem.toString());
 	}
 };
 
@@ -56,26 +56,43 @@ class SpdLogger {
 
 	static void toggleProfilerLogger();
 
+	// Each level takes either a format string checked at compile time and its arguments, or a
+	// single message. A format string only known at runtime goes in fmt::runtime().
 	template <typename... Args>
-	static void error(LogSystem::Values subsystem, Args &&...args) { log(subsystem, spdlog::level::critical, std::forward<Args>(args)...); }
-	
+	static void error(LogSystem::Values subsystem, fmt::format_string<Args...> format, Args &&...args) { log(subsystem, spdlog::level::critical, format, std::forward<Args>(args)...); }
+	template <typename T>
+	static void error(LogSystem::Values subsystem, T const& message) { log(subsystem, spdlog::level::critical, message); }
+
 	// For convenience, let's use both.
 	template <typename... Args>
-	static void warn(LogSystem::Values subsystem, Args &&...args) { log(subsystem, spdlog::level::err, std::forward<Args>(args)...); }
-	template <typename... Args>
-	static void warning(LogSystem::Values subsystem, Args &&...args) { log(subsystem, spdlog::level::err, std::forward<Args>(args)...); }
+	static void warn(LogSystem::Values subsystem, fmt::format_string<Args...> format, Args &&...args) { log(subsystem, spdlog::level::err, format, std::forward<Args>(args)...); }
+	template <typename T>
+	static void warn(LogSystem::Values subsystem, T const& message) { log(subsystem, spdlog::level::err, message); }
 
 	template <typename... Args>
-	static void notice(LogSystem::Values subsystem, Args &&...args) { log(subsystem, spdlog::level::warn, std::forward<Args>(args)...); }
-	
-	template <typename... Args>
-	static void info(LogSystem::Values subsystem, Args &&...args) { log(subsystem, spdlog::level::info, std::forward<Args>(args)...); }
+	static void warning(LogSystem::Values subsystem, fmt::format_string<Args...> format, Args &&...args) { log(subsystem, spdlog::level::err, format, std::forward<Args>(args)...); }
+	template <typename T>
+	static void warning(LogSystem::Values subsystem, T const& message) { log(subsystem, spdlog::level::err, message); }
 
 	template <typename... Args>
-	static void debug(LogSystem::Values subsystem, Args &&...args) { log(subsystem, spdlog::level::debug, std::forward<Args>(args)...); }
-	
+	static void notice(LogSystem::Values subsystem, fmt::format_string<Args...> format, Args &&...args) { log(subsystem, spdlog::level::warn, format, std::forward<Args>(args)...); }
+	template <typename T>
+	static void notice(LogSystem::Values subsystem, T const& message) { log(subsystem, spdlog::level::warn, message); }
+
 	template <typename... Args>
-	static void trace(LogSystem::Values subsystem, Args &&...args) { log(subsystem, spdlog::level::trace, std::forward<Args>(args)...); }
+	static void info(LogSystem::Values subsystem, fmt::format_string<Args...> format, Args &&...args) { log(subsystem, spdlog::level::info, format, std::forward<Args>(args)...); }
+	template <typename T>
+	static void info(LogSystem::Values subsystem, T const& message) { log(subsystem, spdlog::level::info, message); }
+
+	template <typename... Args>
+	static void debug(LogSystem::Values subsystem, fmt::format_string<Args...> format, Args &&...args) { log(subsystem, spdlog::level::debug, format, std::forward<Args>(args)...); }
+	template <typename T>
+	static void debug(LogSystem::Values subsystem, T const& message) { log(subsystem, spdlog::level::debug, message); }
+
+	template <typename... Args>
+	static void trace(LogSystem::Values subsystem, fmt::format_string<Args...> format, Args &&...args) { log(subsystem, spdlog::level::trace, format, std::forward<Args>(args)...); }
+	template <typename T>
+	static void trace(LogSystem::Values subsystem, T const& message) { log(subsystem, spdlog::level::trace, message); }
 
 	static bool initialized() { return m_defaultLogger != nullptr; }
 

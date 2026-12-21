@@ -14,7 +14,7 @@ bool Failure::isCurrent(fs::path const& file) const {
 }
 
 nlohmann::json Failure::toJson(fs::path const& file) const {
-	return {{"file", file.u8string()}, {"mtime", mtime}, {"folderMtime", folderMtime}, {"error", error}};
+	return {{"file", toUtf8(file)}, {"mtime", mtime}, {"folderMtime", folderMtime}, {"error", error}};
 }
 
 Contents load(fs::path const& file) {
@@ -43,7 +43,7 @@ Contents load(fs::path const& file) {
 	if (auto const failures = json.find("failures"); failures != json.end() && failures->is_array()) {
 		for (auto const& entry: *failures) {
 			try {
-				auto const failedFile = fs::u8path(entry.at("file").get<std::string>());
+				auto const failedFile = fromUtf8(entry.at("file").get<std::string>());
 				contents.failures[failedFile] = Failure{entry.at("mtime").get<std::int64_t>(), entry.at("folderMtime").get<std::int64_t>(), entry.value("error", "")};
 			} catch (std::exception const& e) {
 				SpdLogger::warn(LogSystem::SONGCACHE, "Skipping unreadable entry in song cache file={}, exception={}", file, e.what());

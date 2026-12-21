@@ -1,5 +1,3 @@
-cmake_minimum_required(VERSION 3.15)
-
 file(GLOB SOURCE_FILES
 	"*.cc"
 	"graphic/*.cc"
@@ -24,17 +22,15 @@ if(WIN32)
 	# We use the 2-3 digits of the version as MAJOR.MINOR.PATCH
 	# and the git patch number as TWEAK
 	set(SUBSYSTEM_WIN32 WIN32)
-	if (DEFINED CMAKE_SOURCE_DIR)
-		if(DEFINED ENV{ORIGINAL_TEMP})
-			set (TMP_LOCATION $ENV{ORIGINAL_TEMP})
-		elseif(DEFINED ENV{TEMP})
-			set (TMP_LOCATION $ENV{TEMP})
-		else()
-			message(WARNING "Temp folder not found. CPack won't be able to create a proper installer.")
-		endif()
-		file(WRITE "${TMP_LOCATION}/source.txt" "${CMAKE_SOURCE_DIR}")
-		file(WRITE "${TMP_LOCATION}/mingwroot.txt" "${CPACK_MINGW_SYSTEM_PREFIX}")
+	if(DEFINED ENV{ORIGINAL_TEMP})
+		set (TMP_LOCATION $ENV{ORIGINAL_TEMP})
+	elseif(DEFINED ENV{TEMP})
+		set (TMP_LOCATION $ENV{TEMP})
+	else()
+		message(WARNING "Temp folder not found. CPack won't be able to create a proper installer.")
 	endif()
+	file(WRITE "${TMP_LOCATION}/source.txt" "${CMAKE_SOURCE_DIR}")
+	file(WRITE "${TMP_LOCATION}/mingwroot.txt" "${CPACK_MINGW_SYSTEM_PREFIX}")
 	string(REGEX REPLACE "\\." ";"  VERSIONING ${PROJECT_VERSION})
 	list(GET VERSIONING -1 LAST_ENTRY)
 	list(REMOVE_AT VERSIONING -1)
@@ -218,7 +214,6 @@ if("AUTO" STREQUAL "${ENABLE_WEBSERVER}")
 		message(STATUS "Webserver support: Enabled (automatically found)")
 	else()
 		message(STATUS "Webserver support: Disabled (cpp-httplib not found)")
-		SET (ENABLE_WEBSERVER OFF FORCE)
 	endif()
 elseif(ENABLE_WEBSERVER)
 	# webserver explicitly requested, make it mandatory. find_package(HttpLib
@@ -230,6 +225,9 @@ elseif(ENABLE_WEBSERVER)
 			"clear the CMake cache or set SELF_BUILT_HTTPLIB=ALWAYS.")
 	endif()
 	message(STATUS "Webserver support: Enabled (explicitly enabled)")
+else()
+	# webserver explicitly disabled
+	message(STATUS "Webserver support: Disabled (explicitly disabled)")
 endif()
 
 # if cpp-httplib is found, add it to the dependencies
@@ -339,7 +337,7 @@ endif()
 if(WIN32)
 	add_definitions("-DEPOXY_SHARED")
 	set(BIN_INSTALL .)  # Straight to Program Files/Performous with no bin subfolder.
-	if(ENABLE_WEBSERVER)
+	if(HttpLib_FOUND)
 	  target_link_libraries(performous PRIVATE wsock32 ws2_32 iphlpapi)
 	endif()
 elseif(APPLE)
@@ -351,7 +349,6 @@ endif()
 if(APPLE)
 	list(APPEND LIBS "-framework Accelerate -framework CoreFoundation")
 endif()
-list(APPEND LIBS ${FFTW3_LIBRARIES})
 
 find_package(Threads)
 target_link_libraries(performous PRIVATE ced aubio ${LIBS} PkgConfig::deps Threads::Threads)
@@ -400,6 +397,9 @@ endif()
 
 if(PERFORMOUS_WERROR)
 	target_compile_options(performous PUBLIC ${PERFORMOUS_WERROR_FLAG})
+	if(fmt_VERSION VERSION_LESS 10)
+		target_compile_options(performous PUBLIC ${PERFORMOUS_FMT_FALSE_WARNINGS})
+	endif()
 endif()
 
 # Generate config.hh
