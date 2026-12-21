@@ -56,7 +56,8 @@ namespace {
 				return formatted.toUTF8String(result);
 			}
 		}
-		return fmt::format(withYear ? "{:%B %Y}" : "{:%B}", localTime(unixtime));
+		std::tm const tm = localTime(unixtime);
+		return withYear ? fmt::format("{:%B %Y}", tm) : fmt::format("{:%B}", tm);
 	}
 }
 
