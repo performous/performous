@@ -223,12 +223,3 @@ namespace glmath {
 	inline mat4 rotate(float rad, glm::vec3 axis) { return glm::rotate(mat4(1.0f), rad, glm::normalize(axis)); }
 
 } // namespace glmath
-
-template <>
-struct fmt::formatter<glm::vec3> : fmt::formatter<std::string> {
-	auto format(glm::vec3 v, format_context &ctx) const -> decltype(ctx.out()) {
-		return format_to(ctx.out(),
-			"x={:.5f}, y={:.5f}, z={:.5f}", v.x, v.y, v.z
-		);
-	}
-};
