@@ -146,12 +146,21 @@ void mainLoop(std::string const& songlist) {
 	// Main loop
 	auto time = Clock::now();
 	unsigned frames = 0;
+	// Each part of a frame is tried on its own: an error in one may come back on every frame, and if it stopped the parts
+	// after it too, the game would no longer respond to the player
+	auto const tryPart = [&gm](auto const& part) {
+		try {
+			part();
+		} catch (std::runtime_error const& e) {
+			gm.reportError(e.what());
+		}
+	};
 	SpdLogger::info(LogSystem::LOGGER, "Assets loaded, entering main loop.");
 	while (!gm.isFinished()) {
 		Profiler prof("mainloop");
 		bool benchmarking = config["graphic/fps"].b();
 		if (songs.doneLoading == true && songs.displayedAlert == false) {
-			gm.dialog(fmt::format(_("Done Loading!\n Loaded {0} songs."), songs.loadedSongs()));
+			gm.dialog(fmt::format(fmt::runtime(_("Done Loading!\n Loaded {0} songs.")), songs.loadedSongs()));
 			songs.displayedAlert = true;
 		}
 		if (g_take_screenshot) {
@@ -166,39 +175,40 @@ void mainLoop(std::string const& songlist) {
 		}
 		gm.updateScreen();  // exit/enter, any exception is fatal error
 		if (benchmarking) prof("misc");
-		try {
+		tryPart([&] {
 			window.blank();
 			// Draw
 			window.render(gm, [&gm]{ gm.drawScreen(); });
 			if (benchmarking) { glFinish(); prof("draw"); }
-			// Display (and wait until next frame)
-			window.swap();
-			if (benchmarking) { glFinish(); prof("swap"); }
+		});
+		// Display (and wait until next frame)
+		window.swap();
+		if (benchmarking) { glFinish(); prof("swap"); }
+		tryPart([&] {
 			updateTextures();
 			gm.prepareScreen();
 			if (benchmarking) { glFinish(); prof("textures"); }
-			if (benchmarking) {
-				++frames;
-				if (Clock::now() - time > 1s) {
-					gm.flashMessage(fmt::format("{} FPS", frames));
-					time += 1s;
-					frames = 0;
-				}
-			} else {
-				std::this_thread::sleep_until(time + 10ms); // Max 100 FPS
-				time = Clock::now();
+		});
+		if (benchmarking) {
+			++frames;
+			if (Clock::now() - time > 1s) {
+				gm.flashMessage(fmt::format("{} FPS", frames));
+				time += 1s;
 				frames = 0;
 			}
-			if (benchmarking) prof("fpsctrl");
+		} else {
+			std::this_thread::sleep_until(time + 10ms); // Max 100 FPS
+			time = Clock::now();
+			frames = 0;
+		}
+		if (benchmarking) prof("fpsctrl");
+		tryPart([&] {
 			// Process events for the next frame
 			auto eventTime = Clock::now();
 			gm.controllers.process(eventTime);
 			checkEvents(gm, eventTime);
 			if (benchmarking) prof("events");
-			} catch (std::runtime_error& e) {
-				SpdLogger::error(LogSystem::LOGGER, "Caught error, exception={}", e.what());
-				gm.flashMessage(std::string("ERROR: ") + e.what());
-		}
+		});
 	}
 
 	writeConfig(gm);
@@ -314,7 +324,7 @@ void outputOptionalFeatureStatus();
 	// the asynchronous logger), so without this the log could miss the very error it is about.
 	if (SpdLogger::initialized()) {
 		SpdLogger::error(LogSystem::LOGGER, "Fatal error, exception={}", msg);
-		SpdLogger::notice(LogSystem::LOGGER, "More details might be available in {}", PathCache::getLogFilename().u8string());
+		SpdLogger::notice(LogSystem::LOGGER, "More details might be available in {}", toUtf8(PathCache::getLogFilename()));
 		// The loggers are asynchronous: flush() only queues a flush request behind the pending
 		// messages, and shutdown() waits for that queue to be processed. Both are needed: the
 		// file sink is a buffered FILE*, which std::abort() will not flush for us.

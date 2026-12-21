@@ -8,8 +8,11 @@
 
 #include <nlohmann/json.hpp>
 
+#include <atomic>
+#include <initializer_list>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -118,6 +121,18 @@ TEST_F(UnitTest_SongItems, LookupByIdGivesArtistAndTitle) {
 	auto const id = items.addSongItem("Queen", "Bohemian Rhapsody");
 	EXPECT_EQ(items.lookup(id), std::optional<std::string>("Queen - Bohemian Rhapsody"));
 	EXPECT_FALSE(items.lookup(id + 1).has_value());
+}
+
+TEST_F(UnitTest_SongItems, GetSongIdOfNoSongThrows) {
+	SongItems items;
+	items.addSongItem("Queen", "Bohemian Rhapsody");  // An item from the database whose song is not found yet
+	EXPECT_THROW(items.getSongId(nullptr), std::logic_error);
+}
+
+TEST_F(UnitTest_SongItems, AddingNoSongThrowsAndAddsNothing) {
+	SongItems items;
+	EXPECT_THROW(items.addSong(nullptr), std::logic_error);
+	EXPECT_EQ(items.size(), 0u);
 }
 
 // addSongItem
@@ -404,4 +419,68 @@ TEST_F(UnitTest_SongItems, MergeDuplicatesOfThreeIgnoredWordsPrefersTheOriginalN
 	auto const merged = items.mergeDuplicates();
 	EXPECT_THAT(merged, UnorderedElementsAre(std::pair<SongId const, SongId>(1, 3), std::pair<SongId const, SongId>(2, 3)));
 	EXPECT_EQ(items.lookup(*makeSong("Toshinobu Kubota", "La La La Love Song")), std::optional<SongId>(3));
+}
+
+// Thread safety: the song loader thread adds songs while the main thread looks them up (e.g. to sort by score)
+
+TEST_F(UnitTest_SongItems, AddingAndLookingUpFromTwoThreadsIsSafe) {
+	SongItems items;
+	std::vector<std::shared_ptr<Song>> songs;
+	for (int i = 0; i < 400; ++i) songs.push_back(makeSong("Artist " + std::to_string(i), "Title " + std::to_string(i)));
+	std::atomic<bool> done{false};
+	std::thread loader([&] {
+		for (auto const& song: songs) items.addSong(song);
+		done = true;
+	});
+	std::size_t found = 0;
+	while (!done) {
+		for (auto const& song: songs) found += items.lookup(*song).has_value();
+	}
+	loader.join();
+	EXPECT_EQ(songs.size(), items.size());
+	for (auto const& song: songs) EXPECT_TRUE(items.lookup(*song).has_value());
+	(void)found;
+}
+
+// The indexes behind lookup() and getSongId()
+
+TEST_F(UnitTest_SongItems, LookupFoldsCaseThatChangesLetters) {
+	SongItems items;
+	items.addSong(makeSong("Die Ärzte", "Straße"));
+	EXPECT_TRUE(items.lookup(*makeSong("DIE ÄRZTE", "STRASSE")).has_value());
+}
+
+TEST_F(UnitTest_SongItems, CopiesFindTheSameSongs) {
+	SongItems items;
+	auto const song = makeSong("Queen", "Bohemian Rhapsody");
+	items.addSong(song);
+	SongItems const copied(items);
+	SongItems assigned;
+	assigned.addSong(makeSong("Queen", "Radio Ga Ga"));
+	assigned = items;
+	for (SongItems const* copy: std::initializer_list<SongItems const*>{&copied, &assigned}) {
+		EXPECT_EQ(copy->lookup(*song), items.lookup(*song));
+		EXPECT_EQ(copy->getSongId(song), items.getSongId(song));
+		EXPECT_EQ(copy->getSong(items.getSongId(song)), song);
+		EXPECT_FALSE(copy->lookup(*makeSong("Queen", "Radio Ga Ga")).has_value());
+	}
+}
+
+TEST_F(UnitTest_SongItems, ASongAddedAgainIsFoundByItsNewSong) {
+	SongItems items;
+	items.addSong(makeSong("Queen", "Bohemian Rhapsody"));
+	auto const again = makeSong("Queen", "Bohemian Rhapsody");  // The next scan makes a new Song for the same file
+	items.addSong(again);
+	auto const id = items.getSongId(again);
+	EXPECT_EQ(items.getSong(id), again);
+	EXPECT_EQ(items.lookup(*again), std::optional<SongId>(id));
+}
+
+TEST_F(UnitTest_SongItems, NewIdsFollowTheHighestId) {
+	SongItems items;
+	items.addSongItem("Queen", "Bohemian Rhapsody", false, 40);
+	items.addSongItem("Queen", "Radio Ga Ga", false, 7);
+	auto const song = makeSong("Queen", "Killer Queen");
+	items.addSong(song);
+	EXPECT_EQ(items.getSongId(song), 41u);
 }
