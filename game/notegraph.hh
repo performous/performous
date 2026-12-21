@@ -46,7 +46,9 @@ class NoteGraph {
 	AnimValue m_nlTop, m_nlBottom;
 	Notes::const_iterator m_songit;
 	double m_time;
-	float m_max, m_min, m_noteUnit, m_baseY, m_baseX;
+	YScreenPos m_baseY;
+	float m_max, m_min, m_noteUnit;
+	XScreenPos m_baseX;
 	const NoteGraphScalerPtr m_scaler;
 };
 
