@@ -4,6 +4,7 @@
 #include "configuration.hh"
 #include "image.hh"
 #include "log.hh"
+#include "graphic/window.hh"
 
 #include <librsvg/rsvg.h>
 #include <cstdint>
@@ -16,7 +17,7 @@
 #endif
 
 void loadSVG(Bitmap& bitmap, fs::path const& filename) {
-	float factor = config["graphic/svg_lod"].f();
+	const float factor = config["graphic/svg_lod"].f();
 	// Try to load a cached PNG instead
 	if (svgCache::loadSVG(bitmap, filename, factor)) return;
 	SpdLogger::debug(LogSystem::IMAGE, "Loading SVG file, path={}.", filename);
@@ -45,24 +46,24 @@ void loadSVG(Bitmap& bitmap, fs::path const& filename) {
 		svg_width = svg_rect.width;
 		svg_height = svg_rect.height;
 	}
-	bitmap.resize(static_cast<unsigned>(std::ceil(svg_width * factor)), static_cast<unsigned>(std::ceil(svg_height * factor)));
 #else //functions are deprecated since 2.46
 	// Get SVG dimensions
 	RsvgDimensionData svgDimension;
 	rsvg_handle_get_dimensions(svgHandle.get(), &svgDimension);
 	// Prepare the pixel buffer
-	float width = std::ceil(static_cast<float>(svgDimension.width)*factor);
-	float height = std::ceil(static_cast<float>(svgDimension.height)*factor);
-	bitmap.resize(static_cast<unsigned>(width), static_cast<unsigned>(height));
+	const float svg_width = static_cast<float>(svgDimension.width);
+	const float svg_height = static_cast<float>(svgDimension.height);
 #endif
+	const float cairoScale = Window::hiDPIScale() * factor;
+	bitmap.resize(static_cast<unsigned>(std::ceil(svg_width * cairoScale)), static_cast<unsigned>(std::ceil(svg_height * cairoScale)));
 	bitmap.fmt = pix::Format::INT_ARGB;
 	bitmap.linearPremul = true;
 	// Raster with Cairo
 	std::shared_ptr<cairo_surface_t> surface(
 	  cairo_image_surface_create_for_data(&bitmap.buf[0], CAIRO_FORMAT_ARGB32, static_cast<int>(bitmap.width), static_cast<int>(bitmap.height), static_cast<int>(bitmap.width * 4)),
 	  cairo_surface_destroy);
+	  cairo_surface_set_device_scale(surface.get(), cairoScale, cairoScale);
 	std::shared_ptr<cairo_t> dc(cairo_create(surface.get()), cairo_destroy);
-	cairo_scale(dc.get(), factor, factor);
 #if LIBRSVG_MAJOR_VERSION >= 2 && LIBRSVG_MINOR_VERSION >= 52
 	RsvgRectangle viewport = {0,0, svg_width, svg_height};
 	rsvg_handle_render_document(svgHandle.get(),dc.get(), &viewport, NULL);
@@ -75,9 +76,11 @@ void loadSVG(Bitmap& bitmap, fs::path const& filename) {
 		std::uint8_t r = pixel[2], g = pixel[1], b = pixel[0], a = pixel[3];
 		pixel[0] = r; pixel[1] = g; pixel[2] = b; pixel[3] = a;
 	}
+	bitmap.renderScale = cairoScale;
 	bitmap.fmt = pix::Format::CHAR_RGBA;
 	// Write to cache so that it can be loaded faster the next time
 	fs::path cache_filename = svgCache::constructSVGCacheFileName(filename, factor);
+	SpdLogger::debug(LogSystem::IMAGE, "SVG file={}, caching premultiplied PNG at path={}", filename, cache_filename); 
 	fs::create_directories(cache_filename.parent_path());
 	writePNG(cache_filename, bitmap);
 
