@@ -1,15 +1,16 @@
 ﻿#include "screen_intro.hh"
 
-#include "fs.hh"
-#include "graphic/glmath.hh"
 #include "audio.hh"
-#include "i18n.hh"
 #include "controllers.hh"
-#include "platform.hh"
-#include "theme.hh"
-#include "menu.hh"
+#include "fs.hh"
 #include "game.hh"
 #include "graphic/color_trans.hh"
+#include "graphic/glmath.hh"
+#include "i18n.hh"
+#include "log.hh"
+#include "menu.hh"
+#include "platform.hh"
+#include "theme.hh"
 
 #include <SDL_timer.h>
 
@@ -95,10 +96,10 @@ void ScreenIntro::manageEvent(SDL_Event event) {
 void ScreenIntro::draw_menu_options() {
 	auto& window = getGame().getWindow();
 	// Variables used for positioning and other stuff
-	float wcounter = 0.0f;
+	XScreenPos wcounter = 0.0f;
 	const unsigned showopts = 5; // Show at most 5 options simultaneously
-	const float x = -0.35f;
-	const float start_y = -0.1f;
+	const XScreenPos x = -0.35f;
+	const YScreenPos start_y = -0.1f;
 	const float sel_margin = 0.03f;
 	const MenuOptions &opts = m_menu.getOptions();
 	double submenuanim = 1.0 - std::min(1.0, std::abs(m_submenuAnim.get()-m_menu.getSubmenuLevel()));
@@ -118,15 +119,15 @@ void ScreenIntro::draw_menu_options() {
 			// Animate selection higlight moving
 			double selanim = m_selAnim.get() - start_i;
 			if (selanim < 0.0) selanim = 0.0;
-			theme->back_h.dimensions.left(x - sel_margin).center(static_cast<float>(start_y + selanim*0.065));
+			theme->back_h.dimensions.left(x - sel_margin).center(start_y + static_cast<float>(selanim*0.065));
 			theme->back_h.draw(window);
 			// Draw the text, dim if option not available
 			{
 				ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
-				theme->option_selected.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.065f);
+				theme->option_selected.dimensions.left(x).center(start_y + static_cast<float>(ii*0.065));
 				theme->option_selected.draw(window, _(opt.getName()));
 			}
-			wcounter = std::max(wcounter, theme->option_selected.w() + 2.0f * sel_margin); // Calculate the widest entry
+			wcounter = std::max<XScreenPos>(wcounter, theme->option_selected.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 			// If this is a config item, show the value below
 			if (opt.type == MenuOption::Type::CHANGE_VALUE) {
 				++ii; // Use a slot for the value
@@ -141,7 +142,7 @@ void ScreenIntro::draw_menu_options() {
 			ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
 			txt.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.065f);
 			txt.draw(window, title);
-			wcounter = std::max(wcounter, txt.w() + 2.0f * sel_margin); // Calculate the widest entry
+			wcounter = std::max<XScreenPos>(wcounter, txt.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 		}
 	}
 	m_menu.dimensions.stretch(wcounter, 1.0f);
@@ -155,7 +156,10 @@ void ScreenIntro::draw() {
 		ColorTrans c(window, glmath::rotate(static_cast<float>(TAU * anim), glmath::vec3(1.0f, 1.0f, 1.0f)));
 		theme->bg.draw(window);
 	}
-	if (m_menu.current().image) m_menu.current().image->draw(window);
+	if (m_menu.current().image) {
+		m_menu.current().image->dimensions.screenRight(-0.125f).center().fixedHeight(0.6f);
+		m_menu.current().image->draw(window);
+	}
 	// Comment
 	theme->comment_bg.dimensions.center().screenBottom(-0.01f);
 	theme->comment_bg.draw(window);
@@ -163,7 +167,7 @@ void ScreenIntro::draw() {
 	theme->comment.draw(window, _(m_menu.current().getComment()));
 	// Key help for config
 	if (m_menu.getSubmenuLevel() > 0) {
-		theme->short_comment_bg.dimensions.stretch(theme->short_comment.w() + 0.065f, 0.025f);
+		theme->short_comment_bg.dimensions.stretch(theme->short_comment.dimensions.w() + 0.065f, 0.025f);
 		theme->short_comment_bg.dimensions.left(-0.54f).screenBottom(-0.054f);
 		theme->short_comment_bg.draw(window);
 		theme->short_comment.dimensions.left(-0.48f).screenBottom(-0.067f);

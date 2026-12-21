@@ -137,9 +137,9 @@ void ScreenPaths::draw() {
 		m_theme->back_h.dimensions.stretch(m_menu.dimensions.w(), m_theme->back_h.dimensions.h());
 		const unsigned showopts = 13; // Show at most 8 options simultaneously
 		const float sel_margin = 0.04f;
-		const float x = -0.45f;
-		const float start_y = -0.15f;
-		float wcounter = 0.0f;
+		const XScreenPos x = m_theme->bg.dimensions.x1() + 0.1f;
+		const YScreenPos start_y = -0.15f;
+		XScreenPos wcounter = 0.0f;
 		const MenuOptions &opts = m_menu.getOptions();
 		int start_i = std::min(static_cast<int>(m_menu.curIndex() - 1), static_cast<int>(opts.size() - showopts + (m_menu.getSubmenuLevel() == 2 ? 1 : 0))); // Hack to counter side-effects from displaying the value inside the menu
 		if (start_i < 0 || opts.size() == showopts) { start_i = 0; }

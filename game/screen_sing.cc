@@ -718,17 +718,17 @@ void ScreenSing::drawMenu() {
 	// Some helper vars
 	ThemeInstrumentMenu& th = *m_menuTheme;
 	const auto cur = &m_menu.current();
-	float w = m_menu.dimensions.w();
-	const float txth = th.option_selected.h();
-	const float step = txth * 0.85f;
-	const float h = static_cast<float>(m_menu.getOptions().size()) * step + step;
-	float y = -h * .5f + step;
-	float x = -w * .5f + step;
+	XScreenPos w = m_menu.dimensions.w();
+	const YScreenPos txth = th.option_selected.dimensions.h();
+	const float step = txth.rawValue() * 0.85f;
+	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
+	YScreenPos y = -h * .5f + step;
+	XScreenPos x = -w * .5f + step;
 	// Background
-	th.bg.dimensions.middle(0).center(0).stretch(w, h);
+	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
 	// Loop through menu items
-	w = 0;
+	w = 0.0f;
 	std::size_t player = 0;
 	auto& analyzers = m_audio.analyzers();
 	for (MenuOptions::const_iterator it = m_menu.begin(); it != m_menu.end(); ++it) {
@@ -749,7 +749,7 @@ void ScreenSing::drawMenu() {
 			player++;
 		}
 
-		w = std::max(w, txt->w() + 2 * step); // Calculate the widest entry
+		w = std::max<XScreenPos>(w, txt->dimensions.w() + 2 * step); // Calculate the widest entry
 		y += step;
 	}
 	if (cur->getComment() != "") {

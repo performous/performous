@@ -212,17 +212,17 @@ void ScreenPlaylist::drawMenu() {
 	// Some helper vars
 	ThemeInstrumentMenu& th = *m_menuTheme;
 	const auto cur = &overlay_menu.current();
-	float w = overlay_menu.dimensions.w();
-	const float txth = th.option_selected.h();
-	const float step = txth * 0.85f;
-	const float h = static_cast<float>(overlay_menu.getOptions().size()) * step + step;
-	float y = -h * .5f + step;
-	float x = -w * .5f + step;
+	XScreenPos w = overlay_menu.dimensions.w();
+	const YScreenPos txth = th.option_selected.dimensions.h();
+	const float step = txth.rawValue() * 0.85f;
+	const YScreenPos h = static_cast<float>(overlay_menu.getOptions().size()) * step + step;
+	YScreenPos y = -h * .5f + step;
+	XScreenPos x = -w * .5f + step;
 	// Background
-	th.bg.dimensions.middle(0).center(0).stretch(w, h);
+	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
 	// Loop through menu items
-	w = 0;
+	w = 0.0f;
 	for (MenuOptions::const_iterator it = overlay_menu.begin(); it != overlay_menu.end(); ++it) {
 		// Pick the font object
 		SvgTxtTheme* txt = &th.option_selected;
@@ -231,11 +231,11 @@ void ScreenPlaylist::drawMenu() {
 		// Set dimensions and draw
 		txt->dimensions.middle(x).center(y);
 		txt->draw(window, it->getName());
-		w = std::max(w, txt->w() + 2 * step); // Calculate the widest entry
+		w = std::max<XScreenPos>(w, txt->dimensions.w() + 2 * step); // Calculate the widest entry
 		y += step;
 	}
 	if (cur->getComment() != "") {
-		th.comment.dimensions.middle(0).screenBottom(-0.12f);
+		th.comment.dimensions.middle().screenBottom(-0.12f);
 		th.comment.draw(window, cur->getComment());
 	}
 	overlay_menu.dimensions.stretch(w, h);
@@ -244,10 +244,10 @@ void ScreenPlaylist::drawMenu() {
 void ScreenPlaylist::draw_menu_options() {
 	auto& window = getGame().getWindow();
 	// Variables used for positioning and other stuff
-	float wcounter = 0.0f;
+	XScreenPos wcounter = 0.0f;
 	const unsigned showopts = 7; // Show at most 8 options simultaneously
-	const float x = -0.35f; // x xcoordinate from screen center, the menu should be aligned left of the center therefore it´s negative.n
-	const float start_y = -0.15f;
+	const XScreenPos x = -0.35f; // x xcoordinate from screen center, the menu should be aligned left of the center therefore it´s negative.n
+	const YScreenPos start_y = -0.15f;
 	const float sel_margin = 0.04f;
 	const MenuOptions &opts = songlist_menu.getOptions();
 	double submenuanim = 1.0 - std::min(1.0, std::abs(m_submenuAnim.get()-songlist_menu.getSubmenuLevel()));
@@ -271,7 +271,7 @@ void ScreenPlaylist::draw_menu_options() {
 				theme->option_selected.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.049f);
 				theme->option_selected.draw(window, opt.getName());
 			}
-			wcounter = std::max(wcounter, theme->option_selected.w() + 2.0f * sel_margin); // Calculate the widest entry
+			wcounter = std::max<XScreenPos>(wcounter, theme->option_selected.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 			// If this is a config item, show the value below
 			if (opt.type == MenuOption::Type::CHANGE_VALUE) {
 				++ii; // Use a slot for the value
@@ -286,7 +286,7 @@ void ScreenPlaylist::draw_menu_options() {
 			ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
 			txt.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.05f);
 			txt.draw(window, title);
-			wcounter = std::max(wcounter, txt.w() + 2.0f * sel_margin); // Calculate the widest entry
+			wcounter = std::max<XScreenPos>(wcounter, txt.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 		}
 	}
 	songlist_menu.dimensions.stretch(wcounter, 1.0f);
