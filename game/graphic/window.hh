@@ -66,9 +66,16 @@ class Window {
 
 	static float screenW();
 	static float screenH();
+
+	static float logicalW();
+	static float logicalH();
 	
 	/// AR-adjust for horizontal and vertical coordinates.
 	static float virtH() { return screenH() / screenW(); }
+	/// Return true if rendering and window sizes aren't the same.
+	static bool isHiDPI();
+	/// Return scaling between rendering and window size.
+	static float hiDPIScale();
 
   private:
 	void setWindowPosition(const Sint32& x, const Sint32& y);
@@ -104,7 +111,9 @@ class Window {
 	// Keep the sequence of following members
 
 	std::unique_ptr<SDLSystem> m_system;
-	std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> screen;
+	static std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> screen;
 	std::unique_ptr<std::remove_pointer_t<SDL_GLContext> /* SDL_GLContext is a void* */, void (*)(SDL_GLContext)> glContext;
 	std::unique_ptr<ShaderManager> m_shaderManager;
+	static float s_width;
+	static float s_height;
 };

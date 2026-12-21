@@ -17,11 +17,12 @@ GLuint Window::m_ubo = 0;
 GLuint Window::m_vao = 0;
 GLuint Window::m_vbo = 0;
 GLint Window::bufferOffsetAlignment = -1;
+float Window::s_width = 0.0f;
+float Window::s_height = 0.0f;
+
+std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> Window::screen = {nullptr, &SDL_DestroyWindow};
 
 namespace {
-	float s_width;
-	float s_height;
-
 	std::string GetSDLGLattrName(SDL_GLattr attr) {
 		switch (attr) {
 			case SDL_GL_RED_SIZE: return "SDL_GL_RED_SIZE";
@@ -72,11 +73,30 @@ namespace {
 	};
 }
 
-float Window::screenW() { return s_width; }
-float Window::screenH() { return s_height; }
+float Window::screenW() { return Window::s_width; }
+float Window::screenH() { return Window::s_height; }
 
-Window::Window()
-: screen(nullptr, &SDL_DestroyWindow), glContext(nullptr, &SDL_GL_DeleteContext) {
+float Window::logicalW() { return Window::screenW() / Window::hiDPIScale(); }
+float Window::logicalH() { return Window::screenH() / Window::hiDPIScale(); }
+
+bool Window::isHiDPI() {
+	int w, h;
+	SDL_GetWindowSize(screen.get(), &w, &h);
+	bool ret = (!almostEqual(static_cast<float>(w), Window::s_width, 1.0f) && !almostEqual(static_cast<float>(h), s_height, 1.0f)); // In practice, I don't think there are any displays that are HiDPI on only one axis. 
+	SpdLogger::notice(LogSystem::TEXT, "Window::isHiDPI()... w: {}, h: {}, s_width: {}, s_height: {}, result: {}", w, h, Window::s_width, Window::s_height, ret);
+	return ret;
+}
+
+float Window::hiDPIScale() {
+	if (!isHiDPI()) return 1.0f;
+	int w, h;
+	SDL_GetWindowSize(screen.get(), &w, &h);
+	float ret = Window::screenH() / static_cast<float>(h);
+	SpdLogger::notice(LogSystem::TEXT, "Window::hiDPIScale()... w: {}, h: {}, nativeW: {}, nativeH: {}, result: {}, scale: {}", w, h, Window::screenW(), Window::screenH(), Window::isHiDPI(), ret);
+	return ret;
+}
+
+Window::Window(): glContext(nullptr, &SDL_GL_DeleteContext) {
 	m_system = std::make_unique<SDLSystem>();
 }
 
@@ -435,9 +455,9 @@ void Window::view(unsigned num) {
 		SDL_GetWindowSize(screen.get(), &nativeW, &nativeH);
 	}
 	else { SDL_GL_GetDrawableSize(screen.get(), &nativeW, &nativeH); }
-	float vx = 0.5f * (static_cast<float>(nativeW) - s_width);
-	float vy = 0.5f * (static_cast<float>(nativeH) - s_height);
-	float vw = s_width, vh = s_height;
+	float vx = 0.5f * (static_cast<float>(nativeW) - Window::s_width);
+	float vy = 0.5f * (static_cast<float>(nativeH) - Window::s_height);
+	float vw = Window::s_width, vh = Window::s_height;
 	if (num == 0) {
 		glViewport(static_cast<GLint>(vx), static_cast<GLint>(vy), static_cast<GLint>(vw), static_cast<GLint>(vh));  // Drawable area of the window (excluding black bars)
 	} else {
@@ -445,13 +465,13 @@ void Window::view(unsigned num) {
 		if (nativeW == 1280 && nativeH == 1470) {  // HDMI 720p 3D mode
 			glViewportIndexedf(1, 0, 750, 1280, 720);
 			glViewportIndexedf(2, 0, 0, 1280, 720);
-			s_width = 1280;
-			s_height = 720;
+			Window::s_width = 1280;
+			Window::s_height = 720;
 		} else if (nativeW == 1920 && nativeH == 2205) {  // HDMI 1080p 3D mode
 			glViewportIndexedf(1, 0, 1125, 1920, 1080);
 			glViewportIndexedf(2, 0, 0, 1920, 1080);
-			s_width = 1920;
-			s_height = 1080;
+			Window::s_width = 1920;
+			Window::s_height = 1080;
 		} else {  // Regular top/bottom 3d
 			glViewportIndexedf(1, 0, vh / 2, vw, vh / 2);  // Top half of the drawable area
 			glViewportIndexedf(2, 0, 0, vw, vh / 2);  // Bottom half of the drawable area
@@ -501,7 +521,7 @@ void Window::setWindowPosition(const Sint32& x, const Sint32& y)
 
 FBO& Window::getFBO() {
 	if (!m_fbo) {
-		m_fbo = std::make_unique<FBO>(*this, s_width, (2 * s_height));
+		m_fbo = std::make_unique<FBO>(*this, Window::s_width, (2 * Window::s_height));
 	}
 	return *m_fbo;
 }
@@ -548,19 +568,19 @@ void Window::resize() {
 	else {
 		SDL_GL_GetDrawableSize(screen.get(), &nativeW, &nativeH);
 	}
-	s_width = static_cast<float>(nativeW);
-	s_height = static_cast<float>(nativeH);
+	Window::s_width = nativeW;
+	Window::s_height = nativeH;
 	// Enforce aspect ratio limits
-	if (s_height < 0.429f * s_width) s_width = round(s_height / 0.429f);
-	if (s_height > 0.8f * s_width) s_height = round(0.8f * s_width);
+	if (Window::s_height < 0.429f * Window::s_width) Window::s_width = round(Window::s_height / 0.429f);
+	if (Window::s_height > 0.8f * Window::s_width) Window::s_height = round(0.8f * Window::s_width);
 	std::string message{fmt::format("Window size={}x{}", w, h)};
 	if (w != nativeW) {
 		fmt::format_to(std::back_inserter(message), " (HiDPI {}x{})", nativeW, nativeH);
 	}
-	fmt::format_to(std::back_inserter(message), ", rendering in={}x{}.", s_width, s_height);
+	fmt::format_to(std::back_inserter(message), ", rendering in={}x{}.", Window::s_width, Window::s_height);
 	SpdLogger::info(LogSystem::OPENGL, message);
 	if (m_fbo) {
-		m_fbo->resize(s_width, 2 * s_height);
+		m_fbo->resize(Window::s_width, 2 * Window::s_height);
 	}
 }
 
@@ -595,6 +615,7 @@ void Window::screenshot() {
 }
 
 Window::SDLSystem::SDLSystem() {
+	SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "0");
 	if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_JOYSTICK))
 		throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
 }
