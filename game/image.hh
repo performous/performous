@@ -53,7 +53,6 @@ struct Bitmap {
 	}
 	unsigned char const* data() const { return ptr ? ptr : buf.data(); }
 	unsigned char* data() { return ptr ? ptr : buf.data(); }
-	void copyFromCairo(cairo_surface_t* surface);
 	void crop(const unsigned newWidth, const unsigned newHeight, const unsigned x, const unsigned y);
 	void cropToSquare();  ///< Keep the middle. Pictures that are nearly square already are left as they are.
 	float renderScale() const;

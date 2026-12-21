@@ -405,18 +405,3 @@ void Bitmap::cropToSquare() {
 	crop(size, size, (width - size) / 2, (height - size) / 2);
 }
 
-void Bitmap::copyFromCairo(cairo_surface_t* surface) {
-	unsigned surfaceWidth = static_cast<unsigned>(cairo_image_surface_get_width(surface));
-	unsigned surfaceHeight = static_cast<unsigned>(cairo_image_surface_get_height(surface));
-	resize(surfaceWidth, surfaceHeight);
-	std::memcpy(&buf[0], cairo_image_surface_get_data(surface), buf.size());
-float Bitmap::renderScale() const {
-	float ret = Window::hiDPIScale();
-	if (isText()) {
-		ret *= config["graphic/text_lod"].f() * 2.0f;
-		}
-		else if (linearPremul) {
-		ret *= config["graphic/svg_lod"].f();
-	}
-	return ret;
-}
