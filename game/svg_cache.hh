@@ -2,6 +2,7 @@
 
 #include "configuration.hh"
 #include "fs.hh"
+#include "log.hh"
 #include <cstring>
 #include <stdexcept>
 
@@ -16,7 +17,8 @@ namespace svgCache {
 		// Verify that a cached file exists and that it is more recent than the original SVG
 		if (!fs::is_regular_file(cache_filename)) return false;
 		if (fs::last_write_time(source_filename) > fs::last_write_time(cache_filename)) return false;
-		// Try to load the cached file		
+		SpdLogger::debug(LogSystem::IMAGE, "SVG file={}, looking for premultiplied PNG at path={}", source_filename, cache_filename); 
+		// Try to load the cached file
 		try { loadPNG(target, cache_filename.string()); } catch( ... ) { return false; }
 		return true;
 	}

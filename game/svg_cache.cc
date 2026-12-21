@@ -1,6 +1,5 @@
 #include "svg_cache.hh"
 #include "fs.hh"
-#include "log.hh"
 #include "util.hh"
 
 #include <fmt/format.h>
@@ -12,7 +11,6 @@ namespace svgCache {
 		fs::path relativePath = fs::relative(svgfilename.parent_path(), PathCache::getShareDir());
 
 		fs::path premulPath{PathCache::getCacheDir() / "misc" / relativePath / cache_basename};
-		SpdLogger::debug(LogSystem::IMAGE, "SVG file={}, caching premultiplied PNG at path={}", svgfilename.string(), premulPath.string()); 
 
 		return premulPath;
 	}
