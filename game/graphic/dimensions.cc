@@ -24,15 +24,26 @@ YScreenPos Dimensions::screenY() const {
 	throw std::logic_error("Dimensions::screenY(): unknown m_screenYAnchor value");
 }
 
-Dimensions::InitStates Dimensions::initialized() const {
-	bool _ar = !almostEqual(m_ar, 0.0f) && !std::isnan(m_ar);
-	bool _w = (m_w > 0.0f) && !isnan(m_w);
-	bool _h = (m_h > 0.0f) && !isnan(m_h);
-	SpdLogger::notice(LogSystem::IMAGE, "Dimensions::initialized(): ar={:.4f}, width={}, height={}, _ar={}, _w={}, _h={}", m_ar, m_w, m_h, _ar, _w, _h);
-	if (_ar && _w && _h) return InitStates::ALL;
-	if (_w && _h) return InitStates::HEIGHTWIDTH;
-	if (_ar) return InitStates::AR;
-	return InitStates::NONE;
+Dimensions& Dimensions::autoSizeFromPixels(float pxWidth, float pxHeight, float renderScale, float arOverride, XScreenPos maxWidth) {
+	if (!(pxWidth > 0.0f) || !(pxHeight > 0.0f) || !(renderScale > 0.0f)) {
+		SpdLogger::error(LogSystem::IMAGE, "Dimensions::autoSizeFromPixels invalid parameters. pxWidth={:.5f}, pxHeight={:.5f}, renderScale={:.5f}", pxWidth, pxHeight, renderScale);
+		return *this;
+	}
+
+	const float intrinsicAR = !almostEqual(arOverride, 0.0f) ? arOverride : (pxWidth / pxHeight);
+
+	if (hasExplicitSize()) {
+		return ar(intrinsicAR);
+	}
+
+	const float winLogicalWidth = Window::logicalW();
+	if (!(winLogicalWidth > 0.0f)) {
+		return ar(intrinsicAR);
+	}
+
+	const float logicalWidth = pxWidth / renderScale;
+	const XScreenPos naturalWidth(std::min(maxWidth.rawValue(), logicalWidth / winLogicalWidth));
+	return autoFit(intrinsicAR, naturalWidth, YScreenPos(1.0f));
 }
 
 Dimensions& Dimensions::middle(XScreenPos x, bool keepAnchor) {
@@ -41,69 +52,76 @@ Dimensions& Dimensions::middle(XScreenPos x, bool keepAnchor) {
 	m_xAnchor = XAnchor::MIDDLE;
 	return *this;
 }
+
 Dimensions& Dimensions::left(XScreenPos x, bool keepAnchor) {
 	m_x = x;
 	if (!keepAnchor) m_screenXAnchor = XAnchor::MIDDLE;
 	m_xAnchor = XAnchor::LEFT;
 	return *this;
 }
+
 Dimensions& Dimensions::right(XScreenPos x, bool keepAnchor) {
 	m_x = x;
 	if (!keepAnchor) m_screenXAnchor = XAnchor::MIDDLE;
 	m_xAnchor = XAnchor::RIGHT;
 	return *this;
 }
+
 Dimensions& Dimensions::screenMiddle(XScreenPos x) {
 	m_screenXAnchor = XAnchor::MIDDLE;
 	middle(x, true);
 	return *this;
 }
+
 Dimensions& Dimensions::screenLeft(XScreenPos x) {
 	m_screenXAnchor = XAnchor::LEFT;
 	left(x, true);
 	return *this;
 }
+
 Dimensions& Dimensions::screenRight(XScreenPos x) {
 	m_screenXAnchor = XAnchor::RIGHT;
 	right(x, true);
 	return *this;
 }
+
 Dimensions& Dimensions::center(YScreenPos y, bool keepAnchor) {
 	m_y = y;
 	if (!keepAnchor) m_screenYAnchor = YAnchor::CENTER;
 	m_yAnchor = YAnchor::CENTER;
 	return *this;
 }
+
 Dimensions& Dimensions::top(YScreenPos y, bool keepAnchor) {
 	m_y = y;
 	if (!keepAnchor) m_screenYAnchor = YAnchor::CENTER;
 	m_yAnchor = YAnchor::TOP;
 	return *this;
 }
+
 Dimensions& Dimensions::bottom(YScreenPos y, bool keepAnchor) {
 	m_y = y;
 	if (!keepAnchor) m_screenYAnchor = YAnchor::CENTER;	
 	m_yAnchor = YAnchor::BOTTOM;
 	return *this;
 }
+
 Dimensions& Dimensions::screenCenter(YScreenPos y) {
 	m_screenYAnchor = YAnchor::CENTER;
 	center(y, true);
 	return *this;
 }
+
 Dimensions& Dimensions::screenTop(YScreenPos y) {
 	m_screenYAnchor = YAnchor::TOP;
 	top(y, true);
 	return *this;
 }
+
 Dimensions& Dimensions::screenBottom(YScreenPos y) {
 	m_screenYAnchor = YAnchor::BOTTOM;
 	bottom(y, true);
 	return *this;
-}
-Dimensions& Dimensions::ar(float ar) {
-	m_ar = ar;
-	return fixedWidth(m_w);
 }
 
 float Dimensions::adjustedAR() const {
@@ -111,74 +129,23 @@ float Dimensions::adjustedAR() const {
 }
 
 Dimensions& Dimensions::fixedWidth(XScreenPos w) {
-	auto _init = initialized();
-	if (_init != InitStates::ALL && _init != InitStates::AR) return *this; // no-op if Dimensions not actually initialized.
-		SpdLogger::notice(LogSystem::IMAGE, "fixedWidth() before, w={}, Dimensions={}", w, *this);
-	m_w = w;
-	m_h = YScreenPos(w / adjustedAR());
-	SpdLogger::notice(LogSystem::IMAGE, "fixedWidth() after, w={}, Dimensions={}", w, *this);
+	m_sizeMode = SizeMode::FIXED_WIDTH;
+	m_reqW = w;
+	m_w = w; // Immediately visible even if m_ar or Window::virtH() is not set yet
+	m_cachedVirtH = 0.0f;
+	m_isAutoSize = false;
+	resolveSize();
 	return *this;
-}
-
-Dimensions& Dimensions::fitInside(XScreenPos w, YScreenPos h) {
-	return fitInternal(w, h, false);
-}
-/// fits outside
-Dimensions& Dimensions::fitOutside(XScreenPos w, YScreenPos h) {
-	return fitInternal(w, h, true);
 }
 
 Dimensions& Dimensions::fixedHeight(YScreenPos h) {
-	auto _init = initialized();
-	if (_init != InitStates::ALL && _init != InitStates::AR) return *this; // no-op if Dimensions not actually initialized.
-	SpdLogger::notice(LogSystem::IMAGE, "fixedHeight() before, h={}, Dimensions={}", h, *this);
-	m_w = XScreenPos(h * adjustedAR());
+	m_sizeMode = SizeMode::FIXED_HEIGHT;
+	m_reqH = h;
 	m_h = h;
-	SpdLogger::notice(LogSystem::IMAGE, "fixedHeight() after, h={}, Dimensions={}", h, *this);
+	m_cachedVirtH = 0.0f;
+	m_isAutoSize = false;	
+	resolveSize();
 	return *this;
-}
-	
-Dimensions& Dimensions::move(XScreenPos x, YScreenPos y) {
-	m_x += x;
-	m_y += y;
-	return *this;
-}
-	float Dimensions::ar() const {
-	return m_ar;
-}
-XScreenPos Dimensions::x1() const {
-	switch (m_xAnchor) {
-	  case XAnchor::LEFT: return screenX() + m_x;
-	  case XAnchor::MIDDLE: return screenX() + m_x - 0.5f * m_w;
-	  case XAnchor::RIGHT: return screenX() + m_x - m_w;
-	}
-	throw std::logic_error("Unknown value in Dimensions::m_xAnchor");
-	}
-YScreenPos Dimensions::y1() const {
-	switch (m_yAnchor) {
-	  case YAnchor::TOP: return screenY() + m_y;
-	  case YAnchor::CENTER: return screenY() + m_y - 0.5f * m_h;
-	  case YAnchor::BOTTOM: return screenY() + m_y - m_h;
-	}
-	throw std::logic_error("Unknown value in Dimensions::m_yAnchor");
-	}
-XScreenPos Dimensions::x2() const {
-	return x1() + w();
-}
-YScreenPos Dimensions::y2() const {
-	return y1() + h();
-}
-XScreenPos Dimensions::xc() const {
-	return x1() + 0.5f * w();
-}
-YScreenPos Dimensions::yc() const {
-	return y1() + 0.5f * h();
-}
-XScreenPos Dimensions::w() const {
-	return m_w;
-}
-YScreenPos Dimensions::h() const {
-	return m_h;
 }
 
 Dimensions& Dimensions::stretch(XScreenPos w, YScreenPos h) {
@@ -186,55 +153,182 @@ Dimensions& Dimensions::stretch(XScreenPos w, YScreenPos h) {
 		SpdLogger::error(LogSystem::IMAGE, "Dimensions::stretch() invalid size, w={}, h={}.", w, h);
 		return *this;
 	}
-	std::string logMsg{"Dimensions::stretch(XScreenPos, YScreenPos)..."};
-	fmt::format_to(std::back_inserter(logMsg), " w: {}, h: {}, ar: {}", m_w, m_h, ar());
+	m_sizeMode = SizeMode::EXPLICIT;
+	m_isAutoSize = false;
+	m_ar = 0.0f;
 	m_w = w;
 	m_h = h;
-	m_ar = w.adjustedValue() / h.adjustedValue();
-	fmt::format_to(std::back_inserter(logMsg), ", new w: {}, new h: {}, new ar: {}", m_w, m_h, ar());
-	SpdLogger::notice(LogSystem::IMAGE, "{}", logMsg);
+	m_cachedVirtH = 0.0f;
 	return *this;
 }
 
-Dimensions& Dimensions::fitInternal(XScreenPos w, YScreenPos h, bool outside) {
-	if (initialized() == InitStates::NONE) {
-		return *this; // No-op if uninitialized.
-	}
-	if (!(w > 0.0f) || !(h > 0.0f)) { // Rejects <= 0 and NaN
-		SpdLogger::error(LogSystem::IMAGE, "fitInternal(): invalid container dimensions w={}, h={}", w, h);
+Dimensions& Dimensions::ar(float ar_) {
+	m_ar = ar_;
+	if (m_sizeMode == SizeMode::NONE || m_sizeMode == SizeMode::EXPLICIT) {
 		return *this;
 	}
-	XScreenPos containerWidth = w;
-	YScreenPos containerHeight = h;
-	if (w > 1.0f || h > 1.0f) {
-		const float containerScale = std::fmin(XScreenPos(1.0f) / w, YScreenPos(1.0f) / h);
+	// Preserve FIXED_WIDTH / FIXED_HEIGHT / FIT_INSIDE / FIT_OUTSIDE on async texture loads
+	m_cachedVirtH = 0.0f;
+	resolveSize();
+	return *this;
+}
+
+float Dimensions::ar() const {
+	if (m_sizeMode == SizeMode::EXPLICIT) {
+		const float adjH = m_h.adjustedValue();
+		return (m_w > 0.0f && adjH > 0.0f) ? (m_w.adjustedValue() / adjH) : 0.0f;
+	}
+	return m_ar;
+}
+
+Dimensions& Dimensions::autoFit(float ar_, XScreenPos w, YScreenPos h) {
+	m_ar = ar_;
+	fitInternal(w, h, false);
+	m_isAutoSize = true;
+	return *this;
+}
+
+Dimensions& Dimensions::fitInternal(XScreenPos newW, YScreenPos newH, bool outside) {
+	if (!(newW > 0.0f) || !(newH > 0.0f)) {
+		SpdLogger::error(LogSystem::IMAGE, "Dimensions::fitInternal(): invalid container dimensions w={}, h={}", newW, newH);
+		return *this;
+	}
+
+	if (m_sizeMode == SizeMode::EXPLICIT && m_w > 0.0f && m_h > 0.0f) {
+		// Pure screen-fraction box (no intrinsic AR): scale uniformly in raw space
+		XScreenPos containerWidth = newW;
+		YScreenPos containerHeight = newH;
+		if (newW > 1.0f || newH > 1.0f) {
+			const float containerScale = std::fmin(XScreenPos(1.0f) / newW, YScreenPos(1.0f) / newH);
+			containerWidth *= containerScale;
+			containerHeight *= containerScale;
+		}
+		const float xRatio = containerWidth / m_w;
+		const float yRatio = containerHeight / m_h;
+		const float factor = outside ? std::fmax(xRatio, yRatio) : std::fmin(xRatio, yRatio);
+		m_w *= factor;
+		m_h *= factor;
+		return *this;
+	}
+
+	// Works even if m_ar is not set yet: resolves automatically once ar() is provided
+	m_sizeMode = outside ? SizeMode::FIT_OUTSIDE : SizeMode::FIT_INSIDE;
+	m_reqW = newW;
+	m_reqH = newH;
+	m_cachedVirtH = 0.0f;
+	m_isAutoSize = false;
+	resolveSize();
+	return *this;
+}
+
+void Dimensions::computeFit(XScreenPos reqW, YScreenPos reqH, bool outside, float virtH) const {
+	XScreenPos containerWidth = reqW;
+	YScreenPos containerHeight = reqH;
+	if (reqW > 1.0f || reqH > 1.0f) {
+		const float containerScale = std::fmin(XScreenPos(1.0f) / reqW, YScreenPos(1.0f) / reqH);
 		containerWidth *= containerScale;
 		containerHeight *= containerScale;
 	}
-	float xRatio = 1.0f;
-	float yRatio = 1.0f;
-	std::string logMsg{"fitInternal() "};
-	switch (initialized()) {
-		case InitStates::ALL: [[fallthrough]];
-		case InitStates::HEIGHTWIDTH:
-			logMsg += ", initialized state: HEIGHTWIDTH";
-			xRatio = containerWidth / m_w;
-			yRatio = containerHeight / m_h;
-			break;
-		case InitStates::AR: // Use dummy height and width, we only care about AR.
-			logMsg += ", initialized state: AR";
-			// Translate pixel AR into raw screen-fraction proportions so that
-			// adjustedValue() at draw time reproduces m_ar exactly.
-			m_w = XScreenPos(adjustedAR());
-			m_h = YScreenPos(1.0f);
-			xRatio = containerWidth / m_w;
-			yRatio = containerHeight / m_h;
-	}
-	fmt::format_to(std::back_inserter(logMsg), ", m_w={}, m_h={}", m_w, m_h);
+
+	// Raw width/height ratio that yields visual aspect ratio m_ar under virtH
+	const XScreenPos baseW(m_ar * virtH);
+	const YScreenPos baseH(1.0f);
+	const float xRatio = containerWidth / baseW;
+	const float yRatio = containerHeight / baseH;
 	const float factor = outside ? std::fmax(xRatio, yRatio) : std::fmin(xRatio, yRatio);
-	m_w *= factor;
-	m_h *= factor;
-	fmt::format_to(std::back_inserter(logMsg), ", containerWidth={}, containerHeight={}, xRatio={:.4f}, yRatio={:.4f}, factor={:.4f}, *this={}", containerWidth, containerHeight, xRatio, yRatio, factor, *this);
-	SpdLogger::notice(LogSystem::IMAGE, "{}", logMsg);
+
+	m_w = baseW * factor;
+	m_h = baseH * factor;
+}
+
+void Dimensions::resolveSize() const {
+	if (m_sizeMode == SizeMode::NONE || m_sizeMode == SizeMode::EXPLICIT) {
+		return;
+	}
+	const float virtH = Window::virtH();
+	if (!(virtH > 0.0f) || !(m_ar > 0.0f)) {
+		return;
+	}
+	// Exact comparison: Window::virtH() is identical every frame until an actual resize
+	if (m_cachedVirtH == virtH) {
+		return;
+	}
+
+	switch (m_sizeMode) {
+		case SizeMode::FIXED_WIDTH:
+			m_w = m_reqW;
+			m_h = YScreenPos(m_reqW / (m_ar * virtH));
+			break;
+		case SizeMode::FIXED_HEIGHT:
+			m_h = m_reqH;
+			m_w = XScreenPos(m_reqH * m_ar * virtH);
+			break;
+		case SizeMode::FIT_INSIDE:
+			computeFit(m_reqW, m_reqH, false, virtH);
+			break;
+		case SizeMode::FIT_OUTSIDE:
+			computeFit(m_reqW, m_reqH, true, virtH);
+			break;
+		default:
+			break;
+	}
+	m_cachedVirtH = virtH;
+}
+
+Dimensions& Dimensions::fitInside(XScreenPos w, YScreenPos h) {
+	return fitInternal(w, h, false);
+}
+
+Dimensions& Dimensions::fitOutside(XScreenPos w, YScreenPos h) {
+	return fitInternal(w, h, true);
+}
+
+Dimensions& Dimensions::move(XScreenPos x, YScreenPos y) {
+	m_x += x;
+	m_y += y;
 	return *this;
+}
+
+XScreenPos Dimensions::x1() const {
+	switch (m_xAnchor) {
+	  case XAnchor::LEFT: return screenX() + m_x;
+	  case XAnchor::MIDDLE: return screenX() + m_x - 0.5f * w();
+	  case XAnchor::RIGHT: return screenX() + m_x - w();
+	}
+	throw std::logic_error("Unknown value in Dimensions::m_xAnchor");
+}
+
+YScreenPos Dimensions::y1() const {
+	switch (m_yAnchor) {
+	  case YAnchor::TOP: return screenY() + m_y;
+	  case YAnchor::CENTER: return screenY() + m_y - 0.5f * h();
+	  case YAnchor::BOTTOM: return screenY() + m_y - h();
+	}
+	throw std::logic_error("Unknown value in Dimensions::m_yAnchor");
+}
+
+XScreenPos Dimensions::x2() const {
+	return x1() + w();
+}
+
+YScreenPos Dimensions::y2() const {
+	return y1() + h();
+}
+
+XScreenPos Dimensions::xc() const {
+	return x1() + 0.5f * w();
+}
+
+YScreenPos Dimensions::yc() const {
+	return y1() + 0.5f * h();
+}
+
+XScreenPos Dimensions::w() const {
+	resolveSize();
+	return m_w;
+}
+
+YScreenPos Dimensions::h() const {
+	resolveSize();
+	return m_h;
 }
