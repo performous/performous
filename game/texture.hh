@@ -2,6 +2,7 @@
 
 #include "graphic/dimensions.hh"
 #include "graphic/glutil.hh"
+#include "graphic/glshader.hh"
 #include "image.hh"
 #include "screenpos.hh"
 
