@@ -55,7 +55,7 @@ struct Bitmap {
 	unsigned char* data() { return ptr ? ptr : buf.data(); }
 	void crop(const unsigned newWidth, const unsigned newHeight, const unsigned x, const unsigned y);
 	void cropToSquare();  ///< Keep the middle. Pictures that are nearly square already are left as they are.
-	float renderScale() const;
+	float renderScale = 1.f;
 	bool isText() const { return m_isText; }
   private:
 	bool m_isText;
