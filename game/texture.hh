@@ -3,7 +3,6 @@
 #include "graphic/dimensions.hh"
 #include "graphic/glutil.hh"
 #include "image.hh"
-#include "log.hh"
 #include "screenpos.hh"
 
 #include <cairo.h>
@@ -94,7 +93,6 @@ template <GLenum Type> void OpenGLTexture<Type>::draw(Window& window, Dimensions
 	va.texCoord(tex.x1, tex.y2).vertex(dim.x1(), dim.y2());
 	va.texCoord(tex.x2, tex.y2).vertex(dim.x2(), dim.y2());
 
-// 	SpdLogger::notice(LogSystem::OPENGL, "draw(Window&, Dimensions&, TexCoords&, mat3&): tex x1: {}, x2: {}, y1: {}, y2:{}", tex.x1, tex.x2, tex.y1, tex.y2);
 	va.draw();
 }
 
@@ -115,7 +113,6 @@ template <GLenum Type> void OpenGLTexture<Type>::draw(Window& window, Dimensions
 	auto const v1 = matrix * glmath::vec3(dim.x2(), dim.y1(), 1.0f);
 	auto const v2 = matrix * glmath::vec3(dim.x1(), dim.y2(), 1.0f);
 	auto const v3 = matrix * glmath::vec3(dim.x2(), dim.y2(), 1.0f);
-
 
 	va.texCoord(tex.x1, tex.y1).vertex(v0);
 	va.texCoord(tex.x2, tex.y1).vertex(v1);
