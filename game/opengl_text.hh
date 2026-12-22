@@ -4,6 +4,7 @@
 #include "texture.hh"
 #include "unicode.hh"
 #include "graphic/size.hh"
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -52,6 +53,8 @@ struct TextStyle {
 	std::string fontalign; ///< alignment
 	std::string	stroke_linejoin; ///< stroke line-join type
 	std::string	stroke_linecap; ///< stroke line-join type
+	float wrap_width = 0.f; ///< wrap lines wider than this, in the same unit as fontsize (0 = never wrap; meant for text aligned to the start)
+	int max_lines = 1; ///< when wrapping, the text (each line of it, if it has several) is cut with an ellipsis after this many lines
 };
 
 /// this class will enable to create a texture from a themed text structure
@@ -161,6 +164,14 @@ public:
 	float h() const { return m_texture_height; }
 	/// set align
 	void setAlign(Align align) { m_align = align; }
+	/// continue on the next line where the text gets wider than width (on screen), and cut it with an ellipsis after maxLines
+	void setWrap(float width, int maxLines);
+	/// use the vertical position in dimensions as the top of the text instead of its center
+	void setTopAligned(bool topAligned) { m_topAligned = topAligned; }
+	/// set how the lines of a multi-line text are aligned to each other: "start", "middle" or "end"
+	void setLineAlign(std::string const& align) { m_textstyle.fontalign = align; }
+	/// set the largest size of the text on screen; a bigger text is scaled down to fit
+	void setMaxSize(float width, float height) { m_maxWidth = width; m_maxHeight = height; }
 
 private:
 	std::vector<std::unique_ptr<OpenGLText>> m_opengl_text;
@@ -170,6 +181,9 @@ private:
 	float m_width;
 	float m_height;
 	float m_factor;
+	bool m_topAligned = false;
+	float m_maxWidth = 0.96f;
+	float m_maxHeight = std::numeric_limits<float>::infinity();
 	float m_texture_width;
 	float m_texture_height;
 	std::string m_cache_text;

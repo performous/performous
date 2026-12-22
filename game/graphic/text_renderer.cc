@@ -157,6 +157,13 @@ OpenGLText TextRenderer::render(std::string const& text, TextStyle const& style,
 		pango_tab_array_free(tabArray);
 	}
 
+	if (style.wrap_width > 0.0f) {
+		pango_layout_set_width(layout.get(), static_cast<int>(style.wrap_width * m * PANGO_SCALE));
+		pango_layout_set_wrap(layout.get(), PANGO_WRAP_WORD_CHAR);  // Break between words if possible, otherwise within a word
+		pango_layout_set_height(layout.get(), -style.max_lines);  // Pango: a negative height is a number of lines
+		pango_layout_set_ellipsize(layout.get(), PANGO_ELLIPSIZE_END);
+	}
+
 	pango_layout_set_text(layout.get(), text.c_str(), -1);  // Measuring changes the layout text, set it finally
 
 	// Compute text extents

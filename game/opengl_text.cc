@@ -170,6 +170,11 @@ void SvgTxtTheme::setHighlight(fs::path const& themeFile) {
 	parseTheme(themeFile, m_textstyle_highlight, a, b, c, d, e);
 }
 
+void SvgTxtTheme::setWrap(float width, int maxLines) {
+	m_textstyle.wrap_width = width * Constant::targetWidth;
+	m_textstyle.max_lines = maxLines;
+}
+
 void SvgTxtTheme::draw(Window& window, std::string _text) {
 	std::vector<TZoomText> tmp;
 	TZoomText t;
@@ -207,7 +212,7 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 	}
 
 	float texture_ar = text_x / text_y;
-	m_texture_width = std::min(0.96f, text_x / Constant::targetWidth); // targetWidth is defined in video_driver.cc, it's the base rendering width, used to project the svg onto a gltexture. currently we're targeting 1366x768 as base resolution.
+	m_texture_width = std::min(m_maxWidth, text_x / Constant::targetWidth); // targetWidth is defined in video_driver.cc, it's the base rendering width, used to project the svg onto a gltexture. currently we're targeting 1366x768 as base resolution.
 	float position_x = dimensions.x1();
 
 	if (m_align == Align::CENTER) position_x -= 0.5f * m_texture_width;
@@ -217,13 +222,18 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 		m_texture_width = (0.48f - position_x) ;
 	}
 	m_texture_height = m_texture_width / texture_ar; // Keep aspect ratio.
+	if (m_texture_height > m_maxHeight) {
+		m_texture_height = m_maxHeight;
+		m_texture_width = m_texture_height * texture_ar;
+	}
+	float const center_y = dimensions.y1() + (m_topAligned ? 0.5f * m_texture_height : 0.0f);
 	for (size_t i = 0; i < _text.size(); i++) {
 		float syllable_x = m_opengl_text[i]->getWidth();
 		float syllable_width = syllable_x *  m_texture_width / text_x * _text[i].factor;
 		float syllable_height = m_texture_height * _text[i].factor;
 		float syllable_ar = syllable_width / syllable_height;
 		Dimensions dim(syllable_ar);
-		dim.fixedHeight(m_texture_height).center(dimensions.y1());
+		dim.fixedHeight(m_texture_height).center(center_y);
 		dim.middle(position_x + 0.5f * dim.w());
 		TexCoords tex;
 		float factor = _text[i].factor;

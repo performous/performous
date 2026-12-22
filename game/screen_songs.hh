@@ -46,6 +46,9 @@ private:
 	void manageSharedKey(input::NavEvent const& event); ///< same behaviour for jukebox and normal mode
 	bool isGridView() const; ///< is the grid view selected in the configuration (instead of the classic one)?
 	void toggleView(); ///< switch between the classic view and the grid view
+	void drawGridBackground(); ///< darken the left side of the screen, where drawGridPanel() writes
+	void drawGridPanel(std::string const& hiscore, std::string const& help); ///< draw the texts of the grid view: song information at the left, help below the covers
+	std::string getGridStatus() const; ///< position in the song list and active search, filter and sort order
 	double getCoverBeat() const; ///< brightness of the selected item, pulsing to the beat of the music
 	void drawInstruments(Dimensions dim) const;
 	void drawMultimedia();

@@ -35,6 +35,8 @@ namespace {
 	constexpr float GRID_STEP = GRID_COVER + 0.005f;  // Distance between the centers of two covers (cover + gap)
 	constexpr float GRID_RIGHT = 0.48f;  // Right edge of the grid (0 = center of the screen, 0.5 = right edge of the screen)
 	constexpr float GRID_CENTER_Y = -0.0275f;  // Vertical center of the grid, a bit above the center to leave room for the help text
+	constexpr float GRID_PANEL_RIGHT = -0.155f;  // Right edge of the dark panel with the song information
+	constexpr float GRID_STATUS_HEIGHT = 0.21f;  // Space for the song count, search etc. and the playlist, at the bottom of the panel
 }
 
 ScreenSongs::ScreenSongs(Game &game, std::string const& name, Audio& audio, Songs& songs, Database& database):
@@ -69,6 +71,7 @@ void ScreenSongs::reloadGL() {
 }
 
 void ScreenSongs::exit() {
+	getGame().showLogo();  // The grid view hides it
 	m_covers.clear();
 	m_menu.clear();
 	m_menuTheme.reset();
@@ -192,7 +195,7 @@ void ScreenSongs::manageEvent(SDL_Event event) {
 }
 
 void ScreenSongs::update() {
-	getGame().showLogo(!m_jukebox);
+	getGame().showLogo(!m_jukebox && !isGridView());  // The logo would cover the grid
 	if (m_idleTimer.get() < 0.3) return;  // Only update when the user gives us a break
 	m_songs.update(); // Poll for new songs
 	bool songChange = false;  // Do we need to switch songs?
@@ -304,7 +307,8 @@ void ScreenSongs::drawMultimedia() {
 	}
 	if (!m_jukebox) {
 		m_songbg_ground->draw(window);
-		theme->bg.draw(window);
+		if (isGridView()) drawGridBackground();
+		else theme->bg.draw(window);
 		double const beat = getCoverBeat();
 		if (isGridView()) drawGrid(beat);
 		else drawCovers(beat);
@@ -342,7 +346,8 @@ void ScreenSongs::draw() {
 		char const* ENTER = "\xe2\x86\xb5";  // ↵
 		switch (m_menuPos) {
 		case 1:
-			if (!m_search.text.empty()) orderText.append(m_search.text);
+			if (isGridView()) fmt::format_to(std::back_inserter(orderText), "{}   {} {}    {} {}    F3 {}", _("<type in to search>"), HORIZ_ARROW, _("songs"), VERT_ARROW, _("options"), _("classic view"));
+			else if (!m_search.text.empty()) orderText.append(m_search.text);
 			else if (m_songs.typeNum()) orderText.append(m_songs.typeDesc());
 			else if (m_songs.sortNum()) orderText.append(m_songs.getSortDescription());
 			else fmt::format_to(std::back_inserter(orderText), "{}   {} {}    {} {}", _("<type in to search>"), HORIZ_ARROW, _("songs"), VERT_ARROW, _("options"));
@@ -358,6 +363,7 @@ void ScreenSongs::draw() {
 	}
 
 	if (m_jukebox) drawJukebox();
+	else if (isGridView() && !m_songs.empty()) drawGridPanel(hiscore, orderText);
 	else {
 		auto& window = getGame().getWindow();
 		// Draw song and order texts
@@ -425,6 +431,47 @@ bool ScreenSongs::isGridView() const {
 
 void ScreenSongs::toggleView() {
 	config["game/song_view"].ui() = isGridView() ? VIEW_CLASSIC : VIEW_GRID;
+}
+
+void ScreenSongs::drawGridBackground() {
+	auto& window = getGame().getWindow();
+	UseShader shader(getShader(window, "color"));
+	ColorTrans c1(window, Color(0.0f, 0.0f, 0.0f, 0.8f));  // Black, 80 % opaque
+	glutil::VertexArray va;
+	float const y = 0.5f * virtH();
+	va.vertex(-0.5f, -y).vertex(GRID_PANEL_RIGHT, -y).vertex(-0.5f, y).vertex(GRID_PANEL_RIGHT, y);
+	va.draw();
+}
+
+void ScreenSongs::drawGridPanel(std::string const& hiscore, std::string const& help) {
+	auto& window = getGame().getWindow();
+	Song const& song = m_songs.current();
+	// Stack the texts from top to bottom: each one starts where the previous one ended
+	float y = 0.03f;
+	theme->grid_title.dimensions.screenTop(y);
+	theme->grid_title.draw(window, song.title);
+	y += theme->grid_title.h() + 0.005f;
+	theme->grid_artist.dimensions.screenTop(y);
+	theme->grid_artist.draw(window, song.artist);
+	y += theme->grid_artist.h() + 0.005f;
+	float const iconSize = 0.05f;
+	drawInstruments(Dimensions(1.0f).fixedHeight(iconSize).right(-0.17f).screenTop(y));
+	y += iconSize + 0.005f;
+	if (!hiscore.empty()) {
+		theme->grid_hiscores.dimensions.screenTop(y);
+		theme->grid_hiscores.setMaxSize(0.3f, virtH() - GRID_STATUS_HEIGHT - y);  // Use the remaining space
+		theme->grid_hiscores.draw(window, hiscore);
+	}
+	theme->grid_status.draw(window, getGridStatus());
+	theme->grid_help.draw(window, help);
+}
+
+std::string ScreenSongs::getGridStatus() const {
+	std::string status = fmt::format("{} / {}", m_songs.currentId() + 1, m_songs.size());
+	if (!m_search.text.empty()) fmt::format_to(std::back_inserter(status), "\n{} {}", _("search:"), m_search.text);
+	if (m_songs.typeNum()) fmt::format_to(std::back_inserter(status), "\n{}{}", _("type filter: "), m_songs.typeDesc());
+	fmt::format_to(std::back_inserter(status), "\n{}", m_songs.getSortDescription());
+	return status;
 }
 
 double ScreenSongs::getCoverBeat() const {
