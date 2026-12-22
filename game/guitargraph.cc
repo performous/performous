@@ -808,7 +808,7 @@ void GuitarGraph::drawInfo(double time) {
 		{
 			ColorTrans c(window, Color(0.1f, 0.3f, 1.0f, 0.9f));
 			m_scoreText->render(fmt::format("{:04d}", getScore()));
-			m_scoreText->dimensions().middle(-xcor).fixedHeight(h).screenBottom(-0.154f);
+			m_scoreText->dimensions().middle(-xcor).fixedHeight(h).screenBottom(-0.22f);
 			m_scoreText->draw(window);
 		}
 		// Draw streak counter
@@ -816,7 +816,7 @@ void GuitarGraph::drawInfo(double time) {
 			ColorTrans c(window, Color(0.6f, 0.6f, 0.7f, 0.95f));
 			m_streakText->render(std::to_string(unsigned(m_engine.streak())) + "/"
 			  + std::to_string(unsigned(m_engine.longestStreak())));
-			m_streakText->dimensions().middle(-xcor).fixedHeight(h*0.75f).screenBottom(-0.126f);
+			m_streakText->dimensions().middle(-xcor).fixedHeight(h*0.75f).screenBottom(-0.18f);
 			m_streakText->draw(window);
 		}
 	}
@@ -824,13 +824,13 @@ void GuitarGraph::drawInfo(double time) {
 	{
 		ColorTrans c(window, Color::alpha(static_cast<float>(std::abs(std::fmod(time, 1.0) - 0.5) * 2.0)));
 		if (canActivateStarpower()) {
-			m_text.dimensions.screenBottom(-0.014f).middle(-0.12f);
+			m_text.dimensions.screenBottom(-0.02f).middle(-0.12f);
 			if (!m_drums)
 				m_text.draw(window, _("God Mode Ready!"));
 			else if (m_engine.drumfillIt() != m_engine.drumfills().end() && time >= m_engine.drumfillIt()->begin && time <= m_engine.drumfillIt()->end)
 				m_text.draw(window, _("Drum Fill!"));
 		} else if (m_engine.solo()) {
-			m_text.dimensions.screenBottom(-0.014f).middle(-0.03f);
+			m_text.dimensions.screenBottom(-0.02f).middle(-0.03f);
 			m_text.draw(window, _("Solo!"));
 		}
 	}

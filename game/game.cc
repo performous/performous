@@ -20,7 +20,7 @@ Game::Game(Window& window):
   m_loadingProgress(0.0f), m_logo(findFile("logo.svg")), m_logoAnim(0.0, 0.5)
 {
 	SpdLogger::notice(LogSystem::AUDIO, "Starting the audio subsystem (errors printed on console may be ignored).");
-	m_textMessage.dimensions.middle().center(-0.035f);
+	m_textMessage.dimensions.middle().center(-0.05f);
 }
 
 void Game::activateScreen(std::string const& name) {

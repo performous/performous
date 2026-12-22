@@ -260,7 +260,7 @@ void ScreenSongs::drawJukebox() {
 		if (!song.cover.empty()) cover = loadTextureFromMap(song.cover);
 		if (cover && !cover->empty()) {
 			Texture& s = *cover;
-			s.dimensions.left(theme->song.dimensions.x1()).top(theme->song.dimensions.y2() + 0.035f).fitInside(0.105f, 0.105f);
+			s.dimensions.left(theme->song.dimensions.x1()).top(theme->song.dimensions.y2() + 0.05f).fitInside(0.15f, 0.15f);
 			s.draw(window);
 		}
 		// Format && draw the song information text
@@ -350,7 +350,7 @@ void ScreenSongs::draw() {
 		// Draw song and order texts
 		theme->song.draw(window, songText);
 		theme->order.draw(window, orderText);
-		drawInstruments(Dimensions(1.0f).fixedHeight(0.063f).right(0.45f).screenTop(0.014f));
+		drawInstruments(Dimensions(1.0f).fixedHeight(0.09f).right(0.45f).screenTop(0.02f));
 		theme->hiscores.draw(window, hiscore);
 	}
 	// Menus on top of everything
@@ -471,7 +471,7 @@ void ScreenSongs::drawCovers() {
 		using namespace glmath;
 		Transform trans(window, translate(vec3(x, y, z)) * rotate(angle, vec3(0.0f, 1.0f, 0.0f)));
 		ColorTrans c1(window, Color(c, c, c));
-		s.dimensions.middle().screenCenter().bottom().fitInside(0.119f, 0.119f);
+		s.dimensions.middle().screenCenter().bottom().fitInside(0.17f, 0.17f);
 		// Draw the cover normally
 		s.draw(window);
 		// Draw the reflection
@@ -491,7 +491,7 @@ void ScreenSongs::drawCovers() {
 		  translate(vec3(-0.35f + 0.06f * pos, 0.0f, 0.3f - 0.2f * pos))
 		  * rotate(-0.0f, vec3(0.0f, 1.0f, 0.0f))
 		);
-		s.dimensions.middle().screenBottom(-0.06f).fitInside(0.056f, 0.056f);
+		s.dimensions.middle().screenBottom(-0.06f).fitInside(0.08f, 0.08f);
 		s.draw(window);
 	}
 }
@@ -614,7 +614,7 @@ void ScreenSongs::drawMenu() {
 		y += step;
 	}
 	if (cur->getComment() != "") {
-		th.comment.dimensions.middle().screenBottom(-0.084f);
+		th.comment.dimensions.middle(0).screenBottom(-0.12f);
 		th.comment.draw(window, cur->getComment());
 	}
 	m_menu.dimensions.stretch(w, h);

@@ -89,10 +89,10 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 			dimensions.stretch(1.0f, 0.50f).center();
 			break;
 		case NoteGraph::Position::TOP:
-			dimensions.stretch(1.0f, 0.224f).bottom(0.0f);
+			dimensions.stretch(1.0f, 0.32f).bottom(0.0f);
 			break;
 		case NoteGraph::Position::BOTTOM:
-			dimensions.stretch(1.0f, 0.224f).top(0.0f);
+			dimensions.stretch(1.0f, 0.32f).top(0.0f);
 			break;
 		case NoteGraph::Position::LEFT:
 			dimensions.stretch(0.50f, 0.50f).center().left(-0.5f);
@@ -103,8 +103,8 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 	}
 	m_max = static_cast<float>(m_nlTop.get() + 7.0f);
 	m_min = static_cast<float>(m_nlBottom.get() - 7.0f);
+	m_baseY = -0.5f * (m_min + m_max) * m_noteUnit + dimensions.yc();
 	m_noteUnit = -dimensions.h().rawValue() / std::max(48.0f * dimensions.h().rawValue(), m_max - m_min);
-	m_baseY = -0.35f * (m_min + m_max) * m_noteUnit + dimensions.yc();
 	m_baseX = baseLine - m_time * pixUnit + dimensions.xc();  // FIXME: Moving in X direction requires additional love (is b0rked now, keep it centered at zero)
 
 	// Fading notelines handing

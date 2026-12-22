@@ -97,11 +97,11 @@ void InstrumentGraph::drawMenu() {
 	if (getGraphType() == input::DevType::DANCEPAD) dimensions.screenTop().middle().stretch(static_cast<float>(m_width.get()), 1.0);
 	else dimensions.screenBottom().middle().fixedWidth(static_cast<float>(std::min(m_width.get(), 0.5)));
 	ThemeInstrumentMenu& th = *m_menuTheme;
-	th.back_h.dimensions.fixedHeight(0.056f);
-	m_arrow_up.dimensions.stretch(0.035f, 0.035f);
-	m_arrow_down.dimensions.stretch(0.035f, 0.035f);
-	m_arrow_left.dimensions.stretch(0.035f, 0.035f);
-	m_arrow_right.dimensions.stretch(0.035f, 0.035f);
+	th.back_h.dimensions.fixedHeight(0.08f);
+	m_arrow_up.dimensions.stretch(0.05f, 0.05f);
+	m_arrow_down.dimensions.stretch(0.05f, 0.05f);
+	m_arrow_left.dimensions.stretch(0.05f, 0.05f);
+	m_arrow_right.dimensions.stretch(0.05f, 0.05f);
 	const auto cur = &m_menu.current();
 	XScreenPos w = m_menu.dimensions.w();
 	const float s = static_cast<float>(std::min(m_width.get(), 0.5) / w.rawValue());
@@ -196,7 +196,7 @@ void InstrumentGraph::drawMenu() {
 	if (cur->getComment() != "") {
 		//th.comment_bg.dimensions.middle().screenBottom(-0.2);
 		//th.comment_bg.draw();
-		th.comment.dimensions.middle().screenBottom(-0.084f);
+		th.comment.dimensions.middle().screenBottom(-0.12f);
 		th.comment.draw(window, cur->getComment());
 	}
 	// Save the calculated menu dimensions
