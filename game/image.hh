@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -32,7 +33,8 @@ struct Bitmap {
 	bool bottomFirst;  // Upside-down (only used for taking screenshots)
 	Bitmap(unsigned char* ptr = nullptr): ptr(ptr), width(), height(), ar(), timestamp(), fmt(pix::Format::CHAR_RGBA), linearPremul(), bottomFirst() {}
 	void resize(unsigned w, unsigned h) {
-		if (w > maxDimension || h > maxDimension) throw std::runtime_error("Image too large: " + std::to_string(w) + "x" + std::to_string(h));
+		const uint64_t sizeCheck = static_cast<uint64_t>(w) * h * 4;
+		if (sizeCheck > std::numeric_limits<uint32_t>::max()) throw std::runtime_error("Image too large: " + std::to_string(w) + "x" + std::to_string(h));
 		if (!ptr) buf.resize(std::size_t{w} * h * 4); else buf.clear();
 		width = w;
 		height = h;
