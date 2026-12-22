@@ -158,7 +158,6 @@ public:
 	/// set align
 	void setAlign(Align align) { m_align = align; }
 	std::string const& getText() const { return m_cache_text; }
-
 private:
 	std::vector<std::unique_ptr<OpenGLText>> m_opengl_text;
 	Align m_align;
