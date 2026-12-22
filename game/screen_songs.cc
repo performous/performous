@@ -13,6 +13,7 @@
 #include "util.hh"
 #include "playlist.hh"
 #include "graphic/video_driver.hh"
+#include "graphic/window.hh"
 
 #include "aubio/aubio.h"
 
