@@ -194,7 +194,7 @@ void ScreenAudioDevices::draw() {
 	}
 	m_selector->draw(window); // Position already set in the loop
 	// Key help
-	m_theme->comment_bg.dimensions.stretch(1.0f, 0.025f).middle().screenBottom(-0.054f);
+	m_theme->comment_bg.dimensions.stretch(1.0f, 0.025f).middle().screenBottom(-0.0378f);
 	m_theme->comment_bg.draw(window);
 	m_theme->comment.dimensions.left(-0.48f).center(m_theme->comment_bg.dimensions.yc());
 	m_theme->comment.draw(window, _("Use arrow keys to configure. Hit Enter/Start to save and test or Esc/Select to cancel. Ctrl + R to reset defaults"));

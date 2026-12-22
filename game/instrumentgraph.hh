@@ -43,11 +43,11 @@ class Popup {
 		{
 			using namespace glmath;
 			Transform trans(window, translate(vec3(0.0f, 0.0f, 0.5f * anim)));
-			m_popupText->dimensions().center(static_cast<float>(0.1f - 0.03f * anim)).middle().stretch(0.2f, 0.2f);
+			m_popupText->dimensions().center(static_cast<float>(0.07f - 0.021f * anim)).middle().stretch(0.2f, 0.2f);
 			m_popupText->draw(window);
 		}
 		if (m_info != "" && m_infoText) {
-			m_infoText->dimensions.screenBottom(-0.02f).middle(-0.12f);
+			m_infoText->dimensions.screenBottom(-0.014f).middle(-0.12f);
 			m_infoText->draw(window, m_info);
 		}
 		if (anim > 0.999) m_anim.setTarget(0.0, true);

@@ -39,26 +39,26 @@ void LayoutSinger::drawScore(Window& window, PositionMode position) {
 		m_score_text[i % 4]->render(fmt::format("{:04d}", p->getScore()));
 		switch(position) {
 			case LayoutSinger::PositionMode::FULL:
-				m_player_icon->dimensions.left(-0.5f + 0.01f + 0.125f * j).fixedWidth(0.035f).screenTop(0.055f);
+				m_player_icon->dimensions.left(-0.5f + 0.01f + 0.125f * j).fixedWidth(0.0245f).screenTop(0.0385f);
 				if (m_database.cur.size() < 9){
-					m_player_icon->dimensions.left(-0.5f + 0.01f + 0.125f * j).fixedWidth(0.035f).screenTop(0.05f);
-					m_score_text[i%4]->dimensions().middle(-0.425f + 0.01f + 0.125f * j).fixedHeight(0.035f).screenTop(0.055f);}
+					m_player_icon->dimensions.left(-0.5f + 0.01f + 0.125f * j).fixedWidth(0.0245f).screenTop(0.035f);
+					m_score_text[i%4]->dimensions().middle(-0.425f + 0.01f + 0.125f * j).fixedHeight(0.0245f).screenTop(0.0385f);}
 				else{
-					m_player_icon->dimensions.left(-0.506f + 0.01f + 0.0905f * j).fixedWidth(0.028f).screenTop(0.050f);
-					m_score_text[i%4]->dimensions().middle(-0.519f + 0.08f + 0.0905f * j).fixedHeight(0.029f).screenTop(0.053f);}
+					m_player_icon->dimensions.left(-0.506f + 0.01f + 0.0905f * j).fixedWidth(0.028f).screenTop(0.035f);
+					m_score_text[i%4]->dimensions().middle(-0.519f + 0.08f + 0.0905f * j).fixedHeight(0.0203f).screenTop(0.0371f);}
 				break;
 			case LayoutSinger::PositionMode::TOP:
-				m_player_icon->dimensions.right(0.35f).fixedHeight(0.050f).screenTop(0.025f + 0.050f * j);
-				m_score_text[i%4]->dimensions().right(0.45f).fixedHeight(0.050f).screenTop(0.025f + 0.050f * j);
+				m_player_icon->dimensions.right(0.35f).fixedHeight(0.035f).screenTop(0.0175f + 0.035f * j);
+				m_score_text[i%4]->dimensions().right(0.45f).fixedHeight(0.035f).screenTop(0.0175f + 0.035f * j);
 				break;
 			case LayoutSinger::PositionMode::BOTTOM:
-				m_player_icon->dimensions.right(0.35f).fixedHeight(0.050f).center(0.025f + 0.050f * j);
-				m_score_text[i%4]->dimensions().right(0.45f).fixedHeight(0.050f).center(0.025f + 0.050f * j);
+				m_player_icon->dimensions.right(0.35f).fixedHeight(0.035f).center(0.0175f + 0.035f * j);
+				m_score_text[i%4]->dimensions().right(0.45f).fixedHeight(0.035f).center(0.0175f + 0.035f * j);
 				break;
 			case LayoutSinger::PositionMode::LEFT:
 			case LayoutSinger::PositionMode::RIGHT:
-				m_player_icon->dimensions.left(-0.5f + 0.01f + 0.25f * j).fixedWidth(0.075f).screenTop(0.055f);
-				m_score_text[i%4]->dimensions().middle(-0.350f + 0.01f + 0.25f * j).fixedHeight(0.075f).screenTop(0.055f);
+				m_player_icon->dimensions.left(-0.5f + 0.01f + 0.25f * j).fixedWidth(0.075f).screenTop(0.0385f);
+				m_score_text[i%4]->dimensions().middle(-0.350f + 0.01f + 0.25f * j).fixedHeight(0.0525f).screenTop(0.0385f);
 				break;
 		}
 		{
@@ -79,17 +79,17 @@ void LayoutSinger::drawScore(Window& window, PositionMode position) {
 			m_line_rank_text[i%4]->render(prevLineRank);
 			switch(position) {
 				case LayoutSinger::PositionMode::FULL:
-					m_line_rank_text[i%4]->dimensions().middle(-0.350f + 0.01f + 0.25f * j).fixedHeight(static_cast<float>(0.055*fzoom)).screenTop(0.11f);
+					m_line_rank_text[i%4]->dimensions().middle(-0.350f + 0.01f + 0.25f * j).fixedHeight(static_cast<float>(0.0385*fzoom)).screenTop(0.077f);
 					break;
 				case LayoutSinger::PositionMode::TOP:
-					m_line_rank_text[i%4]->dimensions().right(0.30f).fixedHeight(static_cast<float>(0.05*fzoom)).screenTop(0.025f + 0.050f * j);
+					m_line_rank_text[i%4]->dimensions().right(0.30f).fixedHeight(static_cast<float>(0.035*fzoom)).screenTop(0.0175f + 0.035f * j);
 					break;
 				case LayoutSinger::PositionMode::BOTTOM:
-					m_line_rank_text[i%4]->dimensions().right(0.30f).fixedHeight(static_cast<float>(0.05*fzoom)).center(0.025f + 0.050f * j);
+					m_line_rank_text[i%4]->dimensions().right(0.30f).fixedHeight(static_cast<float>(0.035*fzoom)).center(0.0175f + 0.035f * j);
 					break;
 				case LayoutSinger::PositionMode::LEFT:
 				case LayoutSinger::PositionMode::RIGHT:
-					m_line_rank_text[i%4]->dimensions().middle(-0.350f + 0.01f + 0.25f * j).fixedHeight(static_cast<float>(0.055*fzoom)).screenTop(0.11f);
+					m_line_rank_text[i%4]->dimensions().middle(-0.350f + 0.01f + 0.25f * j).fixedHeight(static_cast<float>(0.0385*fzoom)).screenTop(0.077f);
 					break;
 			}
 			{
@@ -131,22 +131,22 @@ void LayoutSinger::draw(Window& window, double time, PositionMode position) {
 				if(config["game/karaoke_mode"].ui() >= 2) {
 					pos.center(0.0f);
 				} else {
-					pos.screenBottom(-0.07f);
+					pos.screenBottom(-0.049f);
 				}
-				linespacing = 0.04f;
+				linespacing = 0.028f;
 				break;
 			case LayoutSinger::PositionMode::TOP:
-				pos.center(-0.06f);
-				linespacing = 0.04f;
+				pos.center(-0.042f);
+				linespacing = 0.028f;
 				break;
 			case LayoutSinger::PositionMode::BOTTOM:
-				pos.screenBottom(-0.07f);
-				linespacing = 0.04f;
+				pos.screenBottom(-0.042f);
+				linespacing = 0.028f;
 				break;
 			case LayoutSinger::PositionMode::LEFT:
 			case LayoutSinger::PositionMode::RIGHT:
-				pos.screenBottom(-0.1f);
-				linespacing = 0.06f;
+				pos.screenBottom(-0.07f);
+				linespacing = 0.042f;
 				break;
 		}
 		bool dirty;

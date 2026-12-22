@@ -87,14 +87,14 @@ void ScoreWindow::draw() {
 	for (ScoreItem const& s: m_database.scores) {
 		unsigned score = s.score;
 		ColorTrans c(window, s.color);
-		m_scoreBar.dimensions.fixedWidth(0.09f).middle(x).bottom(0.20f);
 		XScreenPos x = spacing * (0.5f + static_cast<float>(i) - 0.5f * static_cast<float>(m_database.scores.size()));
+		m_scoreBar.dimensions.fixedWidth(0.09f).middle(x).bottom(0.14f);
 		m_scoreBar.draw(window, static_cast<float>(score) / 10000.0f);
 		m_score_text.render(std::to_string(score));
-		m_score_text.dimensions().middle(x).top(0.24f).fixedHeight(0.042f);
+		m_score_text.dimensions().middle(x).top(0.168f).fixedHeight(0.0294f);
 		m_score_text.draw(window);
 		m_score_text.render(s.track_simple);
-		m_score_text.dimensions().middle(x).top(0.20f).fixedHeight(0.042f);
+		m_score_text.dimensions().middle(x).top(0.14f).fixedHeight(0.0294f);
 		m_score_text.draw(window);
 		++i;
 	}

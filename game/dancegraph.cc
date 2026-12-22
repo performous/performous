@@ -473,9 +473,9 @@ void DanceGraph::drawInfo(double /*time*/, Dimensions dimensions) {
 	if (!menuOpen()) {
 		auto& window = m_game.getWindow();
 		// Draw scores
-		m_text.dimensions.screenBottom(-0.35f).middle(0.32f * dimensions.w());
+		m_text.dimensions.screenBottom(-0.245f).middle(0.32f * dimensions.w());
 		m_text.draw(window, std::to_string(unsigned(getScore())));
-		m_text.dimensions.screenBottom(-0.32f).middle(0.32f * dimensions.w());
+		m_text.dimensions.screenBottom(-0.224f).middle(0.32f * dimensions.w());
 		m_text.draw(window, std::to_string(unsigned(m_engine.streak())) + "/"
 		  + std::to_string(unsigned(m_engine.longestStreak())));
 	}
