@@ -80,7 +80,8 @@ TEST(KeyChanger, KeepsTheTiming) {
 		for (std::size_t burst = 24000; burst < 240000; burst += 24000) {
 			double sum = 0.0, moment = 0.0;
 			for (std::size_t i = burst - 7000; i < burst + 16600 && i < 240000; ++i) {
-				double const energy = out[2 * i] * out[2 * i];
+				double const sample = out[2 * i];
+				double const energy = sample * sample;
 				sum += energy;
 				moment += energy * static_cast<double>(i);
 			}
