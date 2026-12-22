@@ -66,6 +66,7 @@ void ScreenAudioDevices::enter() {
 	int bend = getBackend();
 	SpdLogger::debug(LogSystem::AUDIO, "Entering Audio Devices... detected backend={}", bend);
 	m_theme = std::make_unique<ThemeAudioDevices>();
+	m_theme->bg.dimensions.fitInside();
 	PaHostApiTypeId backend = PaHostApiTypeId(bend);
 	portaudio::AudioDevices ads(backend);
 	m_devs = ads.devices;
@@ -86,7 +87,6 @@ void ScreenAudioDevices::enter() {
 	load();
 	// TODO: Scrolling would be nicer than just zooming out infinitely
 	float s = std::min(xoff.rawValue() / static_cast<float>(m_channels.size()) / 1.1f, yoff.rawValue()*2.0f / static_cast<float>(m_devs.size()) / 1.1f);
-	SpdLogger::notice(LogSystem::OPENGL, "ScreenAudioDevices::enter() m_theme->bg.dimensions:(): {}, screenW={}, screenH={}", m_theme->bg.dimensions, Window::screenW(), Window::screenH());
 	m_mic_icon->dimensions.fixedHeight(s);
 	m_pdev_icon->dimensions.fixedHeight(s);
 }
@@ -150,7 +150,6 @@ void ScreenAudioDevices::manageEvent(SDL_Event event) {
 
 void ScreenAudioDevices::draw() {
 	auto& window = getGame().getWindow();
-
 	m_theme->bg.draw(window);
 	if (m_devs.empty()) return;
 	// Calculate spacing between columns/rows
