@@ -103,24 +103,24 @@ void InstrumentGraph::drawMenu() {
 	m_arrow_left.dimensions.stretch(0.05f, 0.05f);
 	m_arrow_right.dimensions.stretch(0.05f, 0.05f);
 	const auto cur = &m_menu.current();
-	float w = m_menu.dimensions.w();
-	const float s = static_cast<float>(std::min(m_width.get(), 0.5) / w);
+	XScreenPos w = m_menu.dimensions.w();
+	const float s = static_cast<float>(std::min(m_width.get(), 0.5) / w.rawValue());
 	Transform trans(window, glmath::scale(s));  // Fit better menu on screen
 	// We need to multiply offset by inverse scale factor to keep it always constant
 	// All these vars are ultimately affected by the scaling matrix
-	const float txth = th.option_selected.h();
-	const float button_margin = m_arrow_up.dimensions.w()
+	const YScreenPos txth = th.option_selected.dimensions.h();
+	const XScreenPos button_margin = m_arrow_up.dimensions.w()
 		* (isKeyboard() && getGraphType() != input::DevType::DANCEPAD ? 2.0f : 1.0f);
-	const float step = txth * 0.7f;
-	const float h = static_cast<float>(m_menu.getOptions().size()) * step + step;
-	float y = -h * .5f + step;
-	float x = -w*.5f + step + button_margin;
-	float xx = w*.5f - step - button_margin;
+	const float step = txth.rawValue() * 0.7f;
+	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
+	YScreenPos y = -h * .5f + step;
+	XScreenPos x = -w*.5f + step + button_margin;
+	XScreenPos xx = w*.5f - step - button_margin;
 	// Background
 	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
 	// Loop through menu items
-	w = 0;
+	w = 0.0f;
 	unsigned i = 0;
 	for (MenuOptions::const_iterator it = m_menu.begin(); it != m_menu.end(); ++it, ++i) {
 		std::string menutext = it->getName();
@@ -157,8 +157,8 @@ void InstrumentGraph::drawMenu() {
 
 			// Draw the key letters for keyboard (not for dancepad)
 			if (isKeyboard() && getGraphType() != input::DevType::DANCEPAD) {
-				float leftx = x - button_margin*0.75f;
-				float rightx = xx + button_margin*0.25f;
+				XScreenPos leftx = x - button_margin*0.75f;
+				XScreenPos rightx = xx + button_margin*0.25f;
 				{
 					std::string hintletter = (getGraphType() == input::DevType::GUITAR ? (m_leftymode.b() ? "Z" : "1") : "U");
 					SvgTxtTheme& hintfont = th.getCachedOption(hintletter);
@@ -189,7 +189,7 @@ void InstrumentGraph::drawMenu() {
 		ColorTrans c(window, Color::alpha(it->isActive() ? 1.0f : 0.5f));
 		txt->dimensions.middle(x).center(y);
 		txt->draw(window, menutext);
-		w = std::max(w, txt->w() + 2 * step + button_margin * 2); // Calculate the widest entry
+		w = std::max(w, txt->dimensions.w() + 2.0f * step + button_margin * 2.0f); // Calculate the widest entry
 		y += step; // Move draw position down for the next option
 	}
 	// Draw comment text

@@ -23,13 +23,14 @@ namespace {
 	const float texCoordStep = -0.5f; // Two beat lines per neck texture => 0.5 tex units per beat
 	const float flameSpd = 6.0f; // Multiplier for flame growth
 	// Note: t is difference from playback time so it must be in range [past, future]
-	float time2y(float t) { return -timescale * (t - past) / (future - past); }
+	YScreenPos time2y(double t) { return static_cast<float>(-timescale * (t - past) / (future - past)); }
 	float time2a(float t) {
 		float a = static_cast<float>(clamp(1.0 - t / future)); // Note: we want 1.0 alpha already at zero t.
 		return std::pow(a, 0.8f); // Nicer curve
 	}
 	float y2a(float y) { return time2a(past - y / timescale * (future - past)); }
 	float tc(float y) { return static_cast<float>(y * 0.1); } // Get texture coordinates for animating hold notes
+	float tc(YScreenPos const& y) { return tc(y.rawValue()); } // Get texture coordinates for animating hold notes
 	const double maxTolerance = GuitarEngine::maxTolerance;
 	const float drumfill_min_rate = GuitarEngine::drumfill_min_rate;
 	inline float blend(float a, float b, float f) { return a*f + b*(1.0f-f); }
@@ -456,8 +457,8 @@ namespace {
 	const float fretWid = 0.5f; // The actual width is two times this
 
 	/// Create a symmetric vertex pair of given data
-	void vertexPair(glutil::VertexArray& va, float x, float y, Color color, float ty, float fretW = fretWid, float zn = 0.0f) {
-		color.a = y2a(y);
+	void vertexPair(glutil::VertexArray& va, XScreenPos x, YScreenPos y, Color color, float ty, float fretW = fretWid, float zn = 0.0f) {
+		color.a = y2a(y.rawValue());
 		{
 			glm::vec4 c(color.r, color.g, color.b, color.a);
 			va.color(c).texCoord(0.0f, ty).vertex(x - fretW, y, 0.1f + zn);
@@ -556,7 +557,7 @@ void GuitarGraph::drawNeckStuff(double time) {
 	{
 		UseTexture tex(m_game.getWindow(), *m_neck);
 		glutil::VertexArray va;
-		float w = (m_drums ? 2.0f : 2.5f);
+		XScreenPos w = (m_drums ? 2.0f : 2.5f);
 		float texCoord = 0.0f;
 		float tBeg = 0.0f, tEnd;
 		for (auto it = m_song.beats.begin(); it != m_song.beats.end() && tBeg < future; ++it, texCoord += texCoordStep, tBeg = tEnd) {
@@ -583,7 +584,7 @@ void GuitarGraph::drawNeckStuff(double time) {
 		}
 		// Fret buttons on cursor
 		for (unsigned fret = m_drums; fret < m_pads; ++fret) {
-			float x = getFretX(fret);
+			XScreenPos x = getFretX(fret);
 			float l = static_cast<float>(m_pressed_anim[fret + !m_drums].get());
 			// The note head
 			{
@@ -610,14 +611,14 @@ void GuitarGraph::drawNeckStuff(double time) {
 		}
 		Texture* ftex = &m_flame;
 		if (m_engine.starpower().get() > 0.01f) ftex = &m_flame_godmode;
-		float x = getFretX(fret);
+		XScreenPos x = getFretX(fret);
 		for (auto it = m_flames[fret].begin(); it != m_flames[fret].end();) {
 			float flameAnim = static_cast<float>(it->get());
 			if (flameAnim == 1.0f) {
 				it = m_flames[fret].erase(it);
 				continue;
 			}
-			float h = flameAnim * 4.0f * fretWid;
+			YScreenPos h = flameAnim * 4.0f * fretWid;
 			UseTexture tblock(window, *ftex);
 			glutil::VertexArray va;
 			glm::vec4 c(1.0f, 1.0f, 1.0f, 1.0f - flameAnim);
@@ -633,8 +634,8 @@ void GuitarGraph::drawNeckStuff(double time) {
 	UseShader us(getShader(window, "color"));
 	float maxsize = 1.5f;
 	float thickness = 0.12f;
-	float x = -2.5f - thickness;
-	float y = time2y(0.0f);
+	XScreenPos x = -2.5f - thickness;
+	YScreenPos y = time2y(0.0f);
 	float alpha = static_cast<float>(m_errorMeterFade.get());
 	float bgcol = static_cast<float>(m_errorMeterFlash.get());
 	// Indicator background
@@ -651,7 +652,7 @@ void GuitarGraph::drawNeckStuff(double time) {
 	float error = static_cast<float>(m_errorMeter.get());
 	if (error != 0.0f) {
 		if (m_errorMeter.get() == m_errorMeter.getTarget()) m_errorMeter.setTarget(0.0);
-		float y1 = 0.0f, y2 = 0.0f;
+		YScreenPos y1 = 0.0f, y2 = 0.0f;
 		glm::vec4 c;
 		if (error > 0.0f) { c = glmath::vec4(0.0f, 1.0f, 0.0f, alpha); y2 = -maxsize * error; }
 		else { c = glmath::vec4(1.0f, 0.0f, 0.0f, alpha); y1 = -maxsize * error; }
@@ -689,7 +690,7 @@ void GuitarGraph::draw(double time) {
 /// The times passed are normalized to [past, future]
 void GuitarGraph::drawNote(unsigned fret, Color color, double tBeg, double tEnd, float whammy, bool tappable, bool hit, double hitAnim, double releaseTime) {
 	auto& window = m_game.getWindow();
-	float x = getFretX(fret);
+	XScreenPos x = getFretX(fret);
 	unsigned drumsKickButtonId = to_underlying(input::ButtonId::DRUMS_KICK);
 	if (m_drums && fret == drumsKickButtonId) { // Bass drum? That's easy
 		if (hit || hitAnim > 0) return;	// Hide it if it's hit
@@ -701,18 +702,18 @@ void GuitarGraph::drawNote(unsigned fret, Color color, double tBeg, double tEnd,
 		return;
 	}
 	// If the note is hit, limit it to cursor position
-	float yBeg = (hit || hitAnim > 0) ? std::min(time2y(0.0f), time2y(static_cast<float>(tBeg))): time2y(static_cast<float>(tBeg));
-	float yEnd = time2y(static_cast<float>(tEnd));
+	YScreenPos yBeg = (hit || hitAnim > 0) ? std::min(time2y(0.0f), time2y(static_cast<float>(tBeg))): time2y(static_cast<float>(tBeg));
+	YScreenPos yEnd = time2y(static_cast<float>(tEnd));
 	// Long notes
-	if (yBeg - 2 * fretWid >= yEnd) {
+	if (yBeg - 2.0f * fretWid >= yEnd) {
 		// A hold is released? Let it go...
 		if (releaseTime == releaseTime && tEnd - releaseTime > 0.1) yBeg = time2y(static_cast<float>(releaseTime));
 		// Short note? Render minimum renderable length
 		if (yEnd > yBeg - 3 * fretWid) yEnd = yBeg - 3 * fretWid;
 		// Skip the fret head
-		float y = yBeg + fretWid;
+		YScreenPos y = yBeg + fretWid;
 		y -= fretWid;
-		float fretY = y;
+		YScreenPos fretY = y;
 		color.a = clamp(time2a(static_cast<float>(tBeg))*2.0f,0.0f,1.0f);
 		y -= fretWid;
 		// Render the middle
@@ -721,19 +722,19 @@ void GuitarGraph::drawNote(unsigned fret, Color color, double tBeg, double tEnd,
 		UseTexture tblock(window, tex);
 		glutil::VertexArray va;
 		double t = m_audio.getPosition() * 10.0; // Get adjusted time value for animation
-		vertexPair(va, x, y, color, doanim ? tc(static_cast<float>(y + t)) : 1.0f); // First vertex pair
+		vertexPair(va, x, y, color, doanim ? tc(y + t) : 1.0f); // First vertex pair
 		while ((y -= fretWid) > yEnd + fretWid) {
 			if (whammy > 0.1f) {
 				// FIXME: Should use Boost/C++11 random, and use the same seed for both eyes in stereo3d.
 				float r1 = float(rand()) / float(RAND_MAX) - 0.5f;
 				float r2 = float(rand()) / float(RAND_MAX) - 0.5f;
-				vertexPair(va, x+0.2f*(cos(y*whammy)+r1), y, color, tc(static_cast<float>(y + t)), fretWid, 0.1f*(sin(y*whammy)+r2));
-			} else vertexPair(va, x, y, color, doanim ? tc(static_cast<float>(y + t)) : 0.5f);
+				vertexPair(va, x+0.2f*(cos(y*whammy)+r1), y, color, tc(y + t), fretWid, 0.1f*static_cast<float>((sin(y*whammy)+r2)));
+			} else vertexPair(va, x, y, color, doanim ? tc(y + t) : 0.5f);
 		}
 		// Render the end
 		y = yEnd + fretWid;
-		vertexPair(va, x, y, color, doanim ? tc(static_cast<float>(y + t)) : 0.20f);
-		vertexPair(va, x, yEnd, color, doanim ? tc(static_cast<float>(yEnd + t)) : 0.0f);
+		vertexPair(va, x, y, color, doanim ? tc(y + t) : 0.20f);
+		vertexPair(va, x, yEnd, color, doanim ? tc(yEnd + t) : 0.0f);
 		glDisable(GL_DEPTH_TEST);
 		va.draw();
 		glEnable(GL_DEPTH_TEST);
@@ -773,16 +774,16 @@ void GuitarGraph::drawDrumfill(double tBeg, double tEnd) {
 	auto& window = m_game.getWindow();
 
 	for (unsigned fret = m_drums; fret < m_pads; ++fret) { // Loop through the frets
-		float x = -2.0f + static_cast<float>(fret) - 0.5f * m_drums;
-		float yBeg = time2y(static_cast<float>(tBeg));
-		float yEnd = time2y(static_cast<float>(tEnd <= future ? tEnd : future));
+		XScreenPos x = -2.0f + static_cast<float>(fret) - 0.5f * m_drums;
+		YScreenPos yBeg = time2y(static_cast<float>(tBeg));
+		YScreenPos yEnd = time2y(static_cast<float>(tEnd <= future ? tEnd : future));
 		float tcEnd = tEnd <= future ? 0.0f : 0.25f;
 		Color c = color(fret);
 		UseTexture tblock(window, m_tail_drumfill);
 		glutil::VertexArray va;
 		vertexPair(va, x, yBeg, c, 1.0f); // First vertex pair
-		if (std::abs(yEnd - yBeg) > 4.0 * fretWid) {
-			float y = yBeg - 2.0f * fretWid;
+		if (abs(yEnd - yBeg) > 4.0f * fretWid) {
+			YScreenPos y = yBeg - 2.0f * fretWid;
 			vertexPair(va, x, y, c, 0.75f);
 			while ((y -= 10.0f * fretWid) > yEnd + 2.0f * fretWid)
 				vertexPair(va, x, y, c, 0.5f);
@@ -801,8 +802,8 @@ void GuitarGraph::drawInfo(double time) {
 		using namespace glmath;
 		Transform trans(window, translate(vec3(0.0f, 0.0f, -0.5f)));  // Add some depth
 		double w = neckWidth();
-		float xcor = static_cast<float>(0.53f * w);
-		float h = static_cast<float>(0.15f * w);
+		XScreenPos xcor = static_cast<float>(0.53f * w);
+		YScreenPos h = static_cast<float>(0.15f * w);
 		// Draw scores
 		{
 			ColorTrans c(window, Color(0.1f, 0.3f, 1.0f, 0.9f));

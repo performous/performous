@@ -24,8 +24,7 @@ namespace {
 	const float timescale = 12.0f; // Multiplier to get graphics units from time
 	const float texCoordStep = -0.25f; // Four beat lines per beat texture
 	// Note: t is difference from playback time so it must be in range [past, future]
-	float time2y(float t) { return timescale * (t - past) / (future - past); }
-	float time2y(double t) { return timescale * (static_cast<float>(t) - past) / (future - past); }
+	YScreenPos time2y(double t) { return timescale * (static_cast<float>(t) - past) / (future - past); }
 	float time2a(double t) {
 		float a = static_cast<float>(clamp(1.0 - t / future)); // Note: we want 1.0 alpha already at zero t.
 		return std::pow(a, 0.8f); // Nicer curve
@@ -296,7 +295,7 @@ namespace {
 	const float one_arrow_tex_w = 1.0f / 8.0f; // Width of a single arrow in texture coordinates
 
 	/// Create a symmetric vertex pair for arrow drawing
-	void vertexPair(glutil::VertexArray& va, float arrow_i, float y, float ty) {
+	void vertexPair(glutil::VertexArray& va, float arrow_i, YScreenPos y, float ty) {
 		if (arrow_i < 0.0f) {
 			// Single thing in a texture (e.g. mine)
 			va.texCoord(0.0f, ty).vertex(-arrowSize, y);
@@ -330,11 +329,11 @@ void DanceGraph::draw(double time) {
 	auto& window = m_game.getWindow();
 	Dimensions dimensions(1.0f); // FIXME: bogus aspect ratio (is this fixable?)
 	dimensions.screenTop().middle(static_cast<float>(m_cx.get())).stretch(static_cast<float>(m_width.get()), 1.0f);
-	ViewTrans view(window, 0.5f * (dimensions.x1() + dimensions.x2()), 0.0f, 0.75f);  // Apply a per-player local perspective
+	ViewTrans view(window, 0.5f * (dimensions.x1() + dimensions.x2()).rawValue(), 0.0f, 0.75f);  // Apply a per-player local perspective
 	{
 		using namespace glmath;
 		// Some matrix magic to get the viewport right
-		float temp_s = dimensions.w() / 8.0f; // Allow for 8 pads to fit on a track
+		float temp_s = (dimensions.w() / 8.0f).rawValue(); // Allow for 8 pads to fit on a track
 		Transform trans(window, translate(vec3(0.0f, dimensions.y1(), 0.0f)) * scale(temp_s));
 
 		// Draw the "neck" graph (beat lines)
@@ -396,9 +395,9 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 	double tEnd = note.note.end - time;
 	float arrow_i = note.note.note;
 	bool mine = note.note.type == Note::Type::MINE;
-	float x = panel2x(arrow_i);
-	float yBeg = time2y(tBeg);
-	float yEnd = time2y(tEnd);
+	XScreenPos x = panel2x(arrow_i);
+	YScreenPos yBeg = time2y(tBeg);
+	YScreenPos yEnd = time2y(tEnd);
 
 	// Did we hit it?
 	if (note.isHit && (note.releaseTime || std::abs(tEnd) < maxTolerance) && note.hitAnim.getTarget() == 0.0) {
@@ -425,14 +424,14 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 			glBufferSubData(GL_UNIFORM_BUFFER, m_uniforms.offset(), m_uniforms.size(), &m_uniforms);
 			// Draw begin
 			drawArrow(arrow_i, m_arrows_hold, 0.0f, 1.0f/3.0f);
-			if (yEnd - yBeg > 0) {
+			if (yEnd - yBeg > 0.0f) {
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(m_arrows_hold.type(), m_arrows_hold.id());
 				glutil::VertexArray va;
 				// Middle
 				vertexPair(va, arrow_i, arrowSize, 1.0f/3.0f);
-				float l = (yEnd - yBeg) / getScale();
-				float yMid = std::max(l-arrowSize, arrowSize);
+				YScreenPos l = (yEnd - yBeg) / getScale();
+				YScreenPos yMid = std::max(l-arrowSize, YScreenPos(arrowSize));
 				vertexPair(va, arrow_i, yMid, 2.0f/3.0f);
 				// End
 				vertexPair(va, arrow_i, l, 1.0f);
