@@ -36,12 +36,14 @@ public:
 	Songs& getSongs() const { return m_songs; }
 	void prepare();
 	void draw();
-	void drawCovers(); ///< draw the cover browser
+	void drawCovers(double beat); ///< draw the cover browser (beat = brightness of the current cover)
+	void drawPlaylist(double beat); ///< draw the covers of the current playlist (beat = brightness while it is selected)
 	Texture& getCover(Song const& song); ///< get appropriate cover image for the song (incl. no cover)
 	void drawJukebox(); ///< draw the songbrowser in jukebox mode (fullscreen, full previews, ...)
 	static std::unique_ptr<fvec_t, void(*)(fvec_t*)> previewBeatsBuffer;
 private:
 	void manageSharedKey(input::NavEvent const& event); ///< same behaviour for jukebox and normal mode
+	double getCoverBeat() const; ///< brightness of the selected item, pulsing to the beat of the music
 	void drawInstruments(Dimensions dim) const;
 	void drawMultimedia();
 	void update();

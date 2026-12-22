@@ -290,7 +290,9 @@ void ScreenSongs::drawMultimedia() {
 	if (!m_jukebox) {
 		m_songbg_ground->draw(window);
 		theme->bg.draw(window);
-		drawCovers();
+		double const beat = getCoverBeat();
+		drawCovers(beat);
+		drawPlaylist(beat);
 	}
 }
 
@@ -401,16 +403,9 @@ std::string ScreenSongs::getHighScoreText() const {
 	return ret;
 }
 
-void ScreenSongs::drawCovers() {
-	auto& window = getGame().getWindow();
-	double spos = m_songs.currentPosition(); // This needs to be polled to run the animation
-	int ss = static_cast<int>(m_songs.size());
-	std::ptrdiff_t currentId = m_songs.currentId();
-	double baseidx = spos + 1.5; --baseidx; // Round correctly
-	double shift = spos - baseidx;
-	// Calculate beat
+double ScreenSongs::getCoverBeat() const {
 	double beat = 0.5 + m_idleTimer.get() / 2.0;  // 30 BPM
-	if (ss > 0) {
+	if (!m_songs.empty()) {
 		// Use actual song BPM. FIXME: Should only do this if currentId is also playing.
 		if (m_songs.currentPtr() && m_songs.currentPtr()->music == m_playing) {
 				if (m_songs.currentPtr()->hasControllers() || !m_songs.currentPtr()->beats.empty()) {
@@ -432,7 +427,16 @@ void ScreenSongs::drawCovers() {
 			}
 		}
 	}
-	beat = 1.0 + std::pow(std::abs(std::cos(0.5 * TAU * beat)), 10.0);  // Overdrive pulse
+	return 1.0 + std::pow(std::abs(std::cos(0.5 * TAU * beat)), 10.0);  // Overdrive pulse
+}
+
+void ScreenSongs::drawCovers(double beat) {
+	auto& window = getGame().getWindow();
+	double spos = m_songs.currentPosition(); // This needs to be polled to run the animation
+	int ss = static_cast<int>(m_songs.size());
+	std::ptrdiff_t currentId = m_songs.currentId();
+	double baseidx = spos + 1.5; --baseidx; // Round correctly
+	double shift = spos - baseidx;
 	// Draw covers and reflections
 	int idx = static_cast<int>(baseidx);
 	for (int i = -2; i < 6; ++i) {
@@ -464,7 +468,10 @@ void ScreenSongs::drawCovers() {
 		ColorTrans c2(window, Color::alpha(0.4f));
 		s.draw(window);
 	}
-	// Draw the playlist
+}
+
+void ScreenSongs::drawPlaylist(double beat) {
+	auto& window = getGame().getWindow();
 	auto const& playlist = getGame().getCurrentPlayList().getList();
 	float c = static_cast<float>(m_menuPos == 0 /* Playlist */ ? beat : 1.0);
 	ColorTrans c1(window, Color(c, c, c));
