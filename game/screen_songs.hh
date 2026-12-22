@@ -37,12 +37,15 @@ public:
 	void prepare();
 	void draw();
 	void drawCovers(double beat); ///< draw the cover browser (beat = brightness of the current cover)
+	void drawGrid(double beat); ///< draw a page of covers as a grid (beat = brightness of the current cover)
 	void drawPlaylist(double beat); ///< draw the covers of the current playlist (beat = brightness while it is selected)
 	Texture& getCover(Song const& song); ///< get appropriate cover image for the song (incl. no cover)
 	void drawJukebox(); ///< draw the songbrowser in jukebox mode (fullscreen, full previews, ...)
 	static std::unique_ptr<fvec_t, void(*)(fvec_t*)> previewBeatsBuffer;
 private:
 	void manageSharedKey(input::NavEvent const& event); ///< same behaviour for jukebox and normal mode
+	bool isGridView() const; ///< is the grid view selected in the configuration (instead of the classic one)?
+	void toggleView(); ///< switch between the classic view and the grid view
 	double getCoverBeat() const; ///< brightness of the selected item, pulsing to the beat of the music
 	void drawInstruments(Dimensions dim) const;
 	void drawMultimedia();

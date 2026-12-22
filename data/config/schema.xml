@@ -158,6 +158,14 @@ to save the current settings to XML.
 		<short>Notegraph Scaling</short>
 		<long>Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.</long>
 	</entry>
+	<entry name="game/song_view" type="uint" value="0">
+		<limits>
+			<enum>Classic</enum>
+			<enum>Grid</enum>
+		</limits>
+		<short>Song browser view</short>
+		<long>Choose how the covers are displayed when selecting a song. Press F3 in the song browser to switch.</long>
+	</entry>
 	<entry name="game/keyboard_guitar" type="bool" value="true">
 		<short>Keyboard as guitar</short>
 		<long>Enable keyboard as guitar (Frets on Fire mode).</long>

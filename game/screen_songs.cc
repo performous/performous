@@ -23,6 +23,20 @@
 
 static const double IDLE_TIMEOUT = 35.0; // seconds
 
+namespace {
+	// Values of the config option game/song_view, in the same order as in schema.xml
+	constexpr unsigned short VIEW_CLASSIC = 0;
+	constexpr unsigned short VIEW_GRID = 1;
+
+	// Layout of the grid view (the unit of the sizes is the width of the screen)
+	constexpr int GRID_COLS = 7;
+	constexpr int GRID_ROWS = 5;
+	constexpr float GRID_COVER = 0.085f;  // Size of a cover
+	constexpr float GRID_STEP = GRID_COVER + 0.005f;  // Distance between the centers of two covers (cover + gap)
+	constexpr float GRID_RIGHT = 0.48f;  // Right edge of the grid (0 = center of the screen, 0.5 = right edge of the screen)
+	constexpr float GRID_CENTER_Y = -0.0275f;  // Vertical center of the grid, a bit above the center to leave room for the help text
+}
+
 ScreenSongs::ScreenSongs(Game &game, std::string const& name, Audio& audio, Songs& songs, Database& database):
   Screen(game, name), m_audio(audio), m_songs(songs), m_database(database)
 {
@@ -167,6 +181,7 @@ void ScreenSongs::manageEvent(SDL_Event event) {
 				}
 			// Shortcut keys for accessing different type filter modes.
 			if (key == SDL_SCANCODE_TAB) m_songs.sortChange(getGame(), Songs::SortChange::FORWARD);
+			if (key == SDL_SCANCODE_F3 && !event.key.repeat) toggleView();
 			if (key == SDL_SCANCODE_F5) m_songs.typeCycle(2);
 			if (key == SDL_SCANCODE_F6) m_songs.typeCycle(3);
 			if (key == SDL_SCANCODE_F7) m_songs.typeCycle(4);
@@ -291,7 +306,8 @@ void ScreenSongs::drawMultimedia() {
 		m_songbg_ground->draw(window);
 		theme->bg.draw(window);
 		double const beat = getCoverBeat();
-		drawCovers(beat);
+		if (isGridView()) drawGrid(beat);
+		else drawCovers(beat);
 		drawPlaylist(beat);
 	}
 }
@@ -403,6 +419,14 @@ std::string ScreenSongs::getHighScoreText() const {
 	return ret;
 }
 
+bool ScreenSongs::isGridView() const {
+	return config["game/song_view"].ui() == VIEW_GRID;
+}
+
+void ScreenSongs::toggleView() {
+	config["game/song_view"].ui() = isGridView() ? VIEW_CLASSIC : VIEW_GRID;
+}
+
 double ScreenSongs::getCoverBeat() const {
 	double beat = 0.5 + m_idleTimer.get() / 2.0;  // 30 BPM
 	if (!m_songs.empty()) {
@@ -466,6 +490,30 @@ void ScreenSongs::drawCovers(double beat) {
 		// Draw the reflection
 		Transform transMirror(window, scale(vec3(1.0f, -1.0f, 1.0f)));
 		ColorTrans c2(window, Color::alpha(0.4f));
+		s.draw(window);
+	}
+}
+
+void ScreenSongs::drawGrid(double beat) {
+	auto& window = getGame().getWindow();
+	int const total = static_cast<int>(m_songs.size());
+	int const currentId = static_cast<int>(m_songs.currentId());
+	// Show the page that contains the current song
+	int const pageSize = GRID_COLS * GRID_ROWS;
+	int const first = currentId / pageSize * pageSize;  // Integer division drops the remainder
+	int const last = std::min(first + pageSize, total);
+	// Center of the top left cover
+	float const left = GRID_RIGHT - 0.5f * GRID_COVER - static_cast<float>(GRID_COLS - 1) * GRID_STEP;
+	float const top = GRID_CENTER_Y - 0.5f * static_cast<float>(GRID_ROWS - 1) * GRID_STEP;
+	for (int i = first; i < last; ++i) {
+		int const col = (i - first) % GRID_COLS;
+		int const row = (i - first) / GRID_COLS;
+		Texture& s = getCover(*m_songs[static_cast<unsigned>(i)]);
+		// The current cover is highlighted, the others are dimmed
+		float c = 0.5f;
+		if (i == currentId) c = static_cast<float>(m_menuPos == 1 /* Cover browser */ ? beat : 1.0);
+		ColorTrans c1(window, Color(c, c, c));
+		s.dimensions.middle(left + static_cast<float>(col) * GRID_STEP).screenCenter(top + static_cast<float>(row) * GRID_STEP).fitInside(GRID_COVER, GRID_COVER);
 		s.draw(window);
 	}
 }
