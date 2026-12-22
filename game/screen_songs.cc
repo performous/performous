@@ -614,7 +614,7 @@ void ScreenSongs::drawMenu() {
 		y += step;
 	}
 	if (cur->getComment() != "") {
-		th.comment.dimensions.middle(0).screenBottom(-0.12f);
+		th.comment.dimensions.middle().screenBottom(-0.12f);
 		th.comment.draw(window, cur->getComment());
 	}
 	m_menu.dimensions.stretch(w, h);
