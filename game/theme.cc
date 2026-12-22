@@ -15,7 +15,7 @@ ThemeSongs::ThemeSongs():
 	has_hiscore(findFile("songs_has_hiscore.svg"), config["graphic/text_lod"].f()),
 	hiscores(findFile("songs_hiscores.svg"), config["graphic/text_lod"].f())
 {
-	order.dimensions.screenBottom(-0.03f);
+	order.dimensions.screenBottom(-0.0371f);
 }
 
 ThemePractice::ThemePractice():
@@ -40,6 +40,15 @@ ThemeAudioDevices::ThemeAudioDevices():
 	Theme(findFile("audiodevices_bg.svg")),
 	device(findFile("mainmenu_comment.svg"), config["graphic/text_lod"].f()),
 	device_bg(findFile("audiodevices_dev_bg.svg")),
+	comment(findFile("mainmenu_comment.svg"), config["graphic/text_lod"].f()),
+	comment_bg(findFile("mainmenu_comment_bg.svg"))
+{}
+
+ThemePaths::ThemePaths():
+	Theme(findFile("audiodevices_bg.svg")),
+	back_h(findFile("mainmenu_back_highlight.svg")),
+	folders(),
+	selected_folder(findFile("mainmenu_option_selected.svg"), config["graphic/text_lod"].f()),
 	comment(findFile("mainmenu_comment.svg"), config["graphic/text_lod"].f()),
 	comment_bg(findFile("mainmenu_comment_bg.svg"))
 {}
