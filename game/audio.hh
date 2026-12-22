@@ -74,6 +74,9 @@ struct Device {
 extern int getBackend();
 class ConfigItem;
 
+/** Values of the audio/pass-through option; must match the order of its enum in schema.xml **/
+enum class PassThroughMode : unsigned short { Off = 0, On = 1, SingingOnly = 2 };
+
 /** @short High level audio playback API **/
 class Audio {
 	friend int getBackend();
@@ -132,12 +135,13 @@ class Audio {
 	void togglePause() { pause(!isPaused()); }
 	void pause(bool state = true);
 	bool isPaused() const;
-	/** Tell whether a song is being sung or practiced: the microphones are for singing, not talking **/
+	/** Tell whether a song is being sung or practiced: the microphones are for singing, not talking.
+	 * Also used by the audio/pass-through "Singing Only" setting. **/
 	void setSinging(bool singing);
 	bool isSinging() const;
 	/** Microphone audio that does not come from a sound card (Net Mike phones talking), played with the microphones
-	 * when audio/pass-through is on: adds to [begin, end), interleaved stereo at rate. Called from the audio output
-	 * callback. An empty function removes it. Kept across restart(). **/
+	 * when audio/pass-through allows it (On, or Singing Only during a song): adds to [begin, end), interleaved stereo
+	 * at rate. Called from the audio output callback. An empty function removes it. Kept across restart(). **/
 	using PassThroughSource = std::function<void(float* begin, float* end, double rate)>;
 	void setPassThroughSource(PassThroughSource source);
 	/** Toggle synth playback **/

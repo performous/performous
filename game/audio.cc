@@ -330,7 +330,7 @@ struct Output {
 	std::unordered_map<std::string, std::unique_ptr<Sample>> samples;
 	std::vector<Command> commands;
 	std::atomic<bool> paused{ false };
-	std::atomic<bool> singing{ false };  // A song is being sung or practiced
+	std::atomic<bool> singing{ false };  // A song is being sung or practiced (for audio/pass-through "Singing Only")
 	std::mutex passThroughSourceMutex;
 	Audio::PassThroughSource passThroughSource;  // Microphone audio from elsewhere than the sound cards
 	Output(): paused(false) {}
@@ -383,8 +383,11 @@ struct Output {
 			}
 			else { ++i; }
 		}
-		// Mix in microphones (if pass-through is enabled), from the sound cards and from elsewhere
-		if (config["audio/pass-through"].b()) {
+		// Mix in microphones, from the sound cards and from elsewhere
+		// (if pass-through is on, or limited to singing and a song is being sung)
+		// Not reached while paused, so the pause menu is silent too
+		auto const passThrough = static_cast<PassThroughMode>(config["audio/pass-through"].ui());
+		if (passThrough == PassThroughMode::On || (passThrough == PassThroughMode::SingingOnly && singing)) {
 			std::unique_lock<std::mutex> l(passThroughSourceMutex, std::try_to_lock);
 			bool const source = l.owns_lock() && passThroughSource;
 			if (mics.size() > 0 || source) {
