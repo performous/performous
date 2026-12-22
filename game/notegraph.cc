@@ -75,11 +75,16 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 	// Update m_songit (which note to start the rendering from)
 	while (m_songit != m_vocal.notes.end() && (m_songit->type == Note::Type::SLEEP || m_songit->end < time - (baseLine + 0.5f) / pixUnit)) ++m_songit;
 
+	int const key = m_vocal.key.get();
 	// Automatically zooming notelines
 	{
-		const auto range = m_scaler->calculate(m_vocal, m_songit, time);
+		auto range = m_scaler->calculate(m_vocal, m_songit, time);
 
 		if (range.min2 <= range.max2) {
+			// Room for the notes to move when the key changes
+			float const room = static_cast<float>(std::abs(key));
+			range.min1 -= room; range.min2 -= room;
+			range.max1 += room; range.max2 += room;
 			m_nlTop.setRange(range.max2, range.max1);
 			m_nlBottom.setRange(range.min1, range.min2);
 		}
@@ -104,7 +109,8 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 	m_max = static_cast<float>(m_nlTop.get() + 7.0f);
 	m_min = static_cast<float>(m_nlBottom.get() - 7.0f);
 	m_noteUnit = -dimensions.h() / std::max(48.0f * dimensions.h(), m_max - m_min);
-	m_baseY = -0.5f * (m_min + m_max) * m_noteUnit + dimensions.yc();
+	// The lines stay; notes, waves and stars move with the key of the music
+	m_baseY = (static_cast<float>(key) - 0.5f * (m_min + m_max)) * m_noteUnit + dimensions.yc();
 	m_baseX = static_cast<float>(baseLine - m_time * pixUnit + dimensions.xc());  // FIXME: Moving in X direction requires additional love (is b0rked now, keep it centered at zero)
 
 	// Fading notelines handing

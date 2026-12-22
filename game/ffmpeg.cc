@@ -121,6 +121,7 @@ bool AudioBuffer::read(float* begin, std::int64_t samples, std::int64_t pos, flo
 
 		// if there are remaining samples to read in positive land, do the 'normal' read
 		pos = 0;
+		begin += negative_samples;
 		samples -= negative_samples;
 	}
 

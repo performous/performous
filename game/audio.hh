@@ -2,12 +2,14 @@
 
 #include "configuration.hh"
 #include "ffmpeg.hh"
+#include "keychanger.hh"
 #include "notes.hh"
 #include "libda/portaudio.hpp"
 #include "aubio/aubio.h"
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -143,6 +145,8 @@ class Audio {
 	void streamFade(std::string track, double volume);
 	/** Do a pitch shift - used for guitar whammy bar */
 	void streamBend(std::string track, double pitchFactor);
+	/** Change the key of the current song, in semitones from the original (up to KeyChanger::MAX_KEY either way) */
+	void setKey(int semitones);
 	/** Get sample rate */
 	static float getSR() { return 48000.0f; }
 	static unsigned aubio_hop_size;
@@ -155,6 +159,7 @@ class Music {
 		AudioBuffer audioBuffer;
 		double fadeLevel = 1.0;
 		double pitchFactor = 0.0;
+		std::vector<float> delayed; ///< Read already but not heard yet, see KeyChanger
 		template <typename... Args> Track(Args&&... args): audioBuffer(std::forward<Args>(args)...) {}
 	};
 	friend class ScreenSongs;
@@ -185,7 +190,12 @@ class Music {
 	bool prepare();
 	void trackFade(std::string const& name, double level);
 	void trackPitchBend(std::string const& name, double pitchFactor);
+	void setKey(int semitones) { m_keyChanger.setKey(semitones); }
+	int key() const { return m_keyChanger.key(); }
 
   private:
+	KeyChanger m_keyChanger;
+	std::int64_t m_nextPos = std::numeric_limits<std::int64_t>::min(); ///< Where m_pos will be unless the song jumps
+	std::int64_t m_drained = 0; ///< Samples played since the tracks ended
 	Game& m_game;
 };

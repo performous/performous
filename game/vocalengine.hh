@@ -24,7 +24,7 @@ class VocalEngine {
 		double thresholdFull = 0.5; ///< Error (semitones) up to which a note scores fully, see thresholdForFullScore()
 		double thresholdNonzero = 1.5; ///< Error (semitones) from which a note scores nothing, see thresholdForNonzeroScore()
 	};
-	/// The sung pitch of each time step: frequency and level, NaN and -inf where nothing was sung
+	/// The sung pitch of each time step, brought back to the original key of the song: frequency and level, NaN and -inf where nothing was sung
 	using Pitch = std::vector<std::pair<double, double>>;
 
 	/// Score `vocal` (its notes' power and stars are written), `frames` time steps long, with the player's color for stars

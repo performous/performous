@@ -59,6 +59,9 @@ Enter jukebox mode (play songs entirely, hide song browser, allow seeking with U
 \fBCtrl+Left/Right\fR/\fBHome\fR
 Fast forward or rewind the song
 .TP
+\fBCtrl+Page Up/Page Down\fR
+Change the key of the song by a semitone, up to 5 either way. The tempo stays the same and the notes move with the key.
+.TP
 \fBEnter\fR
 Skip long instrumental breaks, or get the grading instantly at the end of song.
 .TP

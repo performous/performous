@@ -2,6 +2,7 @@
 
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -90,6 +91,20 @@ class NotePower {
 	std::atomic<float> m_value;
 };
 
+/// The key a song is played in, in semitones from the original.
+/// Changed while singing, when the singing engine thread and the drawing read it, so it is atomic (see NotePower).
+class SongKey {
+  public:
+	SongKey(int value = 0): m_value(value) {}
+	SongKey(SongKey const& other): m_value(other.get()) {}
+	SongKey& operator=(SongKey const& other) { return *this = other.get(); }
+	SongKey& operator=(int value) { m_value.store(value, std::memory_order_relaxed); return *this; }
+	int get() const { return m_value.load(std::memory_order_relaxed); }
+
+  private:
+	std::atomic<int> m_value;
+};
+
 // TODO: Make Note use Duration
 
 /// note read from songfile
@@ -170,6 +185,9 @@ public:
 	std::vector<double> lineBegins; ///< when each lyrics line begins, found once the notes are loaded
 	double m_scoreFactor; ///< normalization factor for the scoring system
 	MusicalScale scale; ///< scale in which song is sung
+	SongKey key; ///< key change of the music; the notes here stay as written
+	/// What a sung frequency would be in the original key, to compare it with the notes
+	double originalFreq(double freq) const { return freq * std::pow(2.0, -key.get() / 12.0); }
 };
 
 typedef std::map<std::string, VocalTrack> VocalTracks;
