@@ -112,7 +112,7 @@ void Object3d::draw(Window& window) {
 	}
 }
 
-void Object3d::draw(Window& window, float x, float y, float z, float s) {
+void Object3d::draw(Window& window, XScreenPos x, YScreenPos y, float z, float s) {
 	using namespace glmath;
 	Transform trans(window, translate(vec3(x, y, z)) * scale(s));  // Move to position and scale
 	draw(window);

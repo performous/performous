@@ -26,7 +26,7 @@ class Object3d {
 	/// draws the object (with texture if given)
 	void draw(Window&);
 	/// draws the object with a transform
-	void draw(Window&, float x, float y, float z = 0.0f, float s = 1.0f);
+	void draw(Window&, XScreenPos x, YScreenPos y, float z = 0.0f, float s = 1.0f);
 
   private:
 	/// load a Wavefront .obj 3d object file
