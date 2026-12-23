@@ -57,7 +57,7 @@ void ScreenSing::enter() {
 			m_cam = std::make_unique<Webcam>(getGame().getWindow(), config["graphic/webcamid"].ui());
 		}
 		catch (std::exception& e) {
-			SpdLogger::error(LogSystem::WEBCAM, "Exception={}", e.what());
+			SpdLogger::error(LogSystem::WEBCAM, "Error opening webcam id={}, exception={}", config["graphic/webcamid"].ui(), e.what());
 		};
 	}
 	// Load video
@@ -70,7 +70,7 @@ void ScreenSing::enter() {
 	getGame().loading(_("Loading song..."), 0.4f);
 	try { m_song->loadNotes(false /* don't ignore errors */); }
 	catch (SongParserException& e) {
-		SpdLogger::warning(LogSystem::SINGING, "Aborting Song: {}", e.what());
+		SpdLogger::warning(LogSystem::SINGING, "Aborting song: {}", e);  // Formatted with the file and line
 		getGame().activateScreen("Songs");
 		return;
 	}

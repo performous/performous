@@ -85,7 +85,7 @@ Video::Video(fs::path const& _videoFile, double videoGap): m_videoGap(videoGap),
 					UnlockGuard<decltype(l)> unlocked(l);  // release lock for possibly blocking calls
 					SpdLogger::error(LogSystem::FFMPEG, "Error={}, reading file={}.", e.what(), file);
 					if (++errors > 2) {
-						SpdLogger::error(LogSystem::FFMPEG, "Terminating due to multiple errors.");
+						SpdLogger::error(LogSystem::FFMPEG, "Terminating due to multiple errors, file={}.", file);
 						break;
 					}
 				}

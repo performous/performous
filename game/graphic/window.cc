@@ -58,7 +58,7 @@ namespace {
 	/// Tests for success when destoryed.
 	struct GLattrSetter {
 		GLattrSetter(SDL_GLattr attr, int value): m_attr(attr), m_value(value) {
-			if (SDL_GL_SetAttribute(attr, value)) SpdLogger::warn(LogSystem::OPENGL, "Error setting GLattr {}", GetSDLGLattrName(m_attr));
+			if (SDL_GL_SetAttribute(attr, value)) SpdLogger::warn(LogSystem::OPENGL, "Error setting GLattr {} to {}: {}", GetSDLGLattrName(m_attr), value, SDL_GetError());
 		}
 		~GLattrSetter() {
 			int value;
@@ -511,7 +511,7 @@ void Window::setFullscreen() {
 	m_fullscreen = config["graphic/fullscreen"].b();
 	SpdLogger::info(LogSystem::OPENGL, fmt::runtime("Toggle into {} MODE"), m_fullscreen ? "FULL SCREEN" : "WINDOWED");
 	auto ret = SDL_SetWindowFullscreen(screen.get(), (m_fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0 ));
-	if (ret < 0) SpdLogger::error(LogSystem::OPENGL, "SDL_SetWindowFullscreen error code={}", ret);
+	if (ret < 0) SpdLogger::error(LogSystem::OPENGL, "SDL_SetWindowFullscreen error code={}: {}", ret, SDL_GetError());
 	// Resize window to old size and position (if windowed now)
 	if (!m_fullscreen) {
 		int w = config["graphic/window_width"].i();

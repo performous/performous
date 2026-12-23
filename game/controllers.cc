@@ -122,6 +122,7 @@ namespace input {
 	
 		typedef std::map<SourceType, Hardware::ptr> HW;
 		HW m_hw;
+		fs::path m_parsedFile;  ///< The controllers.xml being read, for log messages
 
 		std::deque<NavEvent> m_navEvents;
 		std::map<SourceId, DevicePtr> m_orphans;
@@ -151,6 +152,7 @@ namespace input {
 				return;
 			}
 			SpdLogger::info(LogSystem::CONTROLLERS, "Parsing file={}.", file);
+			m_parsedFile = file;
 			xmlpp::DomParser domParser(file.string());
 			try {
 				parseControllers(domParser, "/controllers/joystick/controller", SourceType::JOYSTICK);
@@ -178,7 +180,7 @@ namespace input {
 					else if (type == "piano") def.devType = DevType::PIANO;
 					else if (type == "dancepad") def.devType = DevType::DANCEPAD;
 					else {
-						SpdLogger::warn(LogSystem::CONTROLLERS, "Skipping controller in controllers.xml Unknown controller type={}", type);
+						SpdLogger::warn(LogSystem::CONTROLLERS, "Skipping controller={}, unknown controller type={} ({}:{})", def.name, type, m_parsedFile, elem.get_line());
 						continue;
 					}
 				}
@@ -235,7 +237,7 @@ namespace input {
 			std::replace( name.begin(), name.end(), '-', '_');
 			// Try getting button first from devtype-specific, then generic names
 			if (!buttonByName(type, name, button) && !buttonByName(DevType::GENERIC, name, button)) {
-			  SpdLogger::warn(LogSystem::CONTROLLERS, "Unknown button name={} in controllers.xml.", name);
+			  SpdLogger::warn(LogSystem::CONTROLLERS, "Unknown button name={} in {}.", name, m_parsedFile);
 			}
 			return button;
 		}

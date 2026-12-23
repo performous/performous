@@ -170,6 +170,7 @@ class AudioBuffer {
 	std::int64_t m_read_pos = 0;
 	std::int64_t m_eof_pos = -1; // -1 until we get the read end from ffmpeg
 
+	const fs::path m_file;  ///< For log messages
 	const unsigned m_sps;
 	double m_duration{ 0 };
 	double m_replayGainDecibels{ 0.0 };

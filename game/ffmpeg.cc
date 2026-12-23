@@ -68,7 +68,7 @@ bool AudioBuffer::condition() {
 
 void AudioBuffer::operator()(const std::int16_t *data, std::int64_t count, std::int64_t sample_position) {
 	if (sample_position < 0) {
-		SpdLogger::warn(LogSystem::FFMPEG, "Negative audio sample_position={} seconds, frame ignored.", sample_position);
+		SpdLogger::warn(LogSystem::FFMPEG, "Negative audio sample_position={}, frame ignored, file={}.", sample_position, m_file);
 		return;
 	}
 
@@ -82,7 +82,7 @@ void AudioBuffer::operator()(const std::int16_t *data, std::int64_t count, std::
 	if (m_quit || m_seek_asked) return;
 
 	if (m_write_pos != sample_position) {
-		SpdLogger::debug(LogSystem::FFMPEG, "Audio gap: expected={}, received={}.", m_write_pos, sample_position);
+		SpdLogger::debug(LogSystem::FFMPEG, "Audio gap: expected={}, received={}, file={}.", m_write_pos, sample_position, m_file);
 	}
 
 	m_write_pos = sample_position;
@@ -162,7 +162,7 @@ bool AudioBuffer::read(float* begin, std::int64_t samples, std::int64_t pos, flo
 double AudioBuffer::duration() { return m_duration; }
 
 AudioBuffer::AudioBuffer(fs::path const& file, unsigned rate, size_t size):
-	m_data(size), m_sps(rate * AUDIO_CHANNELS) {
+	m_data(size), m_file(file), m_sps(rate * AUDIO_CHANNELS) {
 		auto ffmpeg = std::make_unique<AudioFFmpeg>(file, rate, std::ref(*this));
 		m_duration = ffmpeg->duration();
 		m_replayGainDecibels = ffmpeg->getReplayGainInDecibels();
@@ -195,10 +195,10 @@ AudioBuffer::AudioBuffer(fs::path const& file, unsigned rate, size_t size):
 				} catch (const std::exception& e) {
 					{
 						UnlockGuard<decltype(l)> unlocked(l); // unlock while doing IOs
-						SpdLogger::error(LogSystem::FFMPEG, "Error={}.", e.what());
+						SpdLogger::error(LogSystem::FFMPEG, "Error={}, reading file={}.", e.what(), m_file);
 					}
 					if (++errors > 2) {
-						SpdLogger::error(LogSystem::FFMPEG, "Terminating due to multiple errors.");
+						SpdLogger::error(LogSystem::FFMPEG, "Terminating due to multiple errors, file={}.", m_file);
 						// Stop decoding as if at EOF instead of retrying forever; a seek may still restart it
 						m_eof_pos = m_write_pos;
 						m_cond.wait(l, [this]{ return m_quit || m_seek_asked; });
@@ -354,11 +354,11 @@ bool FFmpeg::readReplayGain(const AVStream *stream)
 			m_replayGainDecibels = static_cast<double>(replay_gain->track_gain);
 			m_replayGainDecibels /= 100000.0;   // convert from microbels to decibels
 			m_replayGainFactor = calculateLinearGain(m_replayGainDecibels);
-			SpdLogger::debug(LogSystem::FFMPEG, "REPLAY Audio Gain is [{0:.2f}] dB, Linear Gain is [{1:.2f}]", m_replayGainDecibels, m_replayGainFactor);
+			SpdLogger::debug(LogSystem::FFMPEG, "REPLAY Audio Gain is [{0:.2f}] dB, Linear Gain is [{1:.2f}], file={2}", m_replayGainDecibels, m_replayGainFactor, m_filename);
 			gainFound = true;
 		}
 		else {
-			SpdLogger::debug(LogSystem::FFMPEG, "No REPLAY Audio Gain in file");
+			SpdLogger::debug(LogSystem::FFMPEG, "No REPLAY Audio Gain in file={}", m_filename);
 		}
 	}
 	return gainFound;
@@ -391,12 +391,12 @@ bool FFmpeg::readR128Gain(const AVStream *stream)
 				// ref: https://github.com/performous/performous/issues/1078#issuecomment-3206359884  Kudos to @complexlogic
 				m_replayGainDecibels = (r128Gain / 256.0) + 5.0;  // +5 to match REPLAYGAIN at -18 LUFS
 				m_replayGainFactor = calculateLinearGain(m_replayGainDecibels);
-				SpdLogger::debug(LogSystem::FFMPEG, "R128 Audio Gain is [{0:.2f}] dB, Linear Gain is [{1:.2f}]", m_replayGainDecibels, m_replayGainFactor);
+				SpdLogger::debug(LogSystem::FFMPEG, "R128 Audio Gain is [{0:.2f}] dB, Linear Gain is [{1:.2f}], file={2}", m_replayGainDecibels, m_replayGainFactor, m_filename);
 				gainFound = true;
 			}
 		}
 		if (!gainFound) {
-			SpdLogger::debug(LogSystem::FFMPEG, "No R128 Audio Gain in file");
+			SpdLogger::debug(LogSystem::FFMPEG, "No R128 Audio Gain in file={}", m_filename);
 		}
 	}
 	return gainFound;

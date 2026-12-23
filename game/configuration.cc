@@ -523,7 +523,7 @@ void readConfigXML(fs::path const& file, unsigned mode) {
 			}
 			else {
 				if (it == config.end()) {
-					SpdLogger::warn(LogSystem::CONFIG, "Ignored entry={}; does not exist in config schema.", name);
+					SpdLogger::warn(LogSystem::CONFIG, "Ignored entry={}; does not exist in config schema ({}:{}).", name, file, elem.get_line());
 					continue;
 				}
 				// A bad entry in the system or user config is not fatal: log it and keep the default.
