@@ -1,3 +1,4 @@
+#include "attachedpicture.hh"
 #include "midiparser.hh"
 #include "songparserutil.hh"
 
@@ -164,6 +165,14 @@ namespace SongParserUtil {
 		}
 	}
 
+	void useAttachedPicture(Song& song) {
+		if (!song.cover.empty() && fs::is_regular_file(song.cover)) return;
+		auto const audio = song.music.find(TrackName::BGMUSIC);
+		if (audio == song.music.end() || !isAudioFile(audio->second) || !hasAttachedPicture(audio->second)) return;
+		song.cover = audio->second;
+		if (song.background.empty() || !fs::is_regular_file(song.background)) song.background = audio->second;
+	}
+
 	void vocalsTogether(Song& song) {
 		auto togetherIt = song.vocalTracks.find("Together");
 		if (togetherIt == song.vocalTracks.end()) { return; }
@@ -288,6 +297,7 @@ namespace SongParserUtil {
 		if (!headerAlreadyParsed) parseHeader(song);
 
 		guessFiles(song);
+		if (!headerAlreadyParsed) useAttachedPicture(song);
 
 		if (headerAlreadyParsed) {
 			if (!song.m_bpms.empty()) {

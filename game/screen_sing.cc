@@ -1,5 +1,6 @@
 #include "screen_sing.hh"
 
+#include "attachedpicture.hh"
 #include "backgrounds.hh"
 #include "dancegraph.hh"
 #include "database.hh"
@@ -187,6 +188,7 @@ void ScreenSing::reloadGL() {
 	m_progress = std::make_unique<ProgressBar>(findFile("sing_progressbg.svg"), findFile("sing_progressfg.svg"), ProgressBar::Mode::HORIZONTAL, 0.01f, 0.01f, true);
 	// Load background
 	if (!m_song->background.empty()) m_background = std::make_unique<Texture>(m_song->background);
+	m_attachedBackground = isAudioFile(m_song->background);
 }
 
 void ScreenSing::exit() {
@@ -575,7 +577,13 @@ void ScreenSing::draw() {
 		Transform ft(window, farTransform());
 		float ar = arMax;
 		// Background image
-		if (!m_background || m_background->empty()) m_background = std::make_unique<Texture>(m_backgrounds.getRandom());
+		if (!m_background || m_background->empty()) {
+			m_background = std::make_unique<Texture>(m_backgrounds.getRandom());
+			m_attachedBackground = false;
+		}
+		// Repeat small or square cover art instead of enlarging it, as the song browser does
+		if (m_attachedBackground && (m_background->width() <= 512 || m_background->dimensions.ar() <= 1.1f)) m_background->tex = TexCoords(0.0f, 0.0f, 5.0f, 5.0f);
+		else m_background->tex = TexCoords();
 		ar = m_background->dimensions.ar();
 		if (ar > arMax || (m_video && ar > arMin)) fillBG(window);  // Fill white background to avoid black borders
 		m_background->draw(window);
