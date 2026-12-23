@@ -1,4 +1,6 @@
 #include "songs.hh"
+
+#include "attachedpicture.hh"
 #include "configuration.hh"
 #include "database.hh"
 #include "fs.hh"
@@ -447,7 +449,7 @@ namespace {
 	/// folder: where the song list goes; the link is made in its covers folder, and named in the list relative to it
 	void dumpCover(xmlpp::Element* song, Song const& s, size_t num, fs::path const& folder) {
 		try {
-			if (exists(s.cover)) {
+			if (exists(s.cover) && !isAudioFile(s.cover)) {  // A picture inside an audio file can't be linked to
 				std::string const coverlink = fmt::format("covers/{:04d}{}", num, s.cover.extension().string());
 				fs::path const link = folder / coverlink;
 				if (fs::is_symlink(link)) fs::remove(link);

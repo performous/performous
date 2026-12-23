@@ -228,8 +228,10 @@ public:
 	/// texture coordinates
 	TexCoords tex;
 	Texture() = default;
+	/// What a texture is for. A cover that is a picture inside an audio file is cropped to a square (see Bitmap::cropToSquare).
+	enum class Use { NORMAL, COVER };
 	/// creates texture from file
-	Texture(fs::path const& filename);
+	Texture(fs::path const& filename, Use use = Use::NORMAL);
 	~Texture();
 	bool empty() const { return m_width * m_height == 0.f; } ///< Test if the loading has failed
 	/// draws texture

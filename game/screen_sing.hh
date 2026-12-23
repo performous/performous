@@ -75,6 +75,7 @@ class ScreenSing: public Screen {
 	std::unique_ptr<ScoreWindow> m_score_window;
 	std::unique_ptr<ProgressBar> m_progress;
 	std::unique_ptr<Texture> m_background;
+	bool m_attachedBackground = false;  ///< m_background is the picture inside the song's audio file
 	std::unique_ptr<Video> m_video;
 	std::unique_ptr<Webcam> m_cam;
 	std::unique_ptr<Texture> m_pause_icon;

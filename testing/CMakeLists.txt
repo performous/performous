@@ -3,6 +3,8 @@ include(GoogleTest)
 set(SOURCE_FILES
 	"analyzertest.cc"
 	"analyzervoicetest.cc"
+	"attachedpicturetest.cc"
+	"bitmaptest.cc"
 	"colortest.cc"
 	"configitemtest.cc"
 	"configurationtest.cc"
@@ -45,6 +47,7 @@ set(SOURCE_FILES
 )
 set(GAME_SOURCES
 	"../game/analyzer.cc"
+	"../game/attachedpicture.cc"
 	"../game/color.cc"
 	"../game/configitem.cc"
 	"../game/configuration.cc"
