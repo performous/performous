@@ -16,7 +16,7 @@ class Video {
 	void render(Window&, double time);  ///< Render the prepared video frame
 	void renderBackdrop(Window&) const;  ///< Black out the background behind the video, fading with it, so it does not show in letterbox gaps
 	/// returns Dimensions of video clip
-	Dimensions const& dimensions() const { return m_texture.dimensions; }
+	Dimensions& dimensions() { return m_texture.dimensions; }
 
   private:
 	const double m_videoGap;
