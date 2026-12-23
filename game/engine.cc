@@ -1,31 +1,26 @@
 #include "engine.hh"
 
-#include "audio.hh"
-#include "analyzer.hh"
-#include "song.hh"
-#include "database.hh"
+#include "chrono.hh"
 #include "log.hh"
-#include <iostream>
-#include <list>
+#include "player.hh"
+
+#include <algorithm>
+#include <exception>
+#include <utility>
 
 const double Engine::TIMESTEP = VocalEngine::TIMESTEP;
 
-Engine::Engine(Audio& audio, VocalTrackPtrs vocals, Database& database, Settings const& settings):
-  m_audio(audio), m_time(), m_quit(), m_database(database), m_settings(settings)
-{
-	auto& analyzers = m_audio.analyzers();
-	if (analyzers.size() != vocals.size()) throw std::logic_error("Engine requires the same number of vocal tracks as there are analyzers.");
-	// Clear old player information
-	m_database.cur.clear();
-	m_database.scores.clear();
-	unsigned i = 0;
-	for (Analyzer& a: analyzers) {
-		// Calculate the space required for pitch frames
-		size_t frames = static_cast<size_t>(vocals[i]->endTime / Engine::TIMESTEP);
-		m_database.cur.emplace_back(*vocals[i], a, frames);
-		++i;
-	}
-	m_thread.reset(new std::thread(std::ref(*this)));
+Engine::Engine(std::list<Player>& players, Clock clock, Settings const& settings):
+  m_players(players), m_clock(std::move(clock)), m_settings(settings)
+{}
+
+void Engine::start() {
+	m_thread = std::thread([this] { run(); });
+}
+
+void Engine::kill() {
+	m_quit = true;
+	if (m_thread.joinable()) m_thread.join();
 }
 
 void Engine::setSettings(Settings const& settings) {
@@ -38,16 +33,22 @@ Engine::Settings Engine::settings() const {
 	return m_settings;
 }
 
-void Engine::operator()() try {
+double Engine::step() {
+	Settings const current = settings();
+	for (Player& player: m_players) player.prepare();
+	double t = m_clock() - current.latency;
+	double timeLeft = m_time - t;
+	if (timeLeft != timeLeft || timeLeft > 1.0) timeLeft = 1.0;  // FIXME: Workaround for NaN values and other weirdness (should fix the weirdness instead)
+	if (timeLeft > 0.0) return std::min(TIMESTEP, timeLeft);
+	for (Player& player: m_players) player.update(current.scoring);
+	m_time += TIMESTEP;
+	return 0.0;
+}
+
+void Engine::run() try {
 	while (!m_quit) {
-		Settings const current = settings();
-		for (Player& player: m_database.cur) player.prepare();
-		double t = m_audio.getPosition() - current.latency;
-		double timeLeft = m_time - t;
-		if (timeLeft != timeLeft || timeLeft > 1.0) timeLeft = 1.0;  // FIXME: Workaround for NaN values and other weirdness (should fix the weirdness instead)
-		if (timeLeft > 0.0) { std::this_thread::sleep_for(std::min(TIMESTEP, timeLeft) * 1s); continue; }
-		for (Player& player: m_database.cur) player.update(current.scoring);
-		m_time += TIMESTEP;
+		double const wait = step();
+		if (wait > 0.0) std::this_thread::sleep_for(wait * 1s);
 	}
 } catch (std::exception const& e) {
 	// An exception escaping a thread function calls std::terminate: stop scoring instead of killing the game

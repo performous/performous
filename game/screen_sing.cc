@@ -131,7 +131,7 @@ void ScreenSing::setupVocals() {
 	auto const session = SingSessionSetup::plan(selections, duetMode(), m_song->hasDuet());
 	if (!m_song->vocalTracks.empty()) {
 		m_layout_singer.clear();
-		Engine::VocalTrackPtrs selectedTracks;
+		std::vector<VocalTrack*> selectedTracks;
 		selectedTracks.reserve(session.playerTracks.size());
 		auto& analyzers = m_audio.analyzers();
 		for (unsigned track: session.playerTracks) selectedTracks.push_back(&m_song->getVocalTrack(track));
@@ -153,7 +153,16 @@ void ScreenSing::setupVocals() {
 			m_layout_singer.push_back(std::move(layoutSingerPtr));
 		}
 		// Note: Engine maps tracks with analyzers 1:1. If user doesn't have mics, we still want to have singer layout enabled but without engine...
-		if (!analyzers.empty()) m_engine = std::make_unique<Engine>(m_audio, selectedTracks, m_database, engineSettings());
+		if (!analyzers.empty()) {
+			if (analyzers.size() != selectedTracks.size()) throw std::logic_error("Singing requires the same number of vocal tracks as there are analyzers.");
+			// Clear old player information
+			m_database.cur.clear();
+			m_database.scores.clear();
+			for (size_t i = 0; i < analyzers.size(); ++i)
+				m_database.cur.emplace_back(*selectedTracks[i], std::make_unique<AnalyzerToneSource>(analyzers[i]));
+			m_engine = std::make_unique<Engine>(m_database.cur, [&audio = m_audio] { return audio.getPosition(); }, engineSettings());
+			m_engine->start();
+		}
 	}
 	createPauseMenu();
 	m_selectedVocal = session.selectedVocal;

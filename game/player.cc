@@ -1,27 +1,26 @@
 ﻿#include "player.hh"
 
-#include "analyzer.hh"
 #include "microphones.hh"
 
-Player::Player(VocalTrack& vocal, Analyzer& analyzer, size_t frames):
-	  m_analyzer(analyzer), m_color(getMicrophoneColor(m_analyzer.getId())), m_engine(vocal, m_color, frames)
+#include <cstddef>
+#include <utility>
+
+Player::Player(VocalTrack& vocal, std::unique_ptr<ToneSource> tones):
+	  m_tones(std::move(tones)), m_color(getMicrophoneColor(m_tones->getId())),
+	  m_engine(vocal, m_color, static_cast<std::size_t>(vocal.endTime / VocalEngine::TIMESTEP)) // The space required for pitch frames
 {}
 
 void Player::prepare() {
-	m_analyzer.process();
+	m_tones->prepare();
 }
 
 std::string const& Player::getId() const {
-	return m_analyzer.getId();
+	return m_tones->getId();
 }
 
 void Player::update(VocalEngine::Settings const& settings) {
 	m_engine.settings = settings; // The difficulty can change during a song
-	// Get the currently sung tone
-	Tone const* t = m_analyzer.findTone();
-	std::optional<VocalEngine::Sung> sung;
-	if (t) sung = VocalEngine::Sung{t->freq, t->stabledb};
-	if (m_engine.update(sung)) m_ratedLines.fetch_add(1, std::memory_order_release); // After the score of the line is stored
+	if (m_engine.update(m_tones->sung())) m_ratedLines.fetch_add(1, std::memory_order_release); // After the score of the line is stored
 }
 
 double Player::feedback() const {
