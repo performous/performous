@@ -5,6 +5,7 @@
 #include "database.hh"
 #include "engine.hh"
 #include "fs.hh"
+#include "gamereport.hh"
 #include "graphic/glutil.hh"
 #include "guitargraph.hh"
 #include "i18n.hh"
@@ -23,6 +24,7 @@
 #include "graphic/video_driver.hh"
 
 #include <fmt/format.h>
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
@@ -180,6 +182,7 @@ void ScreenSing::createPauseMenu() {
 	if(!getGame().getCurrentPlayList().isEmpty() || config["game/autoplay"].b()){
 		m_menu.add(MenuOption(_("Skip"), _("Skip current song"))).screen("Playlist");
 	}
+	if (m_engine) m_menu.add(MenuOption(_("Save for a bug report"), _("Save this game so that it\ncan be attached to a bug report"))).call([this] { saveReport(); });
 	m_menu.add(MenuOption(_("Abort"), _("Exit to song browser and mark song broken"))).call([&]() {
 		m_song->setBroken();
 		game.activateScreen("Songs");
@@ -188,6 +191,20 @@ void ScreenSing::createPauseMenu() {
 		game.activateScreen("Songs");
 	});
 	m_menu.close();
+}
+
+void ScreenSing::saveReport() {
+	nlohmann::json report = gameReportBase(m_song->midifilename.empty() ? m_song->filename : m_song->midifilename);
+	auto players = nlohmann::json::array();
+	for (Player const& player: m_database.cur) {
+		players.push_back(player.report());
+		players.back()["settings"] = {
+			{"audio/round-trip", config["audio/round-trip"].f()},
+			{"game/difficulty", config["game/difficulty"].ui()},
+		};
+	}
+	report["players"] = players;
+	writeGameReport(getGame(), report);
 }
 
 void ScreenSing::reloadGL() {

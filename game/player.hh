@@ -5,6 +5,9 @@
 #include "animvalue.hh"
 #include "tonesource.hh"
 #include "vocalengine.hh"
+#include "vocalrecorder.hh"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <atomic>
 #include <memory>
@@ -35,6 +38,8 @@ struct Player {
 	void update(VocalEngine::Settings const& settings);
 	/// fader for text feedback display: 1 when a lyrics line has just been rated, then down to 0. Only for the drawing thread.
 	double feedback() const;
+	/// what the player sang so far and the track, for a game report (see VocalRecorder)
+	nlohmann::json report() const;
 	/// Steps of VocalEngine::activityTimer() over which activity() fades from 1 to 0 once the singer stops
 	static constexpr double ACTIVITY_FADE_STEPS = 300.0;
 	/// player activity singing: 1 or more while singing, then down to 0 over the last ACTIVITY_FADE_STEPS steps
@@ -50,6 +55,7 @@ struct Player {
 	}
 
   private:
+	VocalRecorder m_recorder; ///< what happened, for bug reports
 	std::atomic<unsigned> m_ratedLines{0}; ///< lyrics lines rated so far, written by the engine thread
 	mutable unsigned m_shownLines = 0; ///< m_ratedLines when feedback() last started the fader
 	mutable AnimValue m_feedbackFader{0.0, 2.0};

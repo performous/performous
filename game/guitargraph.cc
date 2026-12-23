@@ -2,6 +2,7 @@
 
 #include "configuration.hh"
 #include "fs.hh"
+#include "gamereport.hh"
 #include "log.hh"
 #include "song.hh"
 #include "i18n.hh"
@@ -372,7 +373,7 @@ void GuitarGraph::saveReport() {
 		if (it == m_instrumentTracks.end()) continue;
 		charts.push_back({{"track", c.track}, {"difficulty", GuitarEngine::difficultyName(Difficulty(c.level))}, {"level", c.level}, {"notes", chartToJson(*it->second, GuitarEngine::basePitch(Difficulty(c.level)))}});
 	}
-	nlohmann::json report = reportBase(m_song.midifilename.empty() ? m_song.filename : m_song.midifilename);
+	nlohmann::json report = gameReportBase(m_song.midifilename.empty() ? m_song.filename : m_song.midifilename);
 	report["song"]["hasBRE"] = m_song.hasBRE;
 	report["players"] = {{
 		{"instrument", m_drums ? "drums" : "guitar"},
@@ -391,7 +392,7 @@ void GuitarGraph::saveReport() {
 		{"charts", charts},
 		{"events", m_recorder.entries()},
 	}};
-	writeReport(report);
+	writeGameReport(m_game, report);
 }
 
 void GuitarGraph::onStarpowerActivated() {
