@@ -54,7 +54,7 @@ Color::Color(std::string const& str) {
 	}
 	ColorNames::Map::const_iterator it = colors.m.find(str);
 	if (it != colors.m.end()) { *this = it->second; return; }
-	SpdLogger::warn(LogSystem::IMAGE, "Unknown color: {}; using magenta to highlight.");
+	SpdLogger::warn(LogSystem::IMAGE, "Unknown color: {}; using magenta to highlight.", str);
 	*this = Color(1.0f, 0.0f, 1.0f, 1.0f);
 }
 

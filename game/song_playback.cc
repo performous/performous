@@ -37,7 +37,7 @@ double Song::getDurationSeconds() {
 			return m_duration;
 		}
 		catch (FFmpeg::Error const& e) {
-			SpdLogger::warn(LogSystem::SONGS, "Couldn't open file for calculating duration. FFMPEG error={}", e.what());
+			SpdLogger::warn(LogSystem::SONGS, "Couldn't open audio for calculating duration of song={}. FFMPEG error={}", filename, e.what());
 			return 0.0;
 		}
 	}

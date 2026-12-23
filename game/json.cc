@@ -19,9 +19,9 @@ nlohmann::json readJSON(fs::path const& filename) {
 		}
 		json = nlohmann::json::parse(file);
 	} catch(nlohmann::json::exception const& e) {
-		SpdLogger::error(LogSystem::JSON, "Error parsing file, exception={}", e.what());
+		SpdLogger::error(LogSystem::JSON, "Error parsing file={}, exception={}", filename, e.what());
 	} catch(fs::filesystem_error const& e) {
-		SpdLogger::error(LogSystem::FILESYSTEM, "Cannot parse JSON file, exception={}", e.what());
+		SpdLogger::error(LogSystem::FILESYSTEM, "Cannot read JSON file={}, exception={}", filename, e.what());
 	}
 	return json;
 }
@@ -49,9 +49,9 @@ void writeJSON(nlohmann::json const& json, fs::path const& filename) {
 		fs::rename(tmpFilename, filename);
 		SpdLogger::info(LogSystem::JSON, "Saved {} objects to JSON file path={}", json.size(), filename);
 	} catch (nlohmann::json::exception const& e) {
-		SpdLogger::error(LogSystem::JSON, "Cannot serialize JSON, exception={}", e.what());
+		SpdLogger::error(LogSystem::JSON, "Cannot serialize JSON for file={}, exception={}", filename, e.what());
 	} catch (fs::filesystem_error const& e) {
-		SpdLogger::error(LogSystem::FILESYSTEM, "Cannot save JSON file, exception={}", e.what());
+		SpdLogger::error(LogSystem::FILESYSTEM, "Cannot save JSON file={}, exception={}", filename, e.what());
 	}
 	std::error_code ec;
 	fs::remove(tmpFilename, ec);  // Left over only if something failed

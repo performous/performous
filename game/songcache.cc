@@ -7,6 +7,11 @@
 #include <exception>
 #include <system_error>
 
+namespace {
+	/// The start of a cache entry, to recognise it by in the log
+	std::string describe(nlohmann::json const& entry) { return entry.dump(-1, ' ', true, nlohmann::json::error_handler_t::replace).substr(0, 300); }
+}
+
 namespace SongCache {
 
 bool Failure::isCurrent(fs::path const& file) const {
@@ -36,7 +41,7 @@ Contents load(fs::path const& file) {
 				auto const filename = song->filename;
 				contents.songs[filename] = std::move(song);
 			} catch (std::exception const& e) {
-				SpdLogger::warn(LogSystem::SONGCACHE, "Skipping unreadable entry in song cache file={}, exception={}", file, e.what());
+				SpdLogger::warn(LogSystem::SONGCACHE, "Skipping unreadable entry in song cache file={}, exception={}, entry={}", file, e.what(), describe(entry));
 			}
 		}
 	}
@@ -46,7 +51,7 @@ Contents load(fs::path const& file) {
 				auto const failedFile = fromUtf8(entry.at("file").get<std::string>());
 				contents.failures[failedFile] = Failure{entry.at("mtime").get<std::int64_t>(), entry.at("folderMtime").get<std::int64_t>(), entry.value("error", "")};
 			} catch (std::exception const& e) {
-				SpdLogger::warn(LogSystem::SONGCACHE, "Skipping unreadable entry in song cache file={}, exception={}", file, e.what());
+				SpdLogger::warn(LogSystem::SONGCACHE, "Skipping unreadable entry in song cache file={}, exception={}, entry={}", file, e.what(), describe(entry));
 			}
 		}
 	}
