@@ -31,6 +31,7 @@ namespace {
 	// Layout of the grid view (the unit of the sizes is the width of the screen)
 	constexpr int GRID_COLS = 7;
 	constexpr int GRID_ROWS = 5;
+	constexpr int GRID_PAGE = GRID_COLS * GRID_ROWS;  // Number of covers on the screen
 	constexpr float GRID_COVER = 0.085f;  // Size of a cover
 	constexpr float GRID_STEP = GRID_COVER + 0.005f;  // Distance between the centers of two covers (cover + gap)
 	constexpr float GRID_RIGHT = 0.48f;  // Right edge of the grid (0 = center of the screen, 0.5 = right edge of the screen)
@@ -114,8 +115,14 @@ void ScreenSongs::manageEvent(input::NavEvent const& event) {
 	}
 	else if (nav == input::NavButton::HOME) m_songs.setToTarget(0);
 	else if (nav == input::NavButton::END) m_songs.setToTarget(-1);
-	else if (nav == input::NavButton::MOREUP) m_songs.advance(-10);
-	else if (nav == input::NavButton::MOREDOWN) m_songs.advance(10);
+	else if (nav == input::NavButton::MOREUP) {
+		if (isGridView() && !m_jukebox) gridMove(-GRID_PAGE);
+		else m_songs.advance(-10);
+	}
+	else if (nav == input::NavButton::MOREDOWN) {
+		if (isGridView() && !m_jukebox) gridMove(GRID_PAGE);
+		else m_songs.advance(10);
+	}
 	else if (m_jukebox) {
 		if (nav == input::NavButton::CANCEL) m_jukebox = false;
 		else if (nav == input::NavButton::START) { if (addSong()) sing(); }  // Like the normal path: only sing if the song was queued first
@@ -154,10 +161,18 @@ void ScreenSongs::manageEvent(input::NavEvent const& event) {
 	}
 	else if (event.menu == input::NavMenu::B_PREV) {
 		if (m_menu.isOpen()) m_menu.move(-1);
+		else if (isGridView() && m_menuPos == 1 /* Cover browser */) {
+			// Leave the grid from the first row, but not when the key is being held down
+			if (!gridMoveRow(-1) && event.repeat == 0) ++m_menuPos;
+		}
 		else if (m_menuPos < 4) ++m_menuPos;
 	}
 	else if (event.menu == input::NavMenu::B_NEXT) {
 		if (m_menu.isOpen()) m_menu.move(1);
+		else if (isGridView() && m_menuPos == 1 /* Cover browser */) {
+			// Leave the grid from the last row, but not when the key is being held down
+			if (!gridMoveRow(1) && event.repeat == 0) --m_menuPos;
+		}
 		else if (m_menuPos > 0) --m_menuPos;
 	}
 }
@@ -184,6 +199,7 @@ void ScreenSongs::manageEvent(SDL_Event event) {
 				}
 			// Shortcut keys for accessing different type filter modes.
 			if (key == SDL_SCANCODE_TAB) m_songs.sortChange(getGame(), Songs::SortChange::FORWARD);
+			if (key == SDL_SCANCODE_F2 && isGridView() && !m_menu.isOpen() && !m_songs.empty()) m_menuPos = (m_menuPos + 1) % 5;  // Next option, and after the last one back to the songs
 			if (key == SDL_SCANCODE_F3 && !event.key.repeat) toggleView();
 			if (key == SDL_SCANCODE_F5) m_songs.typeCycle(2);
 			if (key == SDL_SCANCODE_F6) m_songs.typeCycle(3);
@@ -346,7 +362,7 @@ void ScreenSongs::draw() {
 		char const* ENTER = "\xe2\x86\xb5";  // ↵
 		switch (m_menuPos) {
 		case 1:
-			if (isGridView()) fmt::format_to(std::back_inserter(orderText), "{}   {} {}    {} {}    F3 {}", _("<type in to search>"), HORIZ_ARROW, _("songs"), VERT_ARROW, _("options"), _("classic view"));
+			if (isGridView()) fmt::format_to(std::back_inserter(orderText), "{}   {}{} {}    F2 {}    F3 {}", _("<type in to search>"), HORIZ_ARROW, VERT_ARROW, _("songs"), _("options"), _("classic view"));
 			else if (!m_search.text.empty()) orderText.append(m_search.text);
 			else if (m_songs.typeNum()) orderText.append(m_songs.typeDesc());
 			else if (m_songs.sortNum()) orderText.append(m_songs.getSortDescription());
@@ -361,6 +377,9 @@ void ScreenSongs::draw() {
 			break;
 		}
 	}
+
+	// Tell how to reach the other options
+	if (isGridView() && !m_songs.empty() && m_menuPos != 1) fmt::format_to(std::back_inserter(orderText), "    F2 {}", _("next option"));
 
 	if (m_jukebox) drawJukebox();
 	else if (isGridView() && !m_songs.empty()) drawGridPanel(hiscore, orderText);
@@ -427,6 +446,20 @@ std::string ScreenSongs::getHighScoreText() const {
 
 bool ScreenSongs::isGridView() const {
 	return config["game/song_view"].ui() == VIEW_GRID;
+}
+
+void ScreenSongs::gridMove(int diff) {
+	if (m_songs.empty()) return;
+	int const last = static_cast<int>(m_songs.size()) - 1;
+	m_songs.setToTarget(clamp(static_cast<int>(m_songs.currentId()) + diff, 0, last));
+}
+
+bool ScreenSongs::gridMoveRow(int dir) {
+	int const last = static_cast<int>(m_songs.size()) - 1;
+	int const row = static_cast<int>(m_songs.currentId()) / GRID_COLS + dir;
+	if (row < 0 || row > last / GRID_COLS) return false;
+	gridMove(dir * GRID_COLS);  // The last row may be shorter: then the last song is selected
+	return true;
 }
 
 void ScreenSongs::toggleView() {
@@ -546,9 +579,8 @@ void ScreenSongs::drawGrid(double beat) {
 	int const total = static_cast<int>(m_songs.size());
 	int const currentId = static_cast<int>(m_songs.currentId());
 	// Show the page that contains the current song
-	int const pageSize = GRID_COLS * GRID_ROWS;
-	int const first = currentId / pageSize * pageSize;  // Integer division drops the remainder
-	int const last = std::min(first + pageSize, total);
+	int const first = currentId / GRID_PAGE * GRID_PAGE;  // Integer division drops the remainder
+	int const last = std::min(first + GRID_PAGE, total);
 	// Center of the top left cover
 	float const left = GRID_RIGHT - 0.5f * GRID_COVER - static_cast<float>(GRID_COLS - 1) * GRID_STEP;
 	float const top = GRID_CENTER_Y - 0.5f * static_cast<float>(GRID_ROWS - 1) * GRID_STEP;
