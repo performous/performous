@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <future>
 #include <iomanip>
@@ -256,6 +257,14 @@ void ConfigItemXMLLoader::update(ConfigItem& item, xmlpp::Element& elem, unsigne
 			for (auto it2 = n2.begin(), end2 = n2.end(); it2 != end2; ++it2) {
 				value.push_back(getText(dynamic_cast<xmlpp::Element const&>(**it2)));
 			}
+			// A saved option list is the list as it was when saved, the selected option first. Add the options the schema
+			// has gained since, so that they can be chosen too. Options the schema no longer has are kept: they may be the
+			// player's own, added to the file by hand.
+			if (item.getType() == "option_list" && mode > 0) {
+				for (auto const& option: std::get<ConfigItem::OptionList>(item.value())) {
+					if (std::find(value.begin(), value.end(), option) == value.end()) value.push_back(option);
+				}
+			}
 			item.setValue(value);
 		}
 		else if (!item.getType().empty())
@@ -275,6 +284,24 @@ fs::path systemConfFile;
 fs::path userConfFile;
 
 namespace {
+	/// The date format as the menu shows it: the codes, then an example of the result for a time three days ago,
+	/// e.g. "%~ (%Y-%m-%d) → 3 days ago (2026-12-16)". A format that cannot be used shows "Invalid Code" instead of the example.
+	std::string getValue_datetime_format(ConfigItem const& item) {
+		auto const& format = std::get<ConfigItem::OptionList>(item.value()).at(item.getSelection());
+		auto const now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
+		// On the quarter hour, so that the seconds in e.g. "%c" do not tick while the menu is open
+		auto const time = now - now % std::chrono::minutes(15) - std::chrono::hours(3 * 24);
+		std::string example;
+		try {
+			example = timeFormat(time, format);
+		} catch (std::exception const&) {
+			// The player's own format, added to the config file by hand: fmt does not know one of its codes
+			// TRANSLATORS: shown in the menu in place of the example date, when a date format has a code like %! that does not exist
+			example = _("Invalid Code");
+		}
+		// Escaped bytes of UTF-8 must be used here for compatibility with Windows (MSVC, mingw)
+		return format + " \xe2\x86\x92 " + example;  // →
+	}
 	std::string getValue_language(ConfigItem const& item) {
 		unsigned short autoLanguageType = 1337;
 		unsigned short val = LanguageToLanguageId(item.getEnumName()); // In the case of the language, val is the real value while m_value is the enum case for its cosmetic name.
@@ -491,6 +518,8 @@ void readConfigXML(fs::path const& file, unsigned mode) {
 					item.setGetValueFunction(getValue_audio_backend);
 				else if (item.getName() == "game/highscore_maximum_stored_scores")
 					item.setGetValueFunction(getValue_highscore_maximum_stored_scores);
+				else if (item.getName() == "game/datetime_format")
+					item.setGetValueFunction(getValue_datetime_format);
 			}
 			else {
 				if (it == config.end()) {

@@ -351,7 +351,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          refresh-cache: true
+          # Pull requests can restore master's cache, but a cache they save belongs to the pull request alone. A pull
+          # request that restored a cache therefore saves nothing: a copy of master's (~750 MB per runner) would only
+          # push the repository past its 10 GB Actions cache limit and get other caches evicted, master's included,
+          # after which every build rebuilds all MacPorts dependencies from source (over 3 hours on Intel). A pull
+          # request that found no cache still saves its own, so that its next push does not rebuild them again.
+          refresh-cache: ${{ github.event_name != 'pull_request' }}
           # An exclusion only removes a path matched at the same depth, never its descendants, and a matched directory
           # is archived whole. To leave out the ports tree (var/macports/sources), exclude var/macports and add its
           # children back one level down. The ports tree must stay out: 'port sync' has already written it as root

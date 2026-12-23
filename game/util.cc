@@ -1,5 +1,7 @@
 #include "util.hh"
 
+#include "relative_date.hh"
+
 #include <fmt/chrono.h>
 
 #include <algorithm>
@@ -43,7 +45,43 @@ unsigned stou(std::string const& str, size_t* idx, int base) {
 	return uival;
 }
 
+std::vector<std::string> splitAtRelativeDateCode(std::string const& format) {
+	std::vector<std::string> pieces(1);
+	bool afterPercent = false;
+	for (char c: format) {
+		if (afterPercent) {
+			if (c == '~') pieces.emplace_back();
+			else pieces.back() += {'%', c};  // keep each code whole, so that "%%~" stays a percent sign and a "~"
+			afterPercent = false;
+		}
+		else if (c == '%') afterPercent = true;
+		else pieces.back() += c;
+	}
+	if (afterPercent) pieces.back() += '%';  // a lone "%" at the end
+	return pieces;
+}
+
 std::string timeFormat(std::chrono::seconds const& unixtime, std::string const& format_spec, bool utc) {
+	// "%~" is not a code fmt knows (it would throw): format the text either side of it, and put the relative date in between
+	auto const pieces = splitAtRelativeDateCode(format_spec);
+	if (pieces.size() > 1) {
+		auto const now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
+		// No-break spaces: callers may split the result at spaces (the high-score table makes columns of them)
+		std::string relative;
+		for (char c: relativeDate(unixtime, now)) {
+			if (c == ' ') relative += "\xC2\xA0";  // U+00A0 NO-BREAK SPACE, as UTF-8 (portable across compiler charsets)
+			else relative += c;
+		}
+		std::string result = timeFormat(unixtime, pieces.front(), utc);
+		for (std::size_t i = 1; i < pieces.size(); ++i) result += relative + timeFormat(unixtime, pieces[i], utc);
+		return result;
+	}
+	if (format_spec.empty()) return {};  // fmt would give its default format instead
+	// fmt rejects a chrono format that does not start with a code, e.g. the " (%Y-%m-%d)" after "%~": copy plain text itself
+	auto const firstCode = format_spec.find('%');
+	if (firstCode != 0) {
+		return format_spec.substr(0, firstCode) + (firstCode == std::string::npos ? "" : timeFormat(unixtime, format_spec.substr(firstCode), utc));
+	}
 	auto const tp = std::chrono::system_clock::time_point(unixtime);
 	std::string fmt_string{fmt::format("{{:{}}}", format_spec)};
 	if (utc) {
