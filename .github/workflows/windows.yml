@@ -346,6 +346,7 @@ jobs:
             mingw-w64-clang-x86_64-cairo
             mingw-w64-clang-x86_64-cc
             mingw-w64-clang-x86_64-cmake
+            mingw-w64-clang-x86_64-ffmpeg
             mingw-w64-clang-x86_64-fftw
             mingw-w64-clang-x86_64-fmt
             mingw-w64-clang-x86_64-fontconfig
@@ -373,12 +374,6 @@ jobs:
             mingw-w64-clang-x86_64-spdlog
             mingw-w64-clang-x86_64-winpthreads-git
             mingw-w64-clang-x86_64-libwebp
-
-      - name: Install FFmpeg 8 (pinned)
-        shell: msys2 {0}
-        run: |
-          curl -LO https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-ffmpeg-8.1.2-2-any.pkg.tar.zst
-          pacman -U --noconfirm mingw-w64-clang-x86_64-ffmpeg-8.1.2-2-any.pkg.tar.zst
 
       - name: Run cmake to configure the project and build it
         env:
