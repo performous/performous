@@ -237,6 +237,11 @@ jobs:
             pcre2 \
             boost.version=${{ inputs.boost_version }}
 
+          # Activating the cached ports may have fetched a pcre2 binary built for the runner's macOS version
+          if ! otool -l /opt/local/lib/libpcre2-8.0.dylib | grep -q "minos ${{ matrix.target }}"; then
+            sudo port -N -n -s upgrade --force pcre2
+          fi
+
           set +e
           sudo rm -rvf /opt/local/var/macports/build
 
