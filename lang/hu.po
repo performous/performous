@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-08-06 14:47+0200\n"
-"PO-Revision-Date: 2023-08-06 14:47+0200\n"
+"POT-Creation-Date: 2026-12-23 10:54+0100\n"
+"PO-Revision-Date: 2026-12-23 10:54+0100\n"
 "Last-Translator: Arjan Speiard | Asgard Sings! <arjan.spieard@gmail.com>\n"
 "Language-Team: \n"
 "Language: hu_HU\n"
@@ -33,10 +33,8 @@ msgstr "Játék"
 #. Gameplay related options.
 #. name: game
 #: ../data/config/schema.xml:20
-#, fuzzy
-#| msgid "Gameplay related options"
 msgid "Gameplay related options."
-msgstr "Játékkal kapcsolatos beállítások"
+msgstr "Játékkal kapcsolatos beállítások."
 
 #. Graphic
 #. Configure rendering and video settings.
@@ -49,10 +47,8 @@ msgstr "Grafika"
 #. Configure rendering and video settings.
 #. name: graphic
 #: ../data/config/schema.xml:24
-#, fuzzy
-#| msgid "Configure rendering and video settings"
 msgid "Configure rendering and video settings."
-msgstr "Videó és megjelenítési beállítások"
+msgstr "Videó és megjelenítési beállítások."
 
 #. Audio Devices
 #. Setup microphones and playback.
@@ -65,10 +61,8 @@ msgstr "Hangeszközök"
 #. Setup microphones and playback.
 #. name: AudioDevices
 #: ../data/config/schema.xml:29
-#, fuzzy
-#| msgid "Setup microphones and playback"
 msgid "Setup microphones and playback."
-msgstr "Mikrofonok és hangszóró beállítása"
+msgstr "Mikrofonok és lejátszás beállítása."
 
 #. Audio
 #. Configure general audio settings.
@@ -81,10 +75,8 @@ msgstr "Hang"
 #. Configure general audio settings.
 #. name: audio
 #: ../data/config/schema.xml:33
-#, fuzzy
-#| msgid "Configure general audio settings"
 msgid "Configure general audio settings."
-msgstr "Általános hangbeállítások"
+msgstr "Általános hangbeállítások."
 
 #. Paths
 #. Setup song and data paths.
@@ -97,19 +89,17 @@ msgstr "Dalok helye"
 #. Setup song and data paths.
 #. name: Paths
 #: ../data/config/schema.xml:37
-#, fuzzy
-#| msgid "Setup song and data paths"
 msgid "Setup song and data paths."
-msgstr "Dalok mappájának beállítása"
+msgstr "Dalok és adatok mappáinak beállítása."
 
-#. Karaoke mode
-#. Hide pitch wave, notes and scoring.
-#. name: game/karaoke_mode
+#. Microphone pass-through
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
+#. name: audio/pass-through
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:44
+#: ../data/config/schema.xml:447
 msgid "Off"
-msgstr ""
+msgstr "Ki"
 
 #. Karaoke mode
 #. Hide pitch wave, notes and scoring.
@@ -118,7 +108,7 @@ msgstr ""
 #. value: 0
 #: ../data/config/schema.xml:45
 msgid "On - normal text"
-msgstr ""
+msgstr "Be - normál szöveg"
 
 #. Karaoke mode
 #. Hide pitch wave, notes and scoring.
@@ -127,7 +117,7 @@ msgstr ""
 #. value: 0
 #: ../data/config/schema.xml:46
 msgid "On - centered text"
-msgstr ""
+msgstr "Be - középre igazított szöveg"
 
 #. Karaoke mode
 #. Hide pitch wave, notes and scoring.
@@ -143,7 +133,7 @@ msgstr "Karaoke mód"
 #. name: game/Textstyle
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:67
+#: ../data/config/schema.xml:71
 msgid "Hide pitch wave, notes and scoring."
 msgstr "Énekhang-hullámok, hangjegyek és pontozás elrejtése."
 
@@ -152,17 +142,16 @@ msgstr "Énekhang-hullámok, hangjegyek és pontozás elrejtése."
 #. name: game/difficulty
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:53 ../game/requesthandler.cc:327
+#: ../data/config/schema.xml:53
 msgid "Normal"
-msgstr ""
+msgstr "Normál"
 
 #. Difficulty
 #. Game difficulty.
 #. name: game/difficulty
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:54 ../game/dancegraph.cc:18
-#: ../game/guitargraph.cc:14
+#: ../data/config/schema.xml:54
 msgid "Hard"
 msgstr "Nehéz"
 
@@ -171,9 +160,9 @@ msgstr "Nehéz"
 #. name: game/difficulty
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:55 ../game/layout_singer.cc:74
+#: ../data/config/schema.xml:55
 msgid "Perfect"
-msgstr ""
+msgstr "Tökéletes"
 
 #. Difficulty
 #. Game difficulty.
@@ -181,10 +170,8 @@ msgstr ""
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:57
-#, fuzzy
-#| msgid "Select difficulty"
 msgid "Difficulty"
-msgstr "Nehézségi szint választása"
+msgstr "Nehézségi szint"
 
 #. Difficulty
 #. Game difficulty.
@@ -192,37 +179,51 @@ msgstr "Nehézségi szint választása"
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:58
-#, fuzzy
-#| msgid "Select difficulty"
 msgid "Game difficulty."
-msgstr "Nehézségi szint választása"
+msgstr "A játék nehézségi szintje."
+
+#. Instrument miss penalty
+#. Deduct points when missing notes on instrument and dance tracks.
+#. name: game/instrument_miss_penalty
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:61
+msgid "Instrument miss penalty"
+msgstr "Büntetés kihagyott hangszeres hangjegyekért"
+
+#. Instrument miss penalty
+#. Deduct points when missing notes on instrument and dance tracks.
+#. name: game/instrument_miss_penalty
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:62
+msgid "Deduct points when missing notes on instrument and dance tracks."
+msgstr "Pontlevonás, ha hangjegyek maradnak ki a hangszeres és tánc sávokon."
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
 #. name: game/Textstyle
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:63
-#, fuzzy
-#| msgid "Duet mode"
+#: ../data/config/schema.xml:67
 msgid "Western mode"
-msgstr "Duett mód"
+msgstr "Nyugati mód"
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
 #. name: game/Textstyle
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:64
+#: ../data/config/schema.xml:68
 msgid "Asian mode"
-msgstr ""
+msgstr "Ázsiai mód"
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
 #. name: game/Textstyle
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:66
+#: ../data/config/schema.xml:70
 msgid "Lyric highlight style"
 msgstr "Dalszöveg stílus"
 
@@ -231,7 +232,7 @@ msgstr "Dalszöveg stílus"
 #. name: game/autoplay
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:70
+#: ../data/config/schema.xml:74
 msgid "Autoplay"
 msgstr "Automatikus Lejátszás"
 
@@ -240,7 +241,7 @@ msgstr "Automatikus Lejátszás"
 #. name: game/autoplay
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:71
+#: ../data/config/schema.xml:75
 msgid "Keep playing random songs after the playlist is empty."
 msgstr "Folytatja a lejátszást azután is, amikor a lejátszási lista már üres."
 
@@ -249,7 +250,7 @@ msgstr "Folytatja a lejátszást azután is, amikor a lejátszási lista már ü
 #. name: game/pitch
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:74
+#: ../data/config/schema.xml:78
 msgid "Pitch waves"
 msgstr "Énekhang-hullámok"
 
@@ -258,7 +259,7 @@ msgstr "Énekhang-hullámok"
 #. name: game/pitch
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:75
+#: ../data/config/schema.xml:79
 msgid "Enable singing pitch display (when not in karaoke mode)."
 msgstr "Énekhang-hullámok megjelenítése (normál módban)."
 
@@ -267,7 +268,7 @@ msgstr "Énekhang-hullámok megjelenítése (normál módban)."
 #. name: game/theme
 #. type: uint
 #. value: 1337
-#: ../data/config/schema.xml:80
+#: ../data/config/schema.xml:85
 msgid "Theme"
 msgstr "Téma"
 
@@ -276,7 +277,7 @@ msgstr "Téma"
 #. name: game/theme
 #. type: uint
 #. value: 1337
-#: ../data/config/schema.xml:81
+#: ../data/config/schema.xml:86
 msgid "Name of the theme to use."
 msgstr "Válassz témát."
 
@@ -285,101 +286,133 @@ msgstr "Válassz témát."
 #. name: game/playlist_screen_timeout
 #. type: uint
 #. value: 15
-#: ../data/config/schema.xml:85
+#: ../data/config/schema.xml:90
 msgid "Playlist screen timeout"
-msgstr ""
+msgstr "Lejátszási lista képernyő időkorlátja"
 
 #. Playlist screen timeout
 #. How long it will take before the next song in the playlist starts automatically.
 #. name: game/playlist_screen_timeout
 #. type: uint
 #. value: 15
-#: ../data/config/schema.xml:86
-msgid ""
-"How long it will take before the next song in the playlist starts "
-"automatically."
-msgstr ""
-
-#. Song results timeout
-#. How long the scores will be displayed for after finishing a song.
-#. name: game/results_timeout
-#. type: uint
-#. value: 5
-#: ../data/config/schema.xml:90
-msgid "Song results timeout"
-msgstr ""
-
-#. Song results timeout
-#. How long the scores will be displayed for after finishing a song.
-#. name: game/results_timeout
-#. type: uint
-#. value: 5
 #: ../data/config/schema.xml:91
-msgid "How long the scores will be displayed for after finishing a song."
-msgstr ""
+msgid "How long it will take before the next song in the playlist starts automatically."
+msgstr "Mennyi idő elteltével induljon automatikusan a lejátszási lista következő dala."
 
-#. High-score timeout
-#. How long the high-scores screen will wait for input before going to the next song.
-#. name: game/highscore_timeout
+#. Song results timeout
+#. How long the scores will be displayed for after finishing a song.
+#. name: game/results_timeout
 #. type: uint
 #. value: 5
 #: ../data/config/schema.xml:95
-msgid "High-score timeout"
-msgstr ""
+msgid "Song results timeout"
+msgstr "Dal eredményeinek időkorlátja"
+
+#. Song results timeout
+#. How long the scores will be displayed for after finishing a song.
+#. name: game/results_timeout
+#. type: uint
+#. value: 5
+#: ../data/config/schema.xml:96
+msgid "How long the scores will be displayed for after finishing a song."
+msgstr "Meddig látszódjanak a pontszámok a dal befejezése után."
+
+#. High-score Minimum
+#. The minimum score that is elgible for recording.
+#. name: game/highscore_minimum
+#. type: uint
+#. value: 2000
+#: ../data/config/schema.xml:100
+msgid "High-score Minimum"
+msgstr "Rekord pontszám minimuma"
+
+#. High-score Minimum
+#. The minimum score that is elgible for recording.
+#. name: game/highscore_minimum
+#. type: uint
+#. value: 2000
+#: ../data/config/schema.xml:101
+msgid "The minimum score that is elgible for recording."
+msgstr "A legkisebb pontszám, amely rögzíthető."
+
+#. High-scores per song
+#. How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score.
+#. name: game/highscore_maximum_stored_scores
+#. type: uint
+#. value: 16
+#: ../data/config/schema.xml:105
+msgid "High-scores per song"
+msgstr "Rekordok száma dalonként"
+
+#. High-scores per song
+#. How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score.
+#. name: game/highscore_maximum_stored_scores
+#. type: uint
+#. value: 16
+#: ../data/config/schema.xml:106
+msgid "How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score."
+msgstr "Hány rekord maradjon meg dalonként, sávonként és nehézségi szintenként. Ha a lista megtelt, csak jobb pontszám kerülhet fel rá. 0 esetén minden, a minimumot meghaladó pontszám megmarad. Az érték csökkentése nem töröl mentett pontszámot."
 
 #. High-score timeout
 #. How long the high-scores screen will wait for input before going to the next song.
 #. name: game/highscore_timeout
 #. type: uint
 #. value: 5
-#: ../data/config/schema.xml:96
-msgid ""
-"How long the high-scores screen will wait for input before going to the next "
-"song."
-msgstr ""
+#: ../data/config/schema.xml:110
+msgid "High-score timeout"
+msgstr "Rekordok képernyő időkorlátja"
 
-#. Language
-#. Language to show Performous in
-#. name: game/language
+#. High-score timeout
+#. How long the high-scores screen will wait for input before going to the next song.
+#. name: game/highscore_timeout
 #. type: uint
-#. value: 1337
-#: ../data/config/schema.xml:103 ../game/requesthandler.cc:323
-msgid "Language"
-msgstr ""
-
-#. Language
-#. Language to show Performous in
-#. name: game/language
-#. type: uint
-#. value: 1337
-#: ../data/config/schema.xml:104
-msgid "Language to show Performous in"
-msgstr ""
-
-#. Date time format
-#. Define how date time should be displayed.
-#. name: game/datetime_format
-#. type: option_list
-#. value: %c
+#. value: 5
 #: ../data/config/schema.xml:111
-msgid "Date time format"
-msgstr ""
+msgid "How long the high-scores screen will wait for input before going to the next song."
+msgstr "Meddig várjon a rekordok képernyő bevitelre, mielőtt továbblép a következő dalra."
+
+#. Language
+#. Language to show Performous in
+#. name: game/language
+#. type: uint
+#. value: 1337
+#: ../data/config/schema.xml:118
+msgid "Language"
+msgstr "Nyelv"
+
+#. Language
+#. Language to show Performous in
+#. name: game/language
+#. type: uint
+#. value: 1337
+#: ../data/config/schema.xml:119
+msgid "Language to show Performous in"
+msgstr "A Performous megjelenítési nyelve"
 
 #. Date time format
 #. Define how date time should be displayed.
 #. name: game/datetime_format
 #. type: option_list
 #. value: %c
-#: ../data/config/schema.xml:112
+#: ../data/config/schema.xml:136
+msgid "Date time format"
+msgstr "Dátum és idő formátuma"
+
+#. Date time format
+#. Define how date time should be displayed.
+#. name: game/datetime_format
+#. type: option_list
+#. value: %c
+#: ../data/config/schema.xml:137
 msgid "Define how date time should be displayed."
-msgstr ""
+msgstr "Add meg, hogyan jelenjen meg a dátum és az idő."
 
 #. Webserver access
 #. Define if you want to control performous remotely with web interface (requires restart).
 #. name: game/webserver_access
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:116 ../game/configitem.cc:176
+#: ../data/config/schema.xml:141
 msgid "Disabled"
 msgstr "Kikapcsolva"
 
@@ -388,179 +421,169 @@ msgstr "Kikapcsolva"
 #. name: game/webserver_access
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:117
-#, fuzzy
-#| msgid "Vocals"
-msgid "Localhost "
-msgstr "Éneklés"
-
-#. Webserver access
-#. Define if you want to control performous remotely with web interface (requires restart).
-#. name: game/webserver_access
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:118
-msgid "All connections"
-msgstr ""
-
-#. Webserver access
-#. Define if you want to control performous remotely with web interface (requires restart).
-#. name: game/webserver_access
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:120
-msgid "Webserver access"
-msgstr ""
-
-#. Webserver access
-#. Define if you want to control performous remotely with web interface (requires restart).
-#. name: game/webserver_access
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:121
-msgid ""
-"Define if you want to control performous remotely with web interface "
-"(requires restart)."
-msgstr ""
-
-#. Case-sensitive sorting.
-#. Make a difference between uppercase and lowercase letters when sorting.
-#. name: game/case-sorting
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:124
-msgid "Case-sensitive sorting."
-msgstr ""
-
-#. Case-sensitive sorting.
-#. Make a difference between uppercase and lowercase letters when sorting.
-#. name: game/case-sorting
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:125
-msgid "Make a difference between uppercase and lowercase letters when sorting."
-msgstr ""
-
-#. Webserver port
-#. Port to use for the webserver. Choose one that is not used by other applications.
-#. name: game/webserver_port
-#. type: uint
-#. value: 8000
-#: ../data/config/schema.xml:130
-msgid "Webserver port"
-msgstr ""
-
-#. Webserver port
-#. Port to use for the webserver. Choose one that is not used by other applications.
-#. name: game/webserver_port
-#. type: uint
-#. value: 8000
-#: ../data/config/schema.xml:131
-msgid ""
-"Port to use for the webserver. Choose one that is not used by other "
-"applications."
-msgstr ""
-
-#. Webserver fallback port
-#. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
-#. name: game/webserver_fallback_port
-#. type: uint
-#. value: 8001
-#: ../data/config/schema.xml:136
-msgid "Webserver fallback port"
-msgstr ""
-
-#. Webserver fallback port
-#. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
-#. name: game/webserver_fallback_port
-#. type: uint
-#. value: 8001
-#: ../data/config/schema.xml:137
-msgid ""
-"Port to use in case original webserver port is in use. Choose one that you "
-"know for sure is not used by other applications."
-msgstr ""
-
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:141
-msgid "Dynamic"
-msgstr ""
-
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
 #: ../data/config/schema.xml:142
-msgid "Fixed"
-msgstr ""
+msgid "Localhost "
+msgstr "Csak helyi gép "
 
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
+#. Webserver access
+#. Define if you want to control performous remotely with web interface (requires restart).
+#. name: game/webserver_access
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:143
-msgid "Auto (1 octave)"
-msgstr ""
+msgid "All connections"
+msgstr "Minden kapcsolat"
 
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:144
-msgid "Auto (1.5 octaves)"
-msgstr ""
-
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
+#. Webserver access
+#. Define if you want to control performous remotely with web interface (requires restart).
+#. name: game/webserver_access
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:145
-msgid "Auto (2 octaves)"
-msgstr ""
+msgid "Webserver access"
+msgstr "Webszerver hozzáférés"
 
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
+#. Webserver access
+#. Define if you want to control performous remotely with web interface (requires restart).
+#. name: game/webserver_access
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:146
-msgid "Auto (2.5 octaves)"
-msgstr ""
+msgid "Define if you want to control performous remotely with web interface (requires restart)."
+msgstr "Add meg, hogy szeretnéd-e távolról, webes felületen vezérelni a Performoust (újraindítás szükséges)."
 
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:148
-msgid "Notegraph Scaling"
-msgstr ""
-
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
+#. Case-sensitive sorting.
+#. Make a difference between uppercase and lowercase letters when sorting.
+#. name: game/case-sorting
+#. type: bool
+#. value: false
 #: ../data/config/schema.xml:149
-msgid ""
-"Choose whether the notegraph keeps a fixed scale or is adjusted according to "
-"the current song."
-msgstr ""
+msgid "Case-sensitive sorting."
+msgstr "Kis- és nagybetű-érzékeny rendezés."
+
+#. Case-sensitive sorting.
+#. Make a difference between uppercase and lowercase letters when sorting.
+#. name: game/case-sorting
+#. type: bool
+#. value: false
+#: ../data/config/schema.xml:150
+msgid "Make a difference between uppercase and lowercase letters when sorting."
+msgstr "Rendezéskor különbséget tesz a kis- és nagybetűk között."
+
+#. Webserver port
+#. Port to use for the webserver. Choose one that is not used by other applications.
+#. name: game/webserver_port
+#. type: uint
+#. value: 8000
+#: ../data/config/schema.xml:155
+msgid "Webserver port"
+msgstr "Webszerver port"
+
+#. Webserver port
+#. Port to use for the webserver. Choose one that is not used by other applications.
+#. name: game/webserver_port
+#. type: uint
+#. value: 8000
+#: ../data/config/schema.xml:156
+msgid "Port to use for the webserver. Choose one that is not used by other applications."
+msgstr "A webszerver által használt port. Olyat válassz, amelyet más alkalmazás nem használ."
+
+#. Webserver fallback port
+#. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
+#. name: game/webserver_fallback_port
+#. type: uint
+#. value: 8001
+#: ../data/config/schema.xml:161
+msgid "Webserver fallback port"
+msgstr "Webszerver tartalék port"
+
+#. Webserver fallback port
+#. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
+#. name: game/webserver_fallback_port
+#. type: uint
+#. value: 8001
+#: ../data/config/schema.xml:162
+msgid "Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications."
+msgstr "Ez a port lesz használva, ha az eredeti webszerver port foglalt. Olyat válassz, amelyről biztosan tudod, hogy más alkalmazás nem használja."
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:166
+msgid "Dynamic"
+msgstr "Dinamikus"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:167
+msgid "Fixed"
+msgstr "Rögzített"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:168
+msgid "Auto (1 octave)"
+msgstr "Automatikus (1 oktáv)"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:169
+msgid "Auto (1.5 octaves)"
+msgstr "Automatikus (1,5 oktáv)"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:170
+msgid "Auto (2 octaves)"
+msgstr "Automatikus (2 oktáv)"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:171
+msgid "Auto (2.5 octaves)"
+msgstr "Automatikus (2,5 oktáv)"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:173
+msgid "Notegraph Scaling"
+msgstr "Hangjegygrafikon méretezése"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:174
+msgid "Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song."
+msgstr "Válaszd ki, hogy a hangjegygrafikon rögzített skálát használjon, vagy igazodjon az aktuális dalhoz."
 
 #. Keyboard as guitar
 #. Enable keyboard as guitar (Frets on Fire mode).
 #. name: game/keyboard_guitar
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:152
+#: ../data/config/schema.xml:177
 msgid "Keyboard as guitar"
 msgstr "Billentyűzet, mint gitár"
 
@@ -569,7 +592,7 @@ msgstr "Billentyűzet, mint gitár"
 #. name: game/keyboard_guitar
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:153
+#: ../data/config/schema.xml:178
 msgid "Enable keyboard as guitar (Frets on Fire mode)."
 msgstr "Billentyűzet használata gitárként (Frets on Fire mód)."
 
@@ -578,7 +601,7 @@ msgstr "Billentyűzet használata gitárként (Frets on Fire mód)."
 #. name: game/keyboard_drumkit
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:156
+#: ../data/config/schema.xml:181
 msgid "Keyboard as drumkit"
 msgstr "Billentyűzet, mint dobfelszerelés"
 
@@ -587,7 +610,7 @@ msgstr "Billentyűzet, mint dobfelszerelés"
 #. name: game/keyboard_drumkit
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:157
+#: ../data/config/schema.xml:182
 msgid "Enable keyboard as drumkit."
 msgstr "Billentyűzet használata, mint dobfelszerelés."
 
@@ -596,25 +619,25 @@ msgstr "Billentyűzet használata, mint dobfelszerelés."
 #. name: game/drum_promode
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:160
+#: ../data/config/schema.xml:185
 msgid "Drums use Pro mode"
-msgstr ""
+msgstr "Dobok Pro módban"
 
 #. Drums use Pro mode
 #. Drums use Pro mode. (Toms are not cymbals.)
 #. name: game/drum_promode
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:161
+#: ../data/config/schema.xml:186
 msgid "Drums use Pro mode. (Toms are not cymbals.)"
-msgstr ""
+msgstr "A dobok Pro módot használnak. (A tamok nem cintányérok.)"
 
 #. Keyboard as dance pad
 #. Enable keyboard as dance pad.
 #. name: game/keyboard_dancepad
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:164
+#: ../data/config/schema.xml:189
 msgid "Keyboard as dance pad"
 msgstr "Billentyűzet, mint táncszőnyeg"
 
@@ -623,7 +646,7 @@ msgstr "Billentyűzet, mint táncszőnyeg"
 #. name: game/keyboard_dancepad
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:165
+#: ../data/config/schema.xml:190
 msgid "Enable keyboard as dance pad."
 msgstr "Billentyűzet használata tánszőnyegként."
 
@@ -632,7 +655,7 @@ msgstr "Billentyűzet használata tánszőnyegként."
 #. name: game/keyboard_keytar
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:168
+#: ../data/config/schema.xml:193
 msgid "Keyboard as keytar"
 msgstr "Billentyűzet, mint keytar"
 
@@ -641,7 +664,7 @@ msgstr "Billentyűzet, mint keytar"
 #. name: game/keyboard_keytar
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:169
+#: ../data/config/schema.xml:194
 msgid "Enable keyboard as keytar."
 msgstr "Billentyűzet használata keytarként."
 
@@ -650,93 +673,87 @@ msgstr "Billentyűzet használata keytarként."
 #. name: audio/backend
 #. type: uint
 #. value: 1337
-#: ../data/config/schema.xml:336 ../game/i18n.cc:146
-#, fuzzy
-#| msgid "Autoplay"
+#: ../data/config/schema.xml:365
 msgid "Auto"
-msgstr "Automatikus Lejátszás"
+msgstr "Automatikus"
 
 #. Force controller A's type
 #. Override autodetection and force the first controller to the given type.
 #. name: game/instrument0
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:176
-msgid "Force controller A's type"
-msgstr ""
-
-#. Force controller A's type
-#. Override autodetection and force the first controller to the given type.
-#. name: game/instrument0
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:177
-msgid ""
-"Override autodetection and force the first controller to the given type."
-msgstr ""
-
-#. Force controller B's type
-#. Override autodetection and force the second controller to the given type.
-#. name: game/instrument1
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:184
-msgid "Force controller B's type"
-msgstr ""
-
-#. Force controller B's type
-#. Override autodetection and force the second controller to the given type.
-#. name: game/instrument1
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:185
-msgid ""
-"Override autodetection and force the second controller to the given type."
-msgstr ""
-
-#. Force controller C's type
-#. Override autodetection and force the third controller to the given type.
-#. name: game/instrument2
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:192
-msgid "Force controller C's type"
-msgstr ""
-
-#. Force controller C's type
-#. Override autodetection and force the third controller to the given type.
-#. name: game/instrument2
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:193
-msgid ""
-"Override autodetection and force the third controller to the given type."
-msgstr ""
-
-#. Force controller D's type
-#. Override autodetection and force the fourth controller to the given type.
-#. name: game/instrument3
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:200
-msgid "Force controller D's type"
-msgstr ""
-
-#. Force controller D's type
-#. Override autodetection and force the fourth controller to the given type.
-#. name: game/instrument3
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:201
-msgid ""
-"Override autodetection and force the fourth controller to the given type."
-msgstr ""
+msgid "Force controller A's type"
+msgstr "Az A vezérlő típusának kényszerítése"
+
+#. Force controller A's type
+#. Override autodetection and force the first controller to the given type.
+#. name: game/instrument0
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:202
+msgid "Override autodetection and force the first controller to the given type."
+msgstr "Az automatikus felismerés felülbírálása, és az első vezérlő megadott típusra kényszerítése."
+
+#. Force controller B's type
+#. Override autodetection and force the second controller to the given type.
+#. name: game/instrument1
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:209
+msgid "Force controller B's type"
+msgstr "A B vezérlő típusának kényszerítése"
+
+#. Force controller B's type
+#. Override autodetection and force the second controller to the given type.
+#. name: game/instrument1
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:210
+msgid "Override autodetection and force the second controller to the given type."
+msgstr "Az automatikus felismerés felülbírálása, és a második vezérlő megadott típusra kényszerítése."
+
+#. Force controller C's type
+#. Override autodetection and force the third controller to the given type.
+#. name: game/instrument2
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:217
+msgid "Force controller C's type"
+msgstr "A C vezérlő típusának kényszerítése"
+
+#. Force controller C's type
+#. Override autodetection and force the third controller to the given type.
+#. name: game/instrument2
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:218
+msgid "Override autodetection and force the third controller to the given type."
+msgstr "Az automatikus felismerés felülbírálása, és a harmadik vezérlő megadott típusra kényszerítése."
+
+#. Force controller D's type
+#. Override autodetection and force the fourth controller to the given type.
+#. name: game/instrument3
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:225
+msgid "Force controller D's type"
+msgstr "A D vezérlő típusának kényszerítése"
+
+#. Force controller D's type
+#. Override autodetection and force the fourth controller to the given type.
+#. name: game/instrument3
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:226
+msgid "Override autodetection and force the fourth controller to the given type."
+msgstr "Az automatikus felismerés felülbírálása, és a negyedik vezérlő megadott típusra kényszerítése."
 
 #. Joystick configuration
 #. Force joystick to some kind of instrument.
 #. name: game/instruments
 #. type: string_list
-#: ../data/config/schema.xml:208
+#: ../data/config/schema.xml:233
 msgid "Joystick configuration"
 msgstr "Joystick konfiguráció"
 
@@ -744,15 +761,15 @@ msgstr "Joystick konfiguráció"
 #. Force joystick to some kind of instrument.
 #. name: game/instruments
 #. type: string_list
-#: ../data/config/schema.xml:209
+#: ../data/config/schema.xml:234
 msgid "Force joystick to some kind of instrument."
-msgstr ""
+msgstr "A joystick kényszerítése valamilyen hangszer típusra."
 
 #. Hardware MIDI input device
 #. Regex for matching the MIDI devices to use. The default is to use all available devices.
 #. name: game/midi_input
 #. type: string
-#: ../data/config/schema.xml:212
+#: ../data/config/schema.xml:237
 msgid "Hardware MIDI input device"
 msgstr "Hardveres MIDI beviteli eszköz"
 
@@ -760,33 +777,31 @@ msgstr "Hardveres MIDI beviteli eszköz"
 #. Regex for matching the MIDI devices to use. The default is to use all available devices.
 #. name: game/midi_input
 #. type: string
-#: ../data/config/schema.xml:213
-msgid ""
-"Regex for matching the MIDI devices to use. The default is to use all "
-"available devices."
-msgstr ""
+#: ../data/config/schema.xml:238
+msgid "Regex for matching the MIDI devices to use. The default is to use all available devices."
+msgstr "Reguláris kifejezés a használandó MIDI eszközök kiválasztásához. Alapértelmezés szerint minden elérhető eszköz használva lesz."
 
 #. Word Collation
 #. Words that should be ignored when sorting.
 #. name: game/sorting_ignore
 #. type: string_list
-#: ../data/config/schema.xml:241
+#: ../data/config/schema.xml:266
 msgid "Word Collation"
-msgstr ""
+msgstr "Szavak rendezése"
 
 #. Word Collation
 #. Words that should be ignored when sorting.
 #. name: game/sorting_ignore
 #. type: string_list
-#: ../data/config/schema.xml:242
+#: ../data/config/schema.xml:267
 msgid "Words that should be ignored when sorting."
-msgstr ""
+msgstr "Szavak, amelyeket rendezéskor figyelmen kívül kell hagyni."
 
-#. Sort order
-#. Currently active sort order.
-#: ../data/config/schema.xml:437
+#. Y-Position of the window
+#. The Y-Position of the window.
+#: ../data/config/schema.xml:293
 msgid " pixels"
-msgstr ""
+msgstr " képpont"
 
 #. Windowed width
 #. The width of the window.
@@ -794,7 +809,7 @@ msgstr ""
 #. type: int
 #. value: 1366
 #. hidden: true
-#: ../data/config/schema.xml:249
+#: ../data/config/schema.xml:275
 msgid "Windowed width"
 msgstr "Szélesség"
 
@@ -804,7 +819,7 @@ msgstr "Szélesség"
 #. type: int
 #. value: 1366
 #. hidden: true
-#: ../data/config/schema.xml:250
+#: ../data/config/schema.xml:276
 msgid "The width of the window."
 msgstr "Az ablak szélessége."
 
@@ -814,7 +829,7 @@ msgstr "Az ablak szélessége."
 #. type: int
 #. value: 768
 #. hidden: true
-#: ../data/config/schema.xml:255
+#: ../data/config/schema.xml:282
 msgid "Windowed height"
 msgstr "Magasság"
 
@@ -824,7 +839,7 @@ msgstr "Magasság"
 #. type: int
 #. value: 768
 #. hidden: true
-#: ../data/config/schema.xml:256
+#: ../data/config/schema.xml:283
 msgid "The height of the window."
 msgstr "Az ablak magassága."
 
@@ -834,11 +849,9 @@ msgstr "Az ablak magassága."
 #. type: int
 #. value: 0
 #. hidden: true
-#: ../data/config/schema.xml:261
-#, fuzzy
-#| msgid "The width of the window."
+#: ../data/config/schema.xml:289
 msgid "X-Position of the window"
-msgstr "Az ablak szélessége."
+msgstr "Az ablak X pozíciója"
 
 #. X-Position of the window
 #. The X-Position of the window.
@@ -846,11 +859,9 @@ msgstr "Az ablak szélessége."
 #. type: int
 #. value: 0
 #. hidden: true
-#: ../data/config/schema.xml:262
-#, fuzzy
-#| msgid "The width of the window."
+#: ../data/config/schema.xml:290
 msgid "The X-Position of the window."
-msgstr "Az ablak szélessége."
+msgstr "Az ablak X pozíciója."
 
 #. Y-Position of the window
 #. The Y-Position of the window.
@@ -858,11 +869,9 @@ msgstr "Az ablak szélessége."
 #. type: int
 #. value: 0
 #. hidden: true
-#: ../data/config/schema.xml:267
-#, fuzzy
-#| msgid "The width of the window."
+#: ../data/config/schema.xml:296
 msgid "Y-Position of the window"
-msgstr "Az ablak szélessége."
+msgstr "Az ablak Y pozíciója"
 
 #. Y-Position of the window
 #. The Y-Position of the window.
@@ -870,36 +879,34 @@ msgstr "Az ablak szélessége."
 #. type: int
 #. value: 0
 #. hidden: true
-#: ../data/config/schema.xml:268
-#, fuzzy
-#| msgid "The width of the window."
+#: ../data/config/schema.xml:297
 msgid "The Y-Position of the window."
-msgstr "Az ablak szélessége."
+msgstr "Az ablak Y pozíciója."
 
 #. High DPI Graphics
 #. Enable High-DPI (Retina) graphics when supported; requires restart.
 #. name: graphic/highdpi
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:271
+#: ../data/config/schema.xml:300
 msgid "High DPI Graphics"
-msgstr ""
+msgstr "Nagy DPI-s grafika"
 
 #. High DPI Graphics
 #. Enable High-DPI (Retina) graphics when supported; requires restart.
 #. name: graphic/highdpi
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:272
+#: ../data/config/schema.xml:301
 msgid "Enable High-DPI (Retina) graphics when supported; requires restart."
-msgstr ""
+msgstr "Nagy DPI-s (Retina) grafika engedélyezése, ha támogatott; újraindítás szükséges."
 
 #. Fullscreen mode
 #. Enable fullscreen mode on startup.
 #. name: graphic/fullscreen
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:275
+#: ../data/config/schema.xml:304
 msgid "Fullscreen mode"
 msgstr "Teljesképernyős mód"
 
@@ -908,7 +915,7 @@ msgstr "Teljesképernyős mód"
 #. name: graphic/fullscreen
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:276
+#: ../data/config/schema.xml:305
 msgid "Enable fullscreen mode on startup."
 msgstr "Indításkor teljes képernyős mód."
 
@@ -917,7 +924,7 @@ msgstr "Indításkor teljes képernyős mód."
 #. name: graphic/stereo3d
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:279
+#: ../data/config/schema.xml:308
 msgid "Stereoscopic 3D"
 msgstr "3D"
 
@@ -926,7 +933,7 @@ msgstr "3D"
 #. name: graphic/stereo3d
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:280
+#: ../data/config/schema.xml:309
 msgid "Enable 3D rendering of Performous."
 msgstr "3D megjelenítés bekapcsolása."
 
@@ -935,34 +942,34 @@ msgstr "3D megjelenítés bekapcsolása."
 #. name: graphic/stereo3dtype
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:284
+#: ../data/config/schema.xml:313
 msgid "Red/Cyan"
-msgstr ""
+msgstr "Piros/cián"
 
 #. Stereo3D type
 #. Some modes may only get activated in fullscreen mode.
 #. name: graphic/stereo3dtype
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:285
+#: ../data/config/schema.xml:314
 msgid "Green/Magenta"
-msgstr ""
+msgstr "Zöld/bíbor"
 
 #. Stereo3D type
 #. Some modes may only get activated in fullscreen mode.
 #. name: graphic/stereo3dtype
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:286
+#: ../data/config/schema.xml:315
 msgid "Over/Under"
-msgstr ""
+msgstr "Fent/lent"
 
 #. Stereo3D type
 #. Some modes may only get activated in fullscreen mode.
 #. name: graphic/stereo3dtype
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:288
+#: ../data/config/schema.xml:317
 msgid "Stereo3D type"
 msgstr "3D típusa"
 
@@ -971,22 +978,22 @@ msgstr "3D típusa"
 #. name: graphic/stereo3dtype
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:289
+#: ../data/config/schema.xml:318
 msgid "Some modes may only get activated in fullscreen mode."
 msgstr "Néhány mód csak teljes képernyős módban működik."
 
-#. Failure volume
-#. The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!
-#: ../data/config/schema.xml:381
+#. Missed note volume (Expert)
+#. Track volume level after missing a note on Expert difficulty for instruments.
+#: ../data/config/schema.xml:440
 msgid " %"
-msgstr ""
+msgstr " %"
 
 #. Stereo3D separation
 #. The strength of the effect. Experiment with different settings for best results.
 #. name: graphic/stereo3dseparation
 #. type: float
 #. value: 50
-#: ../data/config/schema.xml:294
+#: ../data/config/schema.xml:323
 msgid "Stereo3D separation"
 msgstr "3D mélysége"
 
@@ -995,10 +1002,8 @@ msgstr "3D mélysége"
 #. name: graphic/stereo3dseparation
 #. type: float
 #. value: 50
-#: ../data/config/schema.xml:295
-msgid ""
-"The strength of the effect. Experiment with different settings for best "
-"results."
+#: ../data/config/schema.xml:324
+msgid "The strength of the effect. Experiment with different settings for best results."
 msgstr "Az effekt erőssége."
 
 #. Video playback
@@ -1006,7 +1011,7 @@ msgstr "Az effekt erőssége."
 #. name: graphic/video
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:298
+#: ../data/config/schema.xml:327
 msgid "Video playback"
 msgstr "Videó lejátszás"
 
@@ -1015,21 +1020,16 @@ msgstr "Videó lejátszás"
 #. name: graphic/video
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:299
-msgid ""
-"Allows completely disabling background videos. It is recommended to leave "
-"this enabled as Performous will still smoothly fade out the video if your "
-"computer is not fast enough."
-msgstr ""
-"Kikapcsolhatod az összes háttérvideót. Ajánlott bekapcsolni, mert ha nem "
-"elég gyors a géped, a automatikusan kikapcsolódik."
+#: ../data/config/schema.xml:328
+msgid "Allows completely disabling background videos. It is recommended to leave this enabled as Performous will still smoothly fade out the video if your computer is not fast enough."
+msgstr "Kikapcsolhatod az összes háttérvideót. Ajánlott bekapcsolni, mert ha nem elég gyors a géped, a automatikusan kikapcsolódik."
 
 #. Webcam background
 #. Performous can use webcam as a background video. Disable it if Performous crashes while entering a song.
 #. name: graphic/webcam
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:302
+#: ../data/config/schema.xml:331
 msgid "Webcam background"
 msgstr "Webkamera háttér"
 
@@ -1038,20 +1038,16 @@ msgstr "Webkamera háttér"
 #. name: graphic/webcam
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:303
-msgid ""
-"Performous can use webcam as a background video. Disable it if Performous "
-"crashes while entering a song."
-msgstr ""
-"Webkamera használata háttérvideóként. Kapcsold ki, ha összeomlik tőle a "
-"játék."
+#: ../data/config/schema.xml:332
+msgid "Performous can use webcam as a background video. Disable it if Performous crashes while entering a song."
+msgstr "Webkamera használata háttérvideóként. Kapcsold ki, ha összeomlik tőle a játék."
 
 #. Webcam id
 #. Use 0 to autodetect or a number starting from 1 to choose specific device.
 #. name: graphic/webcamid
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:307
+#: ../data/config/schema.xml:336
 msgid "Webcam id"
 msgstr "Webkamera ID"
 
@@ -1060,27 +1056,22 @@ msgstr "Webkamera ID"
 #. name: graphic/webcamid
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:308
-#, fuzzy
-#| msgid ""
-#| "Use -1 to autodetect or a number starting from 0 to choose specific "
-#| "device."
-msgid ""
-"Use 0 to autodetect or a number starting from 1 to choose specific device."
-msgstr "Automatikus: -1."
+#: ../data/config/schema.xml:337
+msgid "Use 0 to autodetect or a number starting from 1 to choose specific device."
+msgstr "Automatikus: 0, adott eszköz kiválasztásához 1-től kezdődő szám."
 
 #. Text quality
 #. Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster.
-#: ../data/config/schema.xml:317
+#: ../data/config/schema.xml:346
 msgid "x"
-msgstr ""
+msgstr "x"
 
 #. SVG quality
 #. Larger numbers cause vector graphics to be rendered in higher resolution. Decrease this to make navigating in menus faster.
 #. name: graphic/svg_lod
 #. type: float
 #. value: 1.5
-#: ../data/config/schema.xml:313
+#: ../data/config/schema.xml:342
 msgid "SVG quality"
 msgstr "SVG Minőség"
 
@@ -1089,20 +1080,16 @@ msgstr "SVG Minőség"
 #. name: graphic/svg_lod
 #. type: float
 #. value: 1.5
-#: ../data/config/schema.xml:314
-msgid ""
-"Larger numbers cause vector graphics to be rendered in higher resolution. "
-"Decrease this to make navigating in menus faster."
-msgstr ""
-"Nagyobb érték: jobb minőségű vektorgrafika. Csökkentsd, ha lassú a navigálás "
-"a menüben."
+#: ../data/config/schema.xml:343
+msgid "Larger numbers cause vector graphics to be rendered in higher resolution. Decrease this to make navigating in menus faster."
+msgstr "Nagyobb érték: jobb minőségű vektorgrafika. Csökkentsd, ha lassú a navigálás a menüben."
 
 #. Text quality
 #. Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster.
 #. name: graphic/text_lod
 #. type: float
 #. value: 1.5
-#: ../data/config/schema.xml:319
+#: ../data/config/schema.xml:348
 msgid "Text quality"
 msgstr "Szöveg minőség"
 
@@ -1111,20 +1098,16 @@ msgstr "Szöveg minőség"
 #. name: graphic/text_lod
 #. type: float
 #. value: 1.5
-#: ../data/config/schema.xml:320
-msgid ""
-"Larger numbers cause text to be rendered in higher resolution. Decrease this "
-"to make everything a little faster."
-msgstr ""
-"Nagyobb érték: élesebb, nagyobb felbontású szöveg. Ha csökkented az értéket, "
-"minden kicsit gyorsabb lesz."
+#: ../data/config/schema.xml:349
+msgid "Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster."
+msgstr "Nagyobb érték: élesebb, nagyobb felbontású szöveg. Ha csökkented az értéket, minden kicsit gyorsabb lesz."
 
 #. Benchmark mode
 #. Framerate limit of 100 FPS is removed and the game instead renders at full speed. FPS values are printed to console. Please note that the display drivers may still limit the rendering speed to the screen refresh rate.
 #. name: graphic/fps
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:323
+#: ../data/config/schema.xml:352
 msgid "Benchmark mode"
 msgstr "Benchmark mód"
 
@@ -1133,26 +1116,22 @@ msgstr "Benchmark mód"
 #. name: graphic/fps
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:324
-msgid ""
-"Framerate limit of 100 FPS is removed and the game instead renders at full "
-"speed. FPS values are printed to console. Please note that the display "
-"drivers may still limit the rendering speed to the screen refresh rate."
-msgstr ""
-"100-as FPS limit eltávolítása és FPS érték kijelzése teljesítmény-felméréshez"
+#: ../data/config/schema.xml:353
+msgid "Framerate limit of 100 FPS is removed and the game instead renders at full speed. FPS values are printed to console. Please note that the display drivers may still limit the rendering speed to the screen refresh rate."
+msgstr "100-as FPS limit eltávolítása és FPS érték kijelzése teljesítmény-felméréshez"
 
 #. Audio/controller latency
 #. Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing.
-#: ../data/config/schema.xml:355
+#: ../data/config/schema.xml:384
 msgid " ms"
-msgstr ""
+msgstr " ms"
 
 #. Suggested latency
 #. This is a hint for the audio engine about the desired latency. Set this as low as possible while retaining clear audio playback. Requires restart.
 #. name: audio/latency
 #. type: float
 #. value: 0.075
-#: ../data/config/schema.xml:331
+#: ../data/config/schema.xml:360
 msgid "Suggested latency"
 msgstr "Javasolt késleltetés"
 
@@ -1161,42 +1140,34 @@ msgstr "Javasolt késleltetés"
 #. name: audio/latency
 #. type: float
 #. value: 0.075
-#: ../data/config/schema.xml:332
-msgid ""
-"This is a hint for the audio engine about the desired latency. Set this as "
-"low as possible while retaining clear audio playback. Requires restart."
-msgstr ""
-"Tipp az audió-motornak késleltetéséhez. Legyen olyan alacsony, amennyire "
-"csak lehet, amíg működik a hang. Újraindítást igényel."
+#: ../data/config/schema.xml:361
+msgid "This is a hint for the audio engine about the desired latency. Set this as low as possible while retaining clear audio playback. Requires restart."
+msgstr "Tipp az audió-motornak késleltetéséhez. Legyen olyan alacsony, amennyire csak lehet, amíg működik a hang. Újraindítást igényel."
 
 #. Audio Backend
 #. Configure which audio backend to use; not all backends will be supported on all platforms.
 #. name: audio/backend
 #. type: uint
 #. value: 1337
-#: ../data/config/schema.xml:339
-#, fuzzy
-#| msgid "Audio Devices"
+#: ../data/config/schema.xml:368
 msgid "Audio Backend"
-msgstr "Hangeszközök"
+msgstr "Hang háttérrendszer"
 
 #. Audio Backend
 #. Configure which audio backend to use; not all backends will be supported on all platforms.
 #. name: audio/backend
 #. type: uint
 #. value: 1337
-#: ../data/config/schema.xml:340
-msgid ""
-"Configure which audio backend to use; not all backends will be supported on "
-"all platforms."
-msgstr ""
+#: ../data/config/schema.xml:369
+msgid "Configure which audio backend to use; not all backends will be supported on all platforms."
+msgstr "Válaszd ki a használandó hang háttérrendszert; nem minden háttérrendszer támogatott minden platformon."
 
 #. Audio/video latency
 #. Affects all modes. Use negative value if your display input lag is greater than the sound card output latency, positive values in the opposite case and zero if they are equal. This should be set so that the notes pass the cursor at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust this while performing.
 #. name: audio/video_delay
 #. type: float
 #. value: 0.06
-#: ../data/config/schema.xml:345
+#: ../data/config/schema.xml:374
 msgid "Audio/video latency"
 msgstr "Audió/videó késleltetés"
 
@@ -1205,30 +1176,16 @@ msgstr "Audió/videó késleltetés"
 #. name: audio/video_delay
 #. type: float
 #. value: 0.06
-#: ../data/config/schema.xml:346
-#, fuzzy
-#| msgid ""
-#| "Affects all modes. Use negative value if your display input lag is "
-#| "greater than the sound card output latency, positive values in the "
-#| "opposite case and zero if they are equal. This should be set so that the "
-#| "notes pass the cursor at the same time the audio is heard. Use Ctrl+F1/F2 "
-#| "to adjust this while performing."
-msgid ""
-"Affects all modes. Use negative value if your display input lag is greater "
-"than the sound card output latency, positive values in the opposite case and "
-"zero if they are equal. This should be set so that the notes pass the cursor "
-"at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust "
-"this while performing."
-msgstr ""
-"Minden módra hat. Negatív: ha a megjelenítés késik, a hanghoz képest. A "
-"hangjegyek pontosan zenére jelenjenek meg. Játék közben: Ctrl+,/."
+#: ../data/config/schema.xml:375
+msgid "Affects all modes. Use negative value if your display input lag is greater than the sound card output latency, positive values in the opposite case and zero if they are equal. This should be set so that the notes pass the cursor at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust this while performing."
+msgstr "Minden módra hat. Negatív értéket használj, ha a kijelző bemeneti késése nagyobb, mint a hangkártya kimeneti késleltetése, pozitívat fordított esetben, és nullát, ha egyenlők. Úgy állítsd be, hogy a hangjegyek pontosan akkor haladjanak át a kurzoron, amikor a hang hallható. Játék közben a 'Ctrl + ,' vagy 'Ctrl + .' billentyűkkel állítható."
 
 #. Audio round-trip latency
 #. Affects singing only. The time it takes for Performous playback to reach your speakers, fly to the microphone and all the way back until Performous captures and analyzes it. While performing, press Ctrl+S for synth mode and adjust with 'Ctrl + -' or 'Ctrl + ='.
 #. name: audio/round-trip
 #. type: float
 #. value: 0.09
-#: ../data/config/schema.xml:351
+#: ../data/config/schema.xml:380
 msgid "Audio round-trip latency"
 msgstr "Audió oda-vissza késleltetés"
 
@@ -1237,28 +1194,16 @@ msgstr "Audió oda-vissza késleltetés"
 #. name: audio/round-trip
 #. type: float
 #. value: 0.09
-#: ../data/config/schema.xml:352
-#, fuzzy
-#| msgid ""
-#| "Affects singing only. The time it takes for Performous playback to reach "
-#| "your speakers, fly to the microphone and all the way back until "
-#| "Performous captures and analyzes it. While performing, press Ctrl+S for "
-#| "synth mode and adjust with Ctrl+Ü/Ó."
-msgid ""
-"Affects singing only. The time it takes for Performous playback to reach "
-"your speakers, fly to the microphone and all the way back until Performous "
-"captures and analyzes it. While performing, press Ctrl+S for synth mode and "
-"adjust with 'Ctrl + -' or 'Ctrl + ='."
-msgstr ""
-"Csak az éneklésre hat. Az idő, ami eltelik, amíg a Performousból a "
-"hangszórókon át a mikrofonba és vissza jut a hang. Játék közben: Ctrl+F3/F4"
+#: ../data/config/schema.xml:381
+msgid "Affects singing only. The time it takes for Performous playback to reach your speakers, fly to the microphone and all the way back until Performous captures and analyzes it. While performing, press Ctrl+S for synth mode and adjust with 'Ctrl + -' or 'Ctrl + ='."
+msgstr "Csak az éneklésre hat. Az idő, ami eltelik, amíg a Performous lejátszott hangja eljut a hangszórókig, onnan a mikrofonba, majd vissza, amíg a Performous rögzíti és elemzi. Játék közben a Ctrl+S szintetizátor módot kapcsol, a beállítás pedig a 'Ctrl + -' vagy 'Ctrl + =' billentyűkkel módosítható."
 
 #. Audio/controller latency
 #. Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing.
 #. name: audio/controller_delay
 #. type: float
 #. value: 0.08
-#: ../data/config/schema.xml:357
+#: ../data/config/schema.xml:386
 msgid "Audio/controller latency"
 msgstr "Audió/vezérlő késleltetés"
 
@@ -1267,27 +1212,16 @@ msgstr "Audió/vezérlő késleltetés"
 #. name: audio/controller_delay
 #. type: float
 #. value: 0.08
-#: ../data/config/schema.xml:358
-#, fuzzy
-#| msgid ""
-#| "Affects instruments and dancing only. The total of USB (guitar or dance "
-#| "pad) latency combined with audio output latency. Adjust so that you can "
-#| "hit the notes best when playing by ear (not looking on screen). Use "
-#| "Ctrl+F5/F6 to adjust while performing."
-msgid ""
-"Affects instruments and dancing only. The total of USB (guitar or dance pad) "
-"latency combined with audio output latency. Adjust so that you can hit the "
-"notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or "
-"'Ctrl + ]' to adjust while performing."
-msgstr ""
-"Csak táncra és hangszerekre hat. Igazítsd a hanghoz (ne a képhez). Ctrl+Ő/Ú"
+#: ../data/config/schema.xml:387
+msgid "Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing."
+msgstr "Csak táncra és hangszerekre hat. Az USB (gitár vagy táncszőnyeg) késleltetése és a hangkimenet késleltetése együttesen. Úgy állítsd be, hogy hallás alapján (a képernyő nézése nélkül) a legjobban eltaláld a hangjegyeket. Játék közben a 'Ctrl + [' vagy 'Ctrl + ]' billentyűkkel állítható."
 
 #. Audio devices
 #. List of audio devices to try.
 #. name: audio/devices
 #. type: string_list
 #. hidden: true
-#: ../data/config/schema.xml:365
+#: ../data/config/schema.xml:394
 msgid "Audio devices"
 msgstr "Hangeszközök"
 
@@ -1296,16 +1230,16 @@ msgstr "Hangeszközök"
 #. name: audio/devices
 #. type: string_list
 #. hidden: true
-#: ../data/config/schema.xml:366
+#: ../data/config/schema.xml:395
 msgid "List of audio devices to try."
-msgstr ""
+msgstr "A kipróbálandó hangeszközök listája."
 
 #. Menu volume
 #. The volume level of menus, song previews and jukebox mode.
 #. name: audio/preview_volume
 #. type: uint
 #. value: 70
-#: ../data/config/schema.xml:371
+#: ../data/config/schema.xml:400
 msgid "Menu volume"
 msgstr "Háttérzene hangerő"
 
@@ -1314,7 +1248,7 @@ msgstr "Háttérzene hangerő"
 #. name: audio/preview_volume
 #. type: uint
 #. value: 70
-#: ../data/config/schema.xml:372
+#: ../data/config/schema.xml:401
 msgid "The volume level of menus, song previews and jukebox mode."
 msgstr "Hátterzene, menü, dal előlnézet és zenedoboz-mód hangereje."
 
@@ -1323,7 +1257,7 @@ msgstr "Hátterzene, menü, dal előlnézet és zenedoboz-mód hangereje."
 #. name: audio/music_volume
 #. type: uint
 #. value: 90
-#: ../data/config/schema.xml:377
+#: ../data/config/schema.xml:406
 msgid "Music volume"
 msgstr "Játékbeli hangerejő"
 
@@ -1332,18 +1266,16 @@ msgstr "Játékbeli hangerejő"
 #. name: audio/music_volume
 #. type: uint
 #. value: 90
-#: ../data/config/schema.xml:378
-msgid ""
-"The ingame music volume. Values above 90 are not recommended as distortion "
-"may occur."
-msgstr ""
+#: ../data/config/schema.xml:407
+msgid "The ingame music volume. Values above 90 are not recommended as distortion may occur."
+msgstr "A játékbeli zene hangereje. 90 feletti érték nem ajánlott, mert torzítás léphet fel."
 
 #. Failure volume
 #. The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!
 #. name: audio/fail_volume
 #. type: uint
 #. value: 90
-#: ../data/config/schema.xml:383
+#: ../data/config/schema.xml:412
 msgid "Failure volume"
 msgstr "Hiba hangerő"
 
@@ -1352,42 +1284,148 @@ msgstr "Hiba hangerő"
 #. name: audio/fail_volume
 #. type: uint
 #. value: 90
-#: ../data/config/schema.xml:384
-msgid ""
-"The ingame fail sound volume. Values above 90 are not recommended as "
-"distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!"
-msgstr ""
+#: ../data/config/schema.xml:413
+msgid "The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!"
+msgstr "A játékbeli hibahang hangereje. 90 feletti érték nem ajánlott, mert torzítás léphet fel. A 11 hangosabb a 10-nél, de ez 100-ig megy. 89 hangosabb!"
+
+#. Missed note volume (Kids)
+#. Track volume level after missing a note on Kids difficulty for instruments.
+#. name: audio/miss_volume_kids
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:418
+msgid "Missed note volume (Kids)"
+msgstr "Kihagyott hangjegy hangereje (Gyerekek)"
+
+#. Missed note volume (Kids)
+#. Track volume level after missing a note on Kids difficulty for instruments.
+#. name: audio/miss_volume_kids
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:419
+msgid "Track volume level after missing a note on Kids difficulty for instruments."
+msgstr "A sáv hangereje kihagyott hangjegy után, Gyerekek nehézségi szinten, hangszereknél."
+
+#. Missed note volume (Easy)
+#. Track volume level after missing a note on Easy difficulty for instruments.
+#. name: audio/miss_volume_easy
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:424
+msgid "Missed note volume (Easy)"
+msgstr "Kihagyott hangjegy hangereje (Könnyű)"
+
+#. Missed note volume (Easy)
+#. Track volume level after missing a note on Easy difficulty for instruments.
+#. name: audio/miss_volume_easy
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:425
+msgid "Track volume level after missing a note on Easy difficulty for instruments."
+msgstr "A sáv hangereje kihagyott hangjegy után, Könnyű nehézségi szinten, hangszereknél."
+
+#. Missed note volume (Medium)
+#. Track volume level after missing a note on Medium difficulty for instruments.
+#. name: audio/miss_volume_medium
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:430
+msgid "Missed note volume (Medium)"
+msgstr "Kihagyott hangjegy hangereje (Közepes)"
+
+#. Missed note volume (Medium)
+#. Track volume level after missing a note on Medium difficulty for instruments.
+#. name: audio/miss_volume_medium
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:431
+msgid "Track volume level after missing a note on Medium difficulty for instruments."
+msgstr "A sáv hangereje kihagyott hangjegy után, Közepes nehézségi szinten, hangszereknél."
+
+#. Missed note volume (Hard)
+#. Track volume level after missing a note on Hard difficulty for instruments.
+#. name: audio/miss_volume_hard
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:436
+msgid "Missed note volume (Hard)"
+msgstr "Kihagyott hangjegy hangereje (Nehéz)"
+
+#. Missed note volume (Hard)
+#. Track volume level after missing a note on Hard difficulty for instruments.
+#. name: audio/miss_volume_hard
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:437
+msgid "Track volume level after missing a note on Hard difficulty for instruments."
+msgstr "A sáv hangereje kihagyott hangjegy után, Nehéz nehézségi szinten, hangszereknél."
+
+#. Missed note volume (Expert)
+#. Track volume level after missing a note on Expert difficulty for instruments.
+#. name: audio/miss_volume_expert
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:442
+msgid "Missed note volume (Expert)"
+msgstr "Kihagyott hangjegy hangereje (Haladó)"
+
+#. Missed note volume (Expert)
+#. Track volume level after missing a note on Expert difficulty for instruments.
+#. name: audio/miss_volume_expert
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:443
+msgid "Track volume level after missing a note on Expert difficulty for instruments."
+msgstr "A sáv hangereje kihagyott hangjegy után, Haladó nehézségi szinten, hangszereknél."
 
 #. Microphone pass-through
-#. Send captured singing voice to speakers.
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
 #. name: audio/pass-through
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:387
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:448
+msgid "On"
+msgstr "Be"
+
+#. Microphone pass-through
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
+#. name: audio/pass-through
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:449
+msgid "Singing Only"
+msgstr "Csak éneklés közben"
+
+#. Microphone pass-through
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
+#. name: audio/pass-through
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:451
 msgid "Microphone pass-through"
 msgstr "Mikrofon kihangosítás"
 
 #. Microphone pass-through
-#. Send captured singing voice to speakers.
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
 #. name: audio/pass-through
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:388
-msgid "Send captured singing voice to speakers."
-msgstr "Mikrofon kihangosítása a hangszórókra"
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:452
+msgid "Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen."
+msgstr "Mikrofon kihangosítása a hangszórókra. Csak éneklés közben: csak dal közben vagy a gyakorló képernyőn, a menükben és a pontszám képernyőn nem."
 
 #. Pass-through volume ratio
 #. How much voice is amplified compared to the music.
-#: ../data/config/schema.xml:391
+#: ../data/config/schema.xml:455
 msgid " x"
-msgstr ""
+msgstr " x"
 
 #. Pass-through volume ratio
 #. How much voice is amplified compared to the music.
 #. name: audio/pass-through_ratio
 #. type: float
 #. value: 2.0
-#: ../data/config/schema.xml:393
+#: ../data/config/schema.xml:457
 msgid "Pass-through volume ratio"
 msgstr "Mikrofon kihangosítás hangereje"
 
@@ -1396,16 +1434,16 @@ msgstr "Mikrofon kihangosítás hangereje"
 #. name: audio/pass-through_ratio
 #. type: float
 #. value: 2.0
-#: ../data/config/schema.xml:394
+#: ../data/config/schema.xml:458
 msgid "How much voice is amplified compared to the music."
-msgstr ""
+msgstr "Mennyire legyen felerősítve a hang a zenéhez képest."
 
 #. Suppress center channel
 #. Suppress audio of center channel (e.g. vocals).
 #. name: audio/suppress_center_channel
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:397
+#: ../data/config/schema.xml:461
 msgid "Suppress center channel"
 msgstr "Közép-csatorna némítása (Énekhang-eltávolító)"
 
@@ -1414,7 +1452,7 @@ msgstr "Közép-csatorna némítása (Énekhang-eltávolító)"
 #. name: audio/suppress_center_channel
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:398
+#: ../data/config/schema.xml:462
 msgid "Suppress audio of center channel (e.g. vocals)."
 msgstr "Elnémítja az énekhangot a zene alól. Játék közben: Ctrl+C"
 
@@ -1423,27 +1461,43 @@ msgstr "Elnémítja az énekhangot a zene alól. Játék közben: Ctrl+C"
 #. name: audio/mute_vocals_track
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:401
-#, fuzzy
-#| msgid "Change vocal track"
+#: ../data/config/schema.xml:465
 msgid "Mute the vocals track"
-msgstr "Duett-énekes kiválasztása"
+msgstr "Énekhang sáv némítása"
 
 #. Mute the vocals track
 #. Mute the vocals track if a vocals.ogg is found.
 #. name: audio/mute_vocals_track
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:402
+#: ../data/config/schema.xml:466
 msgid "Mute the vocals track if a vocals.ogg is found."
-msgstr ""
+msgstr "Az énekhang sáv némítása, ha található vocals.ogg fájl."
+
+#. Normalize loudness of songs
+#. Use "Replay Gain" volume information from each song file to even-out the playback volume.
+#. name: audio/normalize_songs
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:469
+msgid "Normalize loudness of songs"
+msgstr "Dalok hangerejének kiegyenlítése"
+
+#. Normalize loudness of songs
+#. Use "Replay Gain" volume information from each song file to even-out the playback volume.
+#. name: audio/normalize_songs
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:470
+msgid "Use \"Replay Gain\" volume information from each song file to even-out the playback volume."
+msgstr "A dalfájlok \"Replay Gain\" hangerő-információjának használata a lejátszási hangerő kiegyenlítésére."
 
 #. Song folders
 #. Where to recursively look for songs. DATADIR at the beginning means all Performous data folders.
 #. name: paths/songs
 #. type: string_list
 #. hidden: false
-#: ../data/config/schema.xml:407
+#: ../data/config/schema.xml:475
 msgid "Song folders"
 msgstr "Dalok mappái"
 
@@ -1451,57 +1505,51 @@ msgstr "Dalok mappái"
 #. Where to recursively look for songs. DATADIR at the beginning means all Performous data folders.
 #. name: paths/system-songs
 #. type: string_list
-#: ../data/config/schema.xml:429
-msgid ""
-"Where to recursively look for songs. DATADIR at the beginning means all "
-"Performous data folders."
-msgstr ""
+#: ../data/config/schema.xml:497
+msgid "Where to recursively look for songs. DATADIR at the beginning means all Performous data folders."
+msgstr "Hol keressen dalokat (almappákkal együtt). A DATADIR az elején az összes Performous adatmappát jelenti."
 
 #. Show hidden folders
 #. When true the screen 'Paths' will also show hidden folders.
 #. name: paths/showhiddenfolders
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:411 ../game/screen_paths.cc:76
+#: ../data/config/schema.xml:479
 msgid "Show hidden folders"
-msgstr ""
+msgstr "Rejtett mappák megjelenítése"
 
 #. Show hidden folders
 #. When true the screen 'Paths' will also show hidden folders.
 #. name: paths/showhiddenfolders
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:412
+#: ../data/config/schema.xml:480
 msgid "When true the screen 'Paths' will also show hidden folders."
-msgstr ""
+msgstr "Ha be van kapcsolva, a 'Dalok helye' képernyő a rejtett mappákat is megjeleníti."
 
 #. Default Song folders
 #. Where to recursively look for songs. DATADIR at the beginning means all Performous data folders.
 #. name: paths/system-songs
 #. type: string_list
-#: ../data/config/schema.xml:428
-#, fuzzy
-#| msgid "Song folders"
+#: ../data/config/schema.xml:496
 msgid "Default Song folders"
-msgstr "Dalok mappái"
+msgstr "Dalok alapértelmezett mappái"
 
 #. Base folders for data
 #. System defaults are included automatically. Additional paths can be added here.
 #. name: paths/system
 #. type: string_list
-#: ../data/config/schema.xml:432
+#: ../data/config/schema.xml:500
 msgid "Base folders for data"
-msgstr ""
+msgstr "Adatok alapmappái"
 
 #. Base folders for data
 #. System defaults are included automatically. Additional paths can be added here.
 #. name: paths/system
 #. type: string_list
-#: ../data/config/schema.xml:433
-msgid ""
-"System defaults are included automatically. Additional paths can be added "
-"here."
-msgstr ""
+#: ../data/config/schema.xml:501
+msgid "System defaults are included automatically. Additional paths can be added here."
+msgstr "A rendszer alapértelmezett mappái automatikusan szerepelnek. További útvonalak itt adhatók hozzá."
 
 #. Sort order
 #. Currently active sort order.
@@ -1509,9 +1557,9 @@ msgstr ""
 #. type: uint
 #. value: 0
 #. hidden: true
-#: ../data/config/schema.xml:439 ../game/requesthandler.cc:326
+#: ../data/config/schema.xml:507
 msgid "Sort order"
-msgstr ""
+msgstr "Rendezési sorrend"
 
 #. Sort order
 #. Currently active sort order.
@@ -1519,163 +1567,165 @@ msgstr ""
 #. type: uint
 #. value: 0
 #. hidden: true
-#: ../data/config/schema.xml:440
+#: ../data/config/schema.xml:508
 msgid "Currently active sort order."
-msgstr ""
+msgstr "Az aktuálisan használt rendezési sorrend."
 
 #: ../data/performous.desktop:4
 msgid "Performous"
-msgstr ""
+msgstr "Performous"
 
 #: ../data/performous.desktop:5
 msgid "A karaoke game"
-msgstr ""
+msgstr "Karaoke játék"
 
 #: ../data/performous.desktop:17
 msgid "game;song;music;dance;karaoke;microphone;sound;singing;"
-msgstr ""
+msgstr "játék;dal;zene;tánc;karaoke;mikrofon;hang;éneklés;"
 
-#: ../game/configitem.cc:176
+#: ../game/configitem.cc:184
 msgid "Enabled"
 msgstr "Bekapcsolva"
 
-#: ../game/configitem.cc:181
-#, fuzzy
-#| msgid "%d items"
+#: ../game/configitem.cc:189
 msgid "{:d} items"
-msgstr "%d eszköz"
+msgstr "{:d} elem"
 
 #. shown in the menu in place of the example date, when a date format has a code like %! that does not exist
-#: ../game/configuration.cc:286
+#: ../game/configuration.cc:300
 msgid "Invalid Code"
 msgstr "Érvénytelen kód"
 
-#: ../game/dancegraph.cc:18
+#: ../game/configuration.cc:313
+msgid "Unlimited"
+msgstr "Korlátlan"
+
+#: ../game/dancegraph.cc:19
 msgid "Beginner"
 msgstr "Kezdő"
 
-#: ../game/dancegraph.cc:18 ../game/guitargraph.cc:14
+#: ../game/dancegraph.cc:19 ../game/guitargraph.cc:17
 msgid "Easy"
 msgstr "Könnyű"
 
-#: ../game/dancegraph.cc:18 ../game/guitargraph.cc:14
+#: ../game/dancegraph.cc:19 ../game/guitargraph.cc:17
 msgid "Medium"
 msgstr "Közepes"
 
-#: ../game/dancegraph.cc:18
+#: ../game/dancegraph.cc:19
 msgid "Challenge"
 msgstr "Verseny"
 
-#: ../game/dancegraph.cc:53 ../game/dancegraph.cc:61
+#: ../game/dancegraph.cc:38 ../game/dancegraph.cc:46
 msgid "Perfect!"
-msgstr ""
+msgstr "Tökéletes!"
 
-#: ../game/dancegraph.cc:54
+#: ../game/dancegraph.cc:39
 msgid "Excellent!-"
-msgstr ""
+msgstr "Kiváló!-"
 
-#: ../game/dancegraph.cc:55
+#: ../game/dancegraph.cc:40
 msgid "Great!-"
-msgstr ""
+msgstr "Remek!-"
 
-#: ../game/dancegraph.cc:56
+#: ../game/dancegraph.cc:41
 msgid " Good!- "
-msgstr ""
+msgstr " Jó!- "
 
-#: ../game/dancegraph.cc:57
+#: ../game/dancegraph.cc:42
 msgid "  OK!-  "
-msgstr ""
+msgstr "  OK!-  "
 
-#: ../game/dancegraph.cc:58
+#: ../game/dancegraph.cc:43
 msgid "Late!-"
-msgstr ""
+msgstr "Késés!-"
 
-#: ../game/dancegraph.cc:59 ../game/dancegraph.cc:67
+#: ../game/dancegraph.cc:44 ../game/dancegraph.cc:52
 msgid "Way off!"
-msgstr ""
+msgstr "Nagyon mellé!"
 
-#: ../game/dancegraph.cc:62
+#: ../game/dancegraph.cc:47
 msgid "-Excellent!"
-msgstr ""
+msgstr "-Kiváló!"
 
-#: ../game/dancegraph.cc:63
+#: ../game/dancegraph.cc:48
 msgid "-Great!"
-msgstr ""
+msgstr "-Remek!"
 
-#: ../game/dancegraph.cc:64
+#: ../game/dancegraph.cc:49
 msgid " -Good! "
-msgstr ""
+msgstr " -Jó! "
 
-#: ../game/dancegraph.cc:65
+#: ../game/dancegraph.cc:50
 msgid "  -OK!  "
-msgstr ""
+msgstr "  -OK!  "
 
-#: ../game/dancegraph.cc:66
+#: ../game/dancegraph.cc:51
 msgid "-Early!"
-msgstr ""
+msgstr "-Korai!"
 
-#: ../game/dancegraph.cc:108 ../game/guitargraph.cc:206
+#: ../game/dancegraph.cc:86 ../game/guitargraph.cc:186
 msgid "Ready!"
 msgstr "Kész!"
 
-#: ../game/dancegraph.cc:108 ../game/guitargraph.cc:206
-#: ../game/screen_intro.cc:176
+#: ../game/dancegraph.cc:86 ../game/guitargraph.cc:186
+#: ../game/screen_intro.cc:190
 msgid "Start performing!"
 msgstr "Lépj a színpadra!"
 
-#: ../game/dancegraph.cc:119 ../game/guitargraph.cc:195
+#: ../game/dancegraph.cc:97 ../game/guitargraph.cc:175
 msgid "Select track"
 msgstr "Dal választása"
 
-#: ../game/dancegraph.cc:135 ../game/guitargraph.cc:175
+#: ../game/dancegraph.cc:113 ../game/guitargraph.cc:142
 msgid "Select difficulty"
 msgstr "Nehézségi szint választása"
 
-#: ../game/dancegraph.cc:138 ../game/guitargraph.cc:212
-#: ../game/instrumentgraph.cc:61 ../game/screen_intro.cc:197
-#: ../game/screen_sing.cc:108 ../game/screen_sing.cc:156
+#: ../game/dancegraph.cc:116 ../game/guitargraph.cc:192
+#: ../game/instrumentgraph.cc:66 ../game/screen_intro.cc:217
+#: ../game/screen_sing.cc:113 ../game/screen_sing.cc:174
 msgid "Quit"
 msgstr "Kilépés"
 
-#: ../game/dancegraph.cc:138 ../game/guitargraph.cc:212
-#: ../game/instrumentgraph.cc:61 ../game/screen_sing.cc:108
-#: ../game/screen_sing.cc:156
+#: ../game/dancegraph.cc:116 ../game/guitargraph.cc:192
+#: ../game/instrumentgraph.cc:66 ../game/screen_sing.cc:113
+#: ../game/screen_sing.cc:174
 msgid "Exit to song browser"
 msgstr "Kilépés a dalválasztóba"
 
-#: ../game/dancegraph.cc:249
+#: ../game/dancegraph.cc:261
 msgid "STOP!"
-msgstr ""
+msgstr "STOP!"
 
-#: ../game/dancegraph.cc:323 ../game/guitargraph.cc:466
+#: ../game/dancegraph.cc:265 ../game/guitargraph.cc:408
 msgid "Streak!"
 msgstr "Sorozat!"
 
-#: ../game/guitargraph.cc:14
+#: ../game/guitargraph.cc:17
 msgid "Kids"
 msgstr "Gyerekek"
 
-#: ../game/guitargraph.cc:14
+#: ../game/guitargraph.cc:17
 msgid "Expert"
 msgstr "Haladó"
 
-#: ../game/guitargraph.cc:181 ../game/guitargraph.cc:198
+#: ../game/guitargraph.cc:161 ../game/guitargraph.cc:178
 msgid "Lefty-mode"
 msgstr "Balkezes mód"
 
-#: ../game/guitargraph.cc:219
+#: ../game/guitargraph.cc:199
 msgid "ON"
 msgstr "BE"
 
-#: ../game/guitargraph.cc:219
+#: ../game/guitargraph.cc:199
 msgid "OFF"
 msgstr "KI"
 
-#: ../game/guitargraph.cc:220
+#: ../game/guitargraph.cc:200
 msgid "Toggle lefty-mode"
 msgstr "Balkezes mód ki-be kapcsolása"
 
-#: ../game/guitargraph.cc:478
+#: ../game/guitargraph.cc:398
 msgid ""
 "God Mode\n"
 "Activated!"
@@ -1683,111 +1733,123 @@ msgstr ""
 "Isten mód\n"
 "Aktiválva!"
 
-#: ../game/guitargraph.cc:479
+#: ../game/guitargraph.cc:399
 msgid "Mistakes ignored!"
 msgstr "Hibák figyelmen kívül hagyva!"
 
-#: ../game/guitargraph.cc:1142
+#: ../game/guitargraph.cc:828
 msgid "God Mode Ready!"
 msgstr "Isten mód kész!"
 
-#: ../game/guitargraph.cc:1144
+#: ../game/guitargraph.cc:830
 msgid "Drum Fill!"
 msgstr "Dobpergés!"
 
-#: ../game/guitargraph.cc:1147
+#: ../game/guitargraph.cc:833
 msgid "Solo!"
 msgstr "Solo!"
 
-#: ../game/i18n.cc:147
-msgid "Asturian"
-msgstr ""
-
-#: ../game/i18n.cc:148
-msgid "Danish"
-msgstr ""
-
-#: ../game/i18n.cc:149
-msgid "German"
-msgstr ""
-
-#: ../game/i18n.cc:150
-msgid "English"
-msgstr ""
-
-#: ../game/i18n.cc:151
-msgid "Spanish"
-msgstr ""
-
 #: ../game/i18n.cc:152
-msgid "Persian"
-msgstr ""
+msgid "Asturian"
+msgstr "Asztúr"
 
 #: ../game/i18n.cc:153
-msgid "Finnish"
-msgstr ""
+msgid "Danish"
+msgstr "Dán"
 
 #: ../game/i18n.cc:154
-msgid "French"
-msgstr ""
+msgid "German"
+msgstr "Német"
 
 #: ../game/i18n.cc:155
-msgid "Hungarian"
-msgstr ""
+msgid "English"
+msgstr "Angol"
 
 #: ../game/i18n.cc:156
-msgid "Italian"
-msgstr ""
+msgid "Spanish"
+msgstr "Spanyol"
 
 #: ../game/i18n.cc:157
-msgid "Japanese"
-msgstr ""
+msgid "Persian"
+msgstr "Perzsa"
 
 #: ../game/i18n.cc:158
-msgid "Dutch"
-msgstr ""
+msgid "Finnish"
+msgstr "Finn"
 
 #: ../game/i18n.cc:159
-msgid "Polish"
-msgstr ""
+msgid "French"
+msgstr "Francia"
 
 #: ../game/i18n.cc:160
-msgid "Portuguese"
-msgstr ""
+msgid "Hungarian"
+msgstr "Magyar"
 
 #: ../game/i18n.cc:161
-msgid "Slovak"
-msgstr ""
+msgid "Italian"
+msgstr "Olasz"
 
 #: ../game/i18n.cc:162
-msgid "Swedish"
-msgstr ""
+msgid "Japanese"
+msgstr "Japán"
 
 #: ../game/i18n.cc:163
-msgid "Chinese"
-msgstr ""
+msgid "Dutch"
+msgstr "Holland"
 
-#: ../game/instrumentgraph.cc:58 ../game/screen_sing.cc:151
+#: ../game/i18n.cc:164
+msgid "Polish"
+msgstr "Lengyel"
+
+#: ../game/i18n.cc:165
+msgid "Portuguese"
+msgstr "Portugál"
+
+#: ../game/i18n.cc:166
+msgid "Slovak"
+msgstr "Szlovák"
+
+#: ../game/i18n.cc:167
+msgid "Swedish"
+msgstr "Svéd"
+
+#: ../game/i18n.cc:168
+msgid "Chinese"
+msgstr "Kínai"
+
+#: ../game/instrumentgraph.cc:62 ../game/screen_sing.cc:165
 msgid "Resume"
 msgstr "Folytatás"
 
-#: ../game/instrumentgraph.cc:58 ../game/screen_sing.cc:151
+#: ../game/instrumentgraph.cc:62 ../game/screen_sing.cc:165
 msgid "Back to performing!"
 msgstr "Vissza a játékba!"
 
-#: ../game/instrumentgraph.cc:59
+#: ../game/instrumentgraph.cc:63
+msgid "Save for a bug report"
+msgstr "Mentés hibajelentéshez"
+
+#: ../game/instrumentgraph.cc:63
+msgid ""
+"Save this game so that it\n"
+"can be attached to a bug report"
+msgstr ""
+"A játék mentése, hogy\n"
+"csatolható legyen egy hibajelentéshez"
+
+#: ../game/instrumentgraph.cc:64
 msgid "Rejoin"
 msgstr "Újracsatlakozás"
 
-#: ../game/instrumentgraph.cc:59
+#: ../game/instrumentgraph.cc:64
 msgid "Change selections"
 msgstr "Kijelölések módosítása"
 
-#: ../game/instrumentgraph.cc:60 ../game/screen_sing.cc:152
+#: ../game/instrumentgraph.cc:65 ../game/screen_sing.cc:166
 msgid "Restart"
 msgstr "Újrakezdés"
 
-#: ../game/instrumentgraph.cc:60 ../game/screen_sing.cc:152
+#: ../game/instrumentgraph.cc:65 ../game/screen_sing.cc:166
 msgid ""
 "Start the song\n"
 "from the beginning"
@@ -1795,257 +1857,297 @@ msgstr ""
 "Újrakezdés\n"
 "a dal elejéről"
 
+#: ../game/instrumentgraph.cc:284
+msgid "Saved for a bug report:"
+msgstr "Mentve hibajelentéshez:"
+
+#: ../game/instrumentgraph.cc:287
+msgid "Could not save the game for a bug report"
+msgstr "A játék mentése hibajelentéshez nem sikerült"
+
 #: ../game/layout_singer.cc:75
 msgid "Excellent"
-msgstr ""
+msgstr "Kiváló"
 
 #: ../game/layout_singer.cc:76
 msgid "Great"
-msgstr ""
+msgstr "Remek"
 
 #: ../game/layout_singer.cc:77
 msgid "Good"
-msgstr ""
+msgstr "Jó"
 
 #: ../game/layout_singer.cc:78
 msgid "OK"
-msgstr ""
+msgstr "OK"
 
-#: ../game/main.cc:116
+#: ../game/main.cc:118
 msgid "Loading audio samples..."
 msgstr "Hangminták betöltése..."
 
-#: ../game/main.cc:131
+#: ../game/main.cc:133
 msgid "Creating screens..."
 msgstr "Képernyők létrehozása..."
 
-#: ../game/main.cc:141
-#, fuzzy
-#| msgid "Entering main menu"
-msgid "Entering main menu..."
-msgstr "Belépés a főmenübe"
-
 #: ../game/main.cc:143
-#, fuzzy
-#| msgid "Loading complete"
-msgid "Loading complete!"
-msgstr "Betöltés kész"
+msgid "Entering main menu..."
+msgstr "Belépés a főmenübe..."
 
-#: ../game/main.cc:152
+#: ../game/main.cc:145
+msgid "Loading complete!"
+msgstr "Betöltés kész!"
+
+#: ../game/main.cc:163
 msgid ""
 "Done Loading!\n"
 " Loaded {0} songs."
 msgstr ""
+"Betöltés kész!\n"
+" {0} dal betöltve."
 
-#: ../game/main.cc:158
+#: ../game/main.cc:169
 msgid "Screenshot taken!"
 msgstr "Képernyőkép mentve!"
 
-#: ../game/main.cc:161
+#: ../game/main.cc:172
 msgid "Screenshot failed!"
 msgstr "Képernyőkép mentése sikertelen!"
 
-#: ../game/requesthandler.cc:316
+#: ../game/relative_date.cc:87
+msgid "just now"
+msgstr "az imént"
+
+#: ../game/relative_date.cc:88
+msgid "today"
+msgstr "ma"
+
+#: ../game/relative_date.cc:89
+msgid "yesterday"
+msgstr "tegnap"
+
+#. {0} is a number of days, 2 to 6 (one day ago is shown as "yesterday")
+#: ../game/relative_date.cc:91
+msgid "{0} day ago"
+msgid_plural "{0} days ago"
+msgstr[0] "{0} napja"
+msgstr[1] "{0} napja"
+
+#. 7 to 13 days ago
+#: ../game/relative_date.cc:93
+msgid "last week"
+msgstr "múlt héten"
+
+#. {0} is a number of weeks, 2 to 4
+#: ../game/relative_date.cc:95
+msgid "{0} week ago"
+msgid_plural "{0} weeks ago"
+msgstr[0] "{0} hete"
+msgstr[1] "{0} hete"
+
+#. more than 31 days ago, in the previous calendar month
+#: ../game/relative_date.cc:97
+msgid "last month"
+msgstr "múlt hónapban"
+
+#: ../game/requesthandler.cc:423
 msgid "Performous web frontend"
-msgstr ""
+msgstr "Performous webes felület"
 
-#: ../game/requesthandler.cc:317
+#: ../game/requesthandler.cc:424
 msgid "View database"
-msgstr ""
+msgstr "Adatbázis megtekintése"
 
-#: ../game/requesthandler.cc:318 ../game/screen_songs.cc:610
+#: ../game/requesthandler.cc:425 ../game/screen_songs.cc:635
 msgid "View playlist"
 msgstr "Lejátszási lista megtekintése"
 
-#: ../game/requesthandler.cc:319
+#: ../game/requesthandler.cc:426
 msgid "Search and add"
-msgstr ""
+msgstr "Keresés és hozzáadás"
 
-#: ../game/requesthandler.cc:320
+#: ../game/requesthandler.cc:427
 msgid "Sort by"
-msgstr ""
+msgstr "Rendezés"
 
-#: ../game/requesthandler.cc:321
+#: ../game/requesthandler.cc:428
 msgid "Artist"
-msgstr ""
+msgstr "Előadó"
 
-#: ../game/requesthandler.cc:322
+#: ../game/requesthandler.cc:429
 msgid "Title"
-msgstr ""
+msgstr "Cím"
 
-#: ../game/requesthandler.cc:324
+#: ../game/requesthandler.cc:431
 msgid "Edition"
-msgstr ""
+msgstr "Kiadás"
 
-#: ../game/requesthandler.cc:325
+#: ../game/requesthandler.cc:432
 msgid "Creator"
-msgstr ""
+msgstr "Készítő"
 
-#: ../game/requesthandler.cc:328
+#: ../game/requesthandler.cc:435
 msgid "Inverted"
-msgstr ""
+msgstr "Fordított"
 
-#: ../game/requesthandler.cc:329
+#: ../game/requesthandler.cc:436
 msgid "Update every 10 sec"
-msgstr ""
+msgstr "Frissítés 10 másodpercenként"
 
-#: ../game/requesthandler.cc:330
+#: ../game/requesthandler.cc:437
 msgid "Refresh database"
-msgstr ""
+msgstr "Adatbázis frissítése"
 
-#: ../game/requesthandler.cc:331
+#: ../game/requesthandler.cc:438
 msgid "Upcoming songs"
-msgstr ""
+msgstr "Következő dalok"
 
-#: ../game/requesthandler.cc:332
+#: ../game/requesthandler.cc:439
 msgid "Refresh playlist"
-msgstr ""
+msgstr "Lejátszási lista frissítése"
 
-#: ../game/requesthandler.cc:333
-msgid ""
-"Web interface by Niek Nooijens and Arjan Speiard, for full credits regarding "
-"Performous see /docs/Authors.txt"
-msgstr ""
+#: ../game/requesthandler.cc:440
+msgid "Web interface by Niek Nooijens and Arjan Speiard, for full credits regarding Performous see /docs/Authors.txt"
+msgstr "Webes felület: Niek Nooijens és Arjan Speiard. A Performous teljes stáblistáját lásd: /docs/Authors.txt"
 
-#: ../game/requesthandler.cc:334
+#: ../game/requesthandler.cc:441
 msgid "Search"
-msgstr ""
+msgstr "Keresés"
 
-#: ../game/requesthandler.cc:335
+#: ../game/requesthandler.cc:442
 msgid "Available songs"
-msgstr ""
+msgstr "Elérhető dalok"
 
-#: ../game/requesthandler.cc:336
+#: ../game/requesthandler.cc:443
 msgid "Search for songs"
-msgstr ""
+msgstr "Dalok keresése"
 
-#: ../game/requesthandler.cc:337
+#: ../game/requesthandler.cc:444
 msgid "Yes"
-msgstr ""
+msgstr "Igen"
 
-#: ../game/requesthandler.cc:338
+#: ../game/requesthandler.cc:445
 msgid "No"
-msgstr ""
+msgstr "Nem"
 
-#: ../game/requesthandler.cc:339 ../game/screen_playlist.cc:374
+#: ../game/requesthandler.cc:446 ../game/screen_playlist.cc:365
 msgid "Move up"
 msgstr "Mozgatás fel"
 
-#: ../game/requesthandler.cc:340 ../game/screen_playlist.cc:382
+#: ../game/requesthandler.cc:447 ../game/screen_playlist.cc:373
 msgid "Move down"
-msgstr ""
+msgstr "Mozgatás le"
 
-#: ../game/requesthandler.cc:341
+#: ../game/requesthandler.cc:448
 msgid "Set position"
-msgstr ""
+msgstr "Pozíció beállítása"
 
-#: ../game/requesthandler.cc:342
+#: ../game/requesthandler.cc:449
 msgid "Remove song"
-msgstr ""
+msgstr "Dal törlése"
 
-#: ../game/requesthandler.cc:343
+#: ../game/requesthandler.cc:450
 msgid "Desired position of song"
-msgstr ""
+msgstr "A dal kívánt pozíciója"
 
-#: ../game/requesthandler.cc:344
+#: ../game/requesthandler.cc:451
 msgid "Cancel"
-msgstr ""
+msgstr "Mégse"
 
-#: ../game/requesthandler.cc:345
+#: ../game/requesthandler.cc:452
 msgid "Successfully removed song from playlist."
-msgstr ""
+msgstr "A dal törölve a lejátszási listáról."
 
-#: ../game/requesthandler.cc:346
-#, fuzzy
-#| msgid "Remove this song from the list"
+#: ../game/requesthandler.cc:453
 msgid "Failed removing song from playlist!"
-msgstr "Dal törlése a listáról"
+msgstr "Nem sikerült törölni a dalt a lejátszási listáról!"
 
-#: ../game/requesthandler.cc:347
+#: ../game/requesthandler.cc:454
 msgid "Successfully changed position of song."
-msgstr ""
+msgstr "A dal pozíciója megváltozott."
 
-#: ../game/requesthandler.cc:348
+#: ../game/requesthandler.cc:455
 msgid "Failed changing position of song!"
-msgstr ""
+msgstr "Nem sikerült megváltoztatni a dal pozícióját!"
 
-#: ../game/requesthandler.cc:349
+#: ../game/requesthandler.cc:456
 msgid "Successfully moved song up."
-msgstr ""
+msgstr "A dal feljebb került."
 
-#: ../game/requesthandler.cc:350
+#: ../game/requesthandler.cc:457
 msgid "Failed moving song up!"
-msgstr ""
+msgstr "Nem sikerült feljebb mozgatni a dalt!"
 
-#: ../game/requesthandler.cc:351
+#: ../game/requesthandler.cc:458
 msgid "Successfully moved song down."
-msgstr ""
+msgstr "A dal lejjebb került."
 
-#: ../game/requesthandler.cc:352
+#: ../game/requesthandler.cc:459
 msgid "Failed moving song down!"
-msgstr ""
+msgstr "Nem sikerült lejjebb mozgatni a dalt!"
 
-#: ../game/requesthandler.cc:353
+#: ../game/requesthandler.cc:460
 msgid "Successfully added song to the playlist."
-msgstr ""
+msgstr "A dal hozzáadva a lejátszási listához."
 
-#: ../game/requesthandler.cc:354
-#, fuzzy
-#| msgid "Move this song down the list"
+#: ../game/requesthandler.cc:461
 msgid "Failed adding song to the playlist!"
-msgstr "Dal mozgatása LE"
+msgstr "Nem sikerült hozzáadni a dalt a lejátszási listához!"
 
-#: ../game/requesthandler.cc:355
+#: ../game/requesthandler.cc:462
 msgid "No songs found with current filter."
-msgstr ""
+msgstr "Nincs a jelenlegi szűrőnek megfelelő dal."
 
-#: ../game/scorewindow.cc:43
+#: ../game/requesthandler.cc:463
+msgid "Has error"
+msgstr "Hibás"
+
+#: ../game/scorewindow.cc:45
 msgid "No player!"
 msgstr "Nincs játékos!"
 
-#: ../game/scorewindow.cc:51
+#: ../game/scorewindow.cc:53
 msgid "Hit singer"
 msgstr "Szupersztár"
 
-#: ../game/scorewindow.cc:52
+#: ../game/scorewindow.cc:54
 msgid "Lead singer"
 msgstr "Tehetséges énekes"
 
-#: ../game/scorewindow.cc:53 ../game/scorewindow.cc:59
-#: ../game/scorewindow.cc:65
+#: ../game/scorewindow.cc:55 ../game/scorewindow.cc:61
+#: ../game/scorewindow.cc:67
 msgid "Rising star"
 msgstr "Kezdő énekes"
 
-#: ../game/scorewindow.cc:54 ../game/scorewindow.cc:60
-#: ../game/scorewindow.cc:66
+#: ../game/scorewindow.cc:56 ../game/scorewindow.cc:62
+#: ../game/scorewindow.cc:68
 msgid "Amateur"
 msgstr "Reményteljes"
 
-#: ../game/scorewindow.cc:55 ../game/scorewindow.cc:67
+#: ../game/scorewindow.cc:57 ../game/scorewindow.cc:69
 msgid "Tone deaf"
 msgstr "Botfülű"
 
-#: ../game/scorewindow.cc:57
+#: ../game/scorewindow.cc:59
 msgid "Maniac"
 msgstr "Mániákus"
 
-#: ../game/scorewindow.cc:58
+#: ../game/scorewindow.cc:60
 msgid "Hoofer"
 msgstr "Profi táncos"
 
-#: ../game/scorewindow.cc:61
+#: ../game/scorewindow.cc:63
 msgid "Loser"
 msgstr "Vesztes"
 
-#: ../game/scorewindow.cc:63
+#: ../game/scorewindow.cc:65
 msgid "Virtuoso"
 msgstr "Virtuóz"
 
-#: ../game/scorewindow.cc:64
+#: ../game/scorewindow.cc:66
 msgid "Rocker"
 msgstr "Rocker"
 
-#: ../game/screen_audiodevices.cc:68
+#: ../game/screen_audiodevices.cc:83
 msgid ""
 "It seems you have some manual configurations\n"
 "incompatible with this user interface.\n"
@@ -2053,36 +2155,33 @@ msgid ""
 "all existing audio device configuration.\n"
 "Your other options changes will be saved too."
 msgstr ""
+"Úgy tűnik, vannak olyan kézi beállításaid,\n"
+"amelyek nem kompatibilisek ezzel a felülettel.\n"
+"A beállítások mentése felülírja\n"
+"az összes meglévő hangeszköz-beállítást.\n"
+"A többi módosításod is mentésre kerül."
 
-#: ../game/screen_audiodevices.cc:135
+#: ../game/screen_audiodevices.cc:177
 msgid "- Unassigned -"
 msgstr "- Nincs hozzárendelve -"
 
-#: ../game/screen_audiodevices.cc:156
-msgid ""
-"Use arrow keys to configure. Hit Enter/Start to save and test or Esc/Select "
-"to cancel. Ctrl + R to reset defaults"
-msgstr ""
-"A nyilakkal állítsd be a mikrofonokat és a hangszórót. Mentés: Enter/Start, "
-"Mégse: Esc/Select. Alapértelmezés: Ctrl+R"
+#: ../game/screen_audiodevices.cc:199
+msgid "Use arrow keys to configure. Hit Enter/Start to save and test or Esc/Select to cancel. Ctrl + R to reset defaults"
+msgstr "A nyilakkal állítsd be a mikrofonokat és a hangszórót. Mentés: Enter/Start, Mégse: Esc/Select. Alapértelmezés: Ctrl+R"
 
-#: ../game/screen_audiodevices.cc:161
-msgid ""
-"For advanced device configuration, use command line parameter --audio (use --"
-"audiohelp for details)."
-msgstr ""
-"Haladó eszköszkonfigurációhoz használj parancssoros paramétereket: --audio "
-"(--audiohelp)"
+#: ../game/screen_audiodevices.cc:204
+msgid "For advanced device configuration, use command line parameter --audio (use --audiohelp for details)."
+msgstr "Haladó eszköszkonfigurációhoz használj parancssoros paramétereket: --audio (--audiohelp)"
 
-#: ../game/screen_audiodevices.cc:205
+#: ../game/screen_audiodevices.cc:257
 msgid "Some devices failed to open!"
 msgstr "Egyes eszközöket nem sikerült betölteni!"
 
-#: ../game/screen_intro.cc:28
+#: ../game/screen_intro.cc:30
 msgid "No playback devices could be used.\n"
 msgstr "Nincs hozzáadva a hangszóró!\n"
 
-#: ../game/screen_intro.cc:29
+#: ../game/screen_intro.cc:31
 msgid ""
 "\n"
 "Please configure some before playing."
@@ -2091,440 +2190,409 @@ msgstr ""
 "Kérlek állítsd be, mielőtt elkezdesz játszani:\n"
 "Beállítások > Hangeszközök"
 
-#: ../game/screen_intro.cc:76 ../game/screen_paths.cc:39
+#: ../game/screen_intro.cc:90 ../game/screen_paths.cc:39
 msgid "Settings saved as system defaults."
 msgstr "Beállítások mentve, mint rendszer alapértelmezés."
 
-#: ../game/screen_intro.cc:76 ../game/screen_paths.cc:39
+#: ../game/screen_intro.cc:90 ../game/screen_paths.cc:39
 msgid "Settings saved."
 msgstr "Beállítások mentve."
 
-#: ../game/screen_intro.cc:156
+#: ../game/screen_intro.cc:170
 msgid "Ctrl + S to save, Ctrl + R to reset defaults"
 msgstr "Mentés: Ctrl+S, Alapértelmezett érték: Ctrl+R"
 
-#: ../game/screen_intro.cc:176
+#: ../game/screen_intro.cc:190
 msgid "Perform"
 msgstr "Játék"
 
-#: ../game/screen_intro.cc:177
+#: ../game/screen_intro.cc:191
 msgid "Practice"
 msgstr "Gyakorlás"
 
-#: ../game/screen_intro.cc:177
-#, fuzzy
-#| msgid "Check your skills or test the microphones"
+#: ../game/screen_intro.cc:191
 msgid "Check your skills or test the microphones."
 msgstr "Próbáld ki a hangod, vagy teszteld a mikrofonokat."
 
-#: ../game/screen_intro.cc:196
+#: ../game/screen_intro.cc:216
 msgid "Configure"
 msgstr "Beállítások"
 
-#: ../game/screen_intro.cc:196
-#, fuzzy
-#| msgid "Configure audio and game options"
+#: ../game/screen_intro.cc:216
 msgid "Configure audio and game options."
-msgstr "Hang- és játékbeállítások"
+msgstr "Hang- és játékbeállítások."
 
-#: ../game/screen_intro.cc:197
-#, fuzzy
-#| msgid "Leave the game"
+#: ../game/screen_intro.cc:217
 msgid "Leave the game."
-msgstr "Kilépés a játékból"
+msgstr "Kilépés a játékból."
 
-#: ../game/screen_intro.cc:211
+#: ../game/screen_intro.cc:230
 msgid ""
 "Webserver active!\n"
-" connect to this computer\n"
-"using: "
+"Connect to this computer"
 msgstr ""
+"A webszerver aktív!\n"
+"Csatlakozz ehhez a számítógéphez"
 
 #: ../game/screen_paths.cc:71
 msgid "Hide hidden folders"
-msgstr ""
+msgstr "Rejtett mappák elrejtése"
 
 #: ../game/screen_paths.cc:83
 msgid "Remove this folder"
-msgstr ""
+msgstr "Mappa eltávolítása"
 
 #: ../game/screen_paths.cc:83
 msgid "Remove current folder from song folders"
-msgstr ""
+msgstr "Az aktuális mappa eltávolítása a dalok mappái közül"
 
 #: ../game/screen_paths.cc:89
 msgid "Add this folder"
-msgstr ""
+msgstr "Mappa hozzáadása"
 
 #: ../game/screen_paths.cc:89
 msgid "Add current folder to song folders"
-msgstr ""
+msgstr "Az aktuális mappa hozzáadása a dalok mappáihoz"
 
 #: ../game/screen_paths.cc:97
 msgid ".."
-msgstr ""
+msgstr ".."
 
 #: ../game/screen_paths.cc:97
 msgid "Go to parent folder"
-msgstr ""
+msgstr "Ugrás a szülőmappába"
 
 #: ../game/screen_paths.cc:124
 msgid "Open folder"
-msgstr ""
+msgstr "Mappa megnyitása"
 
-#: ../game/screen_players.cc:133
-msgid "No players found!"
+#: ../game/screen_players.cc:149
+msgid "No Players found!"
 msgstr "Nem található játékos!"
 
-#: ../game/screen_players.cc:134
+#: ../game/screen_players.cc:150
 msgid "Enter a name to create a new player."
 msgstr "Új játékos létrehozásához adj meg egy nevet."
 
-#: ../game/screen_players.cc:136
+#: ../game/screen_players.cc:152
 msgid "Press enter to create player!"
 msgstr "Nyomj entert a játkos létrehozásához."
 
-#: ../game/screen_players.cc:140
+#: ../game/screen_players.cc:156
 msgid "No players worth mentioning!"
 msgstr "Egyik játékos se szerepelt említésre méltóan..."
 
-#: ../game/relative_date.cc:86
-msgid "just now"
-msgstr "az imént"
-
-#: ../game/relative_date.cc:87
-msgid "today"
-msgstr "ma"
-
-#: ../game/relative_date.cc:88
-msgid "yesterday"
-msgstr "tegnap"
-
-#. {0} is a number of days, 2 to 6 (one day ago is shown as "yesterday")
-#: ../game/relative_date.cc:90
-msgid "{0} day ago"
-msgid_plural "{0} days ago"
-msgstr[0] "{0} napja"
-msgstr[1] "{0} napja"
-
-#. 7 to 13 days ago
-#: ../game/relative_date.cc:92
-msgid "last week"
-msgstr "múlt héten"
-
-#. {0} is a number of weeks, 2 to 4
-#: ../game/relative_date.cc:94
-msgid "{0} week ago"
-msgid_plural "{0} weeks ago"
-msgstr[0] "{0} hete"
-msgstr[1] "{0} hete"
-
-#. more than 31 days ago, in the previous calendar month
-#: ../game/relative_date.cc:96
-msgid "last month"
-msgstr "múlt hónapban"
-
 #. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
-#: ../game/screen_players.cc:144
-#, fuzzy
-#| msgid "You reached %1% points!"
+#: ../game/screen_players.cc:164
 msgid "{0} reached {1} points!"
 msgstr "{0} {1} pontot szerzett!"
 
-#: ../game/screen_players.cc:145
+#: ../game/screen_players.cc:172
 msgid "Change player with arrow keys."
 msgstr "Játékos váltása nyilakkal."
 
-#: ../game/screen_players.cc:146
+#: ../game/screen_players.cc:172
 msgid "Name:"
 msgstr "Név:"
 
-#: ../game/screen_players.cc:149
+#: ../game/screen_players.cc:176
 msgid "Type text to filter or create a new player."
 msgstr "Írj be valamit a szűréshez, vagy új játékos létrehozásához."
 
-#: ../game/screen_players.cc:149
+#: ../game/screen_players.cc:179
 msgid "Search Text:"
 msgstr "A keresett szöveg:"
 
-#: ../game/screen_playlist.cc:18 ../game/screen_sing.cc:46
+#: ../game/screen_playlist.cc:17 ../game/screen_sing.cc:53
 msgid "Initializing webcam..."
 msgstr "Webkamera betöltése..."
 
-#: ../game/screen_playlist.cc:39
+#: ../game/screen_playlist.cc:35
 msgid "Loading song timestamps..."
-msgstr ""
+msgstr "Dalok időbélyegeinek betöltése..."
 
-#: ../game/screen_playlist.cc:181 ../game/screen_playlist.cc:349
+#: ../game/screen_playlist.cc:179 ../game/screen_playlist.cc:335
 msgid "Continue"
 msgstr "Folytatás"
 
-#: ../game/screen_playlist.cc:181
+#: ../game/screen_playlist.cc:179
 msgid "Continue playing"
 msgstr "Játék folytatása"
 
-#: ../game/screen_playlist.cc:194
+#: ../game/screen_playlist.cc:193
 msgid "Add songs"
 msgstr "Dalok hozzáadása"
 
-#: ../game/screen_playlist.cc:194
+#: ../game/screen_playlist.cc:193
 msgid "Open the song browser to add more songs"
 msgstr "Dalböngésző megnyitása további dalok hozzáadásához"
 
-#: ../game/screen_playlist.cc:195 ../game/screen_songs.cc:605
+#: ../game/screen_playlist.cc:194 ../game/screen_songs.cc:630
 msgid "Shuffle"
 msgstr "Véletlenszerű"
 
-#: ../game/screen_playlist.cc:195
+#: ../game/screen_playlist.cc:194
 msgid "Randomize the order of the playlist"
 msgstr "Lejátszási lista rendezése véletlenszerűen"
 
-#: ../game/screen_playlist.cc:200
+#: ../game/screen_playlist.cc:199
 msgid "Clear and exit"
 msgstr "Törlés és kilépés"
 
-#: ../game/screen_playlist.cc:200
+#: ../game/screen_playlist.cc:199
 msgid "Remove all the songs from the list"
 msgstr "Összes dal eltávolítása a listából"
 
-#: ../game/screen_playlist.cc:205 ../game/screen_playlist.cc:388
-#: ../game/screen_songs.cc:616
+#: ../game/screen_playlist.cc:204 ../game/screen_playlist.cc:379
+#: ../game/screen_songs.cc:641
 msgid "Back"
 msgstr "Vissza"
 
-#: ../game/screen_playlist.cc:205 ../game/screen_playlist.cc:388
+#: ../game/screen_playlist.cc:204 ../game/screen_playlist.cc:379
 msgid "Back to playlist viewer"
 msgstr "Vissza a lejátszási lista megtekintéséhez"
 
-#: ../game/screen_playlist.cc:332
+#: ../game/screen_playlist.cc:317
 msgid "Press enter to view song options"
 msgstr "Nyomj entert a dal beállításainak megtekintéséhez"
 
-#: ../game/screen_playlist.cc:341
+#: ../game/screen_playlist.cc:325
 msgid "View more options"
 msgstr "További beállítások"
 
-#: ../game/screen_playlist.cc:341
+#: ../game/screen_playlist.cc:325
 msgid "View general playlist settings"
 msgstr "Általános lejátszási lista beállítások"
 
-#: ../game/screen_playlist.cc:349
+#: ../game/screen_playlist.cc:335
 msgid "Play first"
 msgstr "Az első szám lejátszása"
 
-#: ../game/screen_playlist.cc:351
+#: ../game/screen_playlist.cc:337
 msgid "Ignore the playlist's order and play this song first"
 msgstr "Dal lejátszása soron kívül"
 
-#: ../game/screen_playlist.cc:352
+#: ../game/screen_playlist.cc:338
 msgid "Start the song already!"
 msgstr "Indítsd el a dalt!"
 
-#: ../game/screen_playlist.cc:363
+#: ../game/screen_playlist.cc:355
 msgid "Remove"
 msgstr "Eltávolítás"
 
-#: ../game/screen_playlist.cc:363
+#: ../game/screen_playlist.cc:355
 msgid "Remove this song from the list"
 msgstr "Dal törlése a listáról"
 
-#: ../game/screen_playlist.cc:374
+#: ../game/screen_playlist.cc:365
 msgid "Move this song up the list"
 msgstr "Dal mozgatása FEL"
 
-#: ../game/screen_playlist.cc:382
+#: ../game/screen_playlist.cc:373
 msgid "Move this song down the list"
 msgstr "Dal mozgatása LE"
 
-#: ../game/screen_sing.cc:53
+#: ../game/screen_sing.cc:63
 msgid "Loading video..."
 msgstr "Videó betöltése..."
 
-#: ../game/screen_sing.cc:59
+#: ../game/screen_sing.cc:69
 msgid "Loading song..."
 msgstr "Dal betöltése..."
 
-#: ../game/screen_sing.cc:66
+#: ../game/screen_sing.cc:77
 msgid "Song contains broken tracks!"
 msgstr "Hibás dal!"
 
-#: ../game/screen_sing.cc:71
+#: ../game/screen_sing.cc:82
 msgid "Loading menu..."
 msgstr "Menü betöltése..."
 
-#: ../game/screen_sing.cc:81
+#: ../game/screen_sing.cc:92
 msgid "Loading complete"
 msgstr "Betöltés kész"
 
-#: ../game/screen_sing.cc:87
+#: ../game/screen_sing.cc:98
 msgid "Start"
 msgstr "Indítás"
 
-#: ../game/screen_sing.cc:87
+#: ../game/screen_sing.cc:98
 msgid "Start performing"
 msgstr "Játék indítása"
 
-#: ../game/screen_sing.cc:90
+#: ../game/screen_sing.cc:101
 msgid "Duet mode"
 msgstr "Duett mód"
 
-#: ../game/screen_sing.cc:91
+#: ../game/screen_sing.cc:102
 msgid "Normal mode"
 msgstr "Normál mód"
 
-#: ../game/screen_sing.cc:92
+#: ../game/screen_sing.cc:103
 msgid "Switch between duet and regular singing mode"
 msgstr "Választás duett és normál énekmód között"
 
-#: ../game/screen_sing.cc:102
+#: ../game/screen_sing.cc:111
 msgid "Change vocal track"
 msgstr "Duett-énekes kiválasztása"
 
-#: ../game/screen_sing.cc:154
+#: ../game/screen_sing.cc:168
 msgid "Skip"
 msgstr "Kihagyás"
 
-#: ../game/screen_sing.cc:154
+#: ../game/screen_sing.cc:168
 msgid "Skip current song"
 msgstr "Jelenlegi dal kihagyása"
 
-#: ../game/screen_sing.cc:309
+#: ../game/screen_sing.cc:170
+msgid "Abort"
+msgstr "Megszakítás"
+
+#: ../game/screen_sing.cc:170
+msgid "Exit to song browser and mark song broken"
+msgstr "Kilépés a dalválasztóba és a dal megjelölése hibásként"
+
+#: ../game/screen_sing.cc:348
 msgid "Press UP to join dance!"
 msgstr "Nyomj FEL-t, hogy csatlakozz a tánccal!"
 
-#: ../game/screen_sing.cc:309
+#: ../game/screen_sing.cc:348
 msgid "Step UP to join!"
 msgstr "Lépj a FEL-re, hogy csatlakozz!"
 
-#: ../game/screen_sing.cc:314
+#: ../game/screen_sing.cc:353
 msgid "Press 1 to join guitar!"
 msgstr "Nyomj 1-et, hogy csatlakozz a gitárral!"
 
-#: ../game/screen_sing.cc:314
+#: ../game/screen_sing.cc:353
 msgid "Press GREEN to join!"
 msgstr "Nyomj ZÖLDET, hogy csatlakozz!"
 
-#: ../game/screen_sing.cc:319
+#: ../game/screen_sing.cc:358
 msgid "Press SPACE to join drums!"
 msgstr "Nyomj SPACE-t hogy csatlakozz a dobokkal!"
 
-#: ../game/screen_sing.cc:319
+#: ../game/screen_sing.cc:358
 msgid "KICK to join!"
 msgstr "RÚGJ a csatlakozáshoz!"
 
-#: ../game/screen_sing.cc:581
+#: ../game/screen_sing.cc:631
 msgid "   ENTER to skip instrumental break"
 msgstr "    ENTER: Zenei rész átugrása"
 
-#: ../game/screen_sing.cc:586 ../game/screen_sing.cc:607
+#: ../game/screen_sing.cc:636 ../game/screen_sing.cc:657
 msgid "   Autoplay enabled"
 msgstr "   Automatikus lejátszás engedélyezve"
 
-#: ../game/screen_sing.cc:589 ../game/screen_sing.cc:601
+#: ../game/screen_sing.cc:639 ../game/screen_sing.cc:651
 msgid "   Remember to wait for grading!"
 msgstr "   Várd meg a pontozást!"
 
-#: ../game/screen_sing.cc:591
+#: ../game/screen_sing.cc:641
 msgid "   Prepare for the next song!"
-msgstr ""
+msgstr "   Készülj a következő dalra!"
 
-#: ../game/screen_sing.cc:603
+#: ../game/screen_sing.cc:653
 msgid "   Choose your next song!"
-msgstr ""
+msgstr "   Válaszd ki a következő dalt!"
 
-#: ../game/screen_songs.cc:300
+#: ../game/screen_songs.cc:228
+msgid "Song load status is error. Please check what's wrong with it."
+msgstr "A dal betöltése hibával végződött. Kérlek, ellenőrizd, mi a probléma vele."
+
+#: ../game/screen_songs.cc:311
 msgid "Sorry, no songs match the search!"
 msgstr "Sajnos nem találtam ilyen dalt!"
 
-#: ../game/screen_songs.cc:303
+#: ../game/screen_songs.cc:314
 msgid "Sorry, no songs match the filter!"
 msgstr "Sajnos nincs dal, ami megfelel a szűrési feltételeknek!"
 
-#: ../game/screen_songs.cc:306
+#: ../game/screen_songs.cc:317
 msgid "No songs found!"
 msgstr "Nem található dal!"
 
-#: ../game/screen_songs.cc:307
+#: ../game/screen_songs.cc:318
 msgid "Visit performous.org for free songs"
 msgstr "Látogasd meg facebook csoportunkat: facebook.com/groups/UltrastarHu"
 
-#: ../game/screen_songs.cc:324
+#: ../game/screen_songs.cc:334
 msgid "<type in to search>"
 msgstr "<A kereséshez írj be valamit>"
 
-#: ../game/screen_songs.cc:324
+#: ../game/screen_songs.cc:334
 msgid "songs"
 msgstr "dal"
 
-#: ../game/screen_songs.cc:324
+#: ../game/screen_songs.cc:334
 msgid "options"
 msgstr "beállítások"
 
-#: ../game/screen_songs.cc:326
+#: ../game/screen_songs.cc:336
 msgid "sort order: "
 msgstr "rendezés: "
 
-#: ../game/screen_songs.cc:327
+#: ../game/screen_songs.cc:337
 msgid "type filter: "
 msgstr "szűrés: "
 
-#: ../game/screen_songs.cc:328
+#: ../game/screen_songs.cc:338
 msgid "hiscores"
 msgstr "legmagasabb pontszámok"
 
-#: ../game/screen_songs.cc:328
+#: ../game/screen_songs.cc:338
 msgid "jukebox mode"
 msgstr "zenegép mód"
 
-#: ../game/screen_songs.cc:331
+#: ../game/screen_songs.cc:341
 msgid "start a playlist with this song!"
 msgstr "Lejátszási lista kezdése ezzel a dallal!"
 
-#: ../game/screen_songs.cc:331
+#: ../game/screen_songs.cc:341
 msgid "open the playlist menu"
 msgstr "Lejátszási lista menüjének megnyitása"
 
-#: ../game/screen_songs.cc:599
+#: ../game/screen_songs.cc:624
 msgid "Play"
 msgstr "Lejátszás"
 
-#: ../game/screen_songs.cc:611
+#: ../game/screen_songs.cc:636
 msgid "Clear playlist"
 msgstr "Lejátszási lista törlése"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Guitar"
 msgstr "Gitár"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Coop guitar"
 msgstr "Coop-gitár"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Rhythm guitar"
 msgstr "Ritmusgitár"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Bass"
 msgstr "Basszusgitár"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Drums"
 msgstr "Dobok"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Vocals"
 msgstr "Éneklés"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Harmonic 1"
 msgstr "Harmonikus 1"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Harmonic 2"
 msgstr "Harmonikus 2"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Harmonic 3"
 msgstr "Harmonikus 3"
 
@@ -2532,15 +2600,17 @@ msgstr "Harmonikus 3"
 msgid "sorted by artist"
 msgstr "előadó szerint"
 
+#: ../game/songorder/creator_song_order.cc:7
+msgid "sorted by creator"
+msgstr "készítő szerint"
+
 #: ../game/songorder/edition_song_order.cc:7
 msgid "sorted by edition"
 msgstr "kiadás szerint"
 
 #: ../game/songorder/file_time_song_order.cc:17
-#, fuzzy
-#| msgid "sorted by edition"
 msgid "sort by file time"
-msgstr "kiadás szerint"
+msgstr "fájl ideje szerint"
 
 #: ../game/songorder/genre_song_order.cc:7
 msgid "sorted by genre"
@@ -2551,10 +2621,8 @@ msgid "sorted by language"
 msgstr "nyelv szerint"
 
 #: ../game/songorder/most_sung_song_order.cc:6
-#, fuzzy
-#| msgid "sorted by song"
 msgid "sort by most sung"
-msgstr "dal szerint"
+msgstr "legtöbbet énekelt szerint"
 
 #: ../game/songorder/name_song_order.cc:7
 msgid "sorted by song"
@@ -2569,40 +2637,38 @@ msgid "random order"
 msgstr "véletlenszerű"
 
 #: ../game/songorder/score_song_order.cc:6
-#, fuzzy
-#| msgid "sorted by song"
 msgid "sorted by score"
-msgstr "dal szerint"
+msgstr "pontszám szerint"
 
-#: ../game/songparser-xml.cc:117
+#: ../game/songparser-xml.cc:155
 msgid "Together"
 msgstr "Együtt"
 
-#: ../game/songs.cc:450
+#: ../game/songs.cc:346
 msgid "show all songs"
 msgstr "összes dal"
 
-#: ../game/songs.cc:451
+#: ../game/songs.cc:347
 msgid "has dance"
 msgstr "szűrés: táncot tartalmaz"
 
-#: ../game/songs.cc:452
+#: ../game/songs.cc:348
 msgid "has vocals"
 msgstr "éneket tartalmaz"
 
-#: ../game/songs.cc:453
+#: ../game/songs.cc:349
 msgid "has duet"
 msgstr "duettet tartalmaz"
 
-#: ../game/songs.cc:454
+#: ../game/songs.cc:350
 msgid "has guitar"
 msgstr "szűrés: gitárt tartalmaz"
 
-#: ../game/songs.cc:455
+#: ../game/songs.cc:351
 msgid "drums or keytar"
 msgstr "szűrés: dobokat vagy keytart tartalmaz"
 
-#: ../game/songs.cc:456
+#: ../game/songs.cc:352
 msgid "full band"
 msgstr "szűrés: teljes zenekar"
 
