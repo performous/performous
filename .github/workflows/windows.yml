@@ -118,7 +118,6 @@ jobs:
             \"getopt-win32[core]\"
             \"gettext[core,tools]\"
             \"glib[core]\"
-            \"glibmm[core]\"
             \"glm[core]\"
             \"gperf[core]\"
             \"gtest[core]\"
@@ -135,12 +134,10 @@ jobs:
             \"libogg[core]\"
             \"libpng[core]\"
             \"librsvg[core]\"
-            \"libsigcpp[core]\"
             \"libsndfile[core,external-libs,mpeg]\"
             \"libvorbis[core]\"
             \"libwebp[core,libwebpmux,nearlossless,simd,unicode]\"
             \"libxml2[core]\"
-            \"libxmlpp[core]\"
             \"lzo[core]\"
             \"mp3lame[core]\"
             \"mpg123[core]\"
@@ -164,6 +161,7 @@ jobs:
             \"quirc[core]\"
             \"sdl2[core]\"
             \"tiff[core,jpeg,lzma,zip]\"
+            \"tinyxml2[core]\"
             \"yasm[core,tools]\"
             \"yasm-tool-helper[core]\"
             \"zlib[core]\"
@@ -357,8 +355,6 @@ jobs:
             mingw-w64-clang-x86_64-libjpeg-turbo
             mingw-w64-clang-x86_64-libpng
             mingw-w64-clang-x86_64-librsvg
-            mingw-w64-clang-x86_64-libsigc++
-            mingw-w64-clang-x86_64-libxml++
             mingw-w64-clang-x86_64-libxml2
             mingw-w64-clang-x86_64-make
             mingw-w64-clang-x86_64-nsis
@@ -371,6 +367,7 @@ jobs:
             mingw-w64-clang-x86_64-portmidi
             mingw-w64-clang-x86_64-SDL2
             mingw-w64-clang-x86_64-spdlog
+            mingw-w64-clang-x86_64-tinyxml2
             mingw-w64-clang-x86_64-winpthreads-git
             mingw-w64-clang-x86_64-libwebp
 

@@ -46,7 +46,7 @@ SLOT="0"
 KEYWORDS="~amd64 ~x86"
 IUSE="midi songs tools webcam"
 
-RDEPEND="dev-cpp/libxmlpp:3.0
+RDEPEND="dev-libs/tinyxml2
 	media-libs/portaudio
 	dev-libs/boost[threads(+)]
 	dev-libs/glib

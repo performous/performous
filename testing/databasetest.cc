@@ -3,16 +3,18 @@
 #include "game/configuration.hh"
 #include "game/database.hh"
 #include "game/fs.hh"
-#include "game/libxml++.hh"
 #include "game/song.hh"
+#include "game/xml.hh"
 
 #include <nlohmann/json.hpp>
 
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 /// The score window sets the current scores of the database after a song; the tests set them here
 struct DatabaseTestAccess {
@@ -61,10 +63,24 @@ namespace {
 		/// Loads the database file and saves it again, as one start and exit of the game does
 		void loadAndSave() const { Database database(file()); }
 
-		/// Counts the elements of the saved file at an XPath, e.g. how many hiscores are left
-		std::size_t countSaved(std::string const& xpath) const {
-			xmlpp::DomParser parser(file().string());
-			return parser.get_document()->get_root_node()->find(xpath).size();
+		/// Counts the elements of the saved file under /performous/<section>/<item>, e.g. how many hiscores are left
+		std::size_t countSaved(std::string const& section, std::string const& item, std::optional<std::string_view> text = std::nullopt) const {
+			tinyxml2::XMLDocument doc;
+			if (xml::loadFile(doc, file().string()) != tinyxml2::XML_SUCCESS)
+				throw std::runtime_error(xml::errorStr(doc));
+			auto const root = xml::firstChildElement(doc, "performous");
+			if (!root) return 0;
+			std::size_t count = 0;
+			for (auto const& sec : xml::childElements(root->get(), section)) {
+				for (auto const& elem : xml::childElements(sec.get(), item)) {
+					if (!text) {
+						++count;
+					} else if (auto const t = xml::getFirstChildText(elem.get()); t && *text == *t) {
+						++count;
+					}
+				}
+			}
+			return count;
 		}
 
 	private:
@@ -82,9 +98,9 @@ namespace {
 TEST_F(UnitTest_Database, ValidFileKeepsEverythingWithoutABackup) {
 	write(document(players, songs, hiscores));
 	loadAndSave();
-	EXPECT_EQ(countSaved("/performous/players/player"), 2u);
-	EXPECT_EQ(countSaved("/performous/songs/song"), 2u);
-	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 2u);
+	EXPECT_EQ(countSaved("players", "player"), 2u);
+	EXPECT_EQ(countSaved("songs", "song"), 2u);
+	EXPECT_EQ(countSaved("hiscores", "hiscore"), 2u);
 	EXPECT_FALSE(fs::exists(backup()));
 }
 
@@ -93,39 +109,39 @@ TEST_F(UnitTest_Database, ScoreAboveTheMaximumDoesNotLoseTheOtherScores) {
 	write(document(players, songs,
 		R"(<hiscore playerid="10" songid="1" track="vocals" level="0">10001</hiscore>)" + hiscores));
 	loadAndSave();
-	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 2u);
-	EXPECT_EQ(countSaved("/performous/hiscores/hiscore[text()='10001']"), 0u);
+	EXPECT_EQ(countSaved("hiscores", "hiscore"), 2u);
+	EXPECT_EQ(countSaved("hiscores", "hiscore", "10001"), 0u);
 }
 
 TEST_F(UnitTest_Database, NonNumericIdDoesNotLoseTheOtherScores) {
 	write(document(players, songs,
 		R"(<hiscore playerid="abc" songid="1" track="vocals" level="0">8000</hiscore>)" + hiscores));
 	loadAndSave();
-	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 2u);
+	EXPECT_EQ(countSaved("hiscores", "hiscore"), 2u);
 }
 
 TEST_F(UnitTest_Database, BadSongDoesNotLoseTheScores) {
 	// The songs are read before the hiscores, so a bad song used to lose every score
 	write(document(players, R"(<song id="3" title="No Artist"/>)" + songs, hiscores));
 	loadAndSave();
-	EXPECT_EQ(countSaved("/performous/songs/song"), 2u);
-	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 2u);
+	EXPECT_EQ(countSaved("songs", "song"), 2u);
+	EXPECT_EQ(countSaved("hiscores", "hiscore"), 2u);
 }
 
 TEST_F(UnitTest_Database, BadPlayerDoesNotLoseTheSongsAndScores) {
 	write(document(R"(<player id="12"/>)" + players, songs, hiscores));
 	loadAndSave();
-	EXPECT_EQ(countSaved("/performous/players/player"), 2u);
-	EXPECT_EQ(countSaved("/performous/songs/song"), 2u);
-	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 2u);
+	EXPECT_EQ(countSaved("players", "player"), 2u);
+	EXPECT_EQ(countSaved("songs", "song"), 2u);
+	EXPECT_EQ(countSaved("hiscores", "hiscore"), 2u);
 }
 
 TEST_F(UnitTest_Database, PlayerWithAnEmptyPictureLoads) {
 	// <picture/> has no text, which used to be read through a null pointer
 	write(document(R"(<player name="Carol" id="12"><picture/></player>)" + players, songs, hiscores));
 	loadAndSave();
-	EXPECT_EQ(countSaved("/performous/players/player"), 3u);
-	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 2u);
+	EXPECT_EQ(countSaved("players", "player"), 3u);
+	EXPECT_EQ(countSaved("hiscores", "hiscore"), 2u);
 }
 
 TEST_F(UnitTest_Database, BadEntryKeepsACopyOfTheFile) {
@@ -185,7 +201,7 @@ TEST_F(UnitTest_Database, NoSongReachesNoHiscoreAndSavesNone) {
 		EXPECT_FALSE(database.reachedHiscore(SongPtr()));
 		database.addHiscore(SongPtr());
 	}
-	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 2u);
+	EXPECT_EQ(countSaved("hiscores", "hiscore"), 2u);
 	{
 		// The same score is kept for a real song, so it was the missing song that stopped it
 		Database database(file());
@@ -194,5 +210,5 @@ TEST_F(UnitTest_Database, NoSongReachesNoHiscoreAndSavesNone) {
 		EXPECT_TRUE(database.reachedHiscore(song));
 		database.addHiscore(song);
 	}
-	EXPECT_EQ(countSaved("/performous/hiscores/hiscore"), 3u);
+	EXPECT_EQ(countSaved("hiscores", "hiscore"), 3u);
 }

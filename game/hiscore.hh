@@ -1,9 +1,9 @@
 #pragma once
 
 #include "hiscoreitem.hh"
-#include "libxml++.hh"
 #include "player.hh"
 #include "songitems.hh"
+#include "xml.hh"
 
 #include <set>
 #include <string>
@@ -13,8 +13,8 @@ class Hiscore {
 public:
 	static const unsigned MaximumScorePoints;
 
-	void load(xmlpp::NodeSet const& n);
-	void save(xmlpp::Element *players);
+	void load(xml::ElementSet const& nodes);
+	void save(tinyxml2::XMLElement& hiscores);
 
 	/**Check if you reached a new highscore.
 

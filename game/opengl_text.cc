@@ -6,9 +6,9 @@
 #include "graphic/lyrics_color_trans.hh"
 #include "graphic/video_driver.hh"
 #include "fontconfig/fontconfig.h"
-#include "libxml++.hh"
 #include "log.hh"
 #include "util.hh"
+#include "xml.hh"
 
 #include <pango/pangocairo.h>
 
@@ -16,7 +16,10 @@
 #include <cmath>
 #include <iostream>
 #include <locale>
+#include <optional>
 #include <sstream>
+#include <string>
+#include <string_view>
 
 void loadFonts() {
 	auto config = std::unique_ptr<FcConfig, decltype(&FcConfigDestroy)>(FcInitLoadConfig(), &FcConfigDestroy);
@@ -77,25 +80,39 @@ void OpenGLText::draw(Window& window, Dimensions &_dim, TexCoords &_tex) {
 }
 
 namespace {
+	/// Find the first descendant element with the given local tag name (e.g. "text" or "svg:text")
+	/// that carries `attrName`, in document (pre-order) traversal order.
+	std::optional<std::string> findDescendantAttribute(tinyxml2::XMLElement const& parent, std::string_view localTag, std::string const& attrName) {
+		for (auto const& childRef : xml::childElements(parent)) {
+			auto const& child = childRef.get();
+			if (xml::localName(child) == localTag) {
+				if (auto val = xml::findAttribute(child, attrName)) return val;
+			}
+			if (auto val = findDescendantAttribute(child, localTag, attrName)) return val;
+		}
+		return std::nullopt;
+	}
+
 	void parseTheme(fs::path const& themeFile, TextStyle &_theme, float &_width, float &_height, float &_x, float &_y, SvgTxtTheme::Align& _align) {
-		xmlpp::Node::PrefixNsMap nsmap;
-		nsmap["svg"] = "http://www.w3.org/2000/svg";
-		xmlpp::DomParser dom(themeFile.string());
+		tinyxml2::XMLDocument doc;
+		if (xml::loadFile(doc, themeFile.string()) != tinyxml2::XML_SUCCESS)
+			throw std::runtime_error("Unable to load text theme " + themeFile.string() + ": " + xml::errorStr(doc));
+		auto const svgOpt = xml::rootElement(doc);
+		if (!svgOpt || xml::localName(svgOpt->get()) != "svg")
+			throw std::runtime_error("Unable to find text theme info width in " + themeFile.string());
+		auto const& svg = svgOpt->get();
 		// Parse width attribute
-		auto n = dom.get_document()->get_root_node()->find("/svg:svg/@width",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info width in "+themeFile.string());
-		xmlpp::Attribute& width = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_width = sconv<float>(width.get_value());
+		auto const width = xml::findAttribute(svg, "width");
+		if (!width) throw std::runtime_error("Unable to find text theme info width in " + themeFile.string());
+		_width = sconv<float>(*width);
 		// Parse height attribute
-		n = dom.get_document()->get_root_node()->find("/svg:svg/@height",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info height in "+themeFile.string());
-		xmlpp::Attribute& height = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_height = sconv<float>(height.get_value());
+		auto const height = xml::findAttribute(svg, "height");
+		if (!height) throw std::runtime_error("Unable to find text theme info height in " + themeFile.string());
+		_height = sconv<float>(*height);
 		// Parse text style attribute (CSS rules)
-		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@style",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info style in "+themeFile.string());
-		xmlpp::Attribute& style = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		std::istringstream iss(style.get_value());
+		auto const style = findDescendantAttribute(svg, "text", "style");
+		if (!style) throw std::runtime_error("Unable to find text theme info style in " + themeFile.string());
+		std::istringstream iss(*style);
 		std::string token;
 		while (std::getline(iss, token, ';')) {
 			std::istringstream iss2(token);
@@ -128,14 +145,12 @@ namespace {
 			}
 		}
 		// Parse x and y attributes
-		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@x",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info x in "+themeFile.string());
-		xmlpp::Attribute& x = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_x = sconv<float>(x.get_value());
-		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@y",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info y in "+themeFile.string());
-		xmlpp::Attribute& y = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_y = sconv<float>(y.get_value());
+		auto const x = findDescendantAttribute(svg, "text", "x");
+		if (!x) throw std::runtime_error("Unable to find text theme info x in " + themeFile.string());
+		_x = sconv<float>(*x);
+		auto const y = findDescendantAttribute(svg, "text", "y");
+		if (!y) throw std::runtime_error("Unable to find text theme info y in " + themeFile.string());
+		_y = sconv<float>(*y);
 	}
 }
 

@@ -1,7 +1,7 @@
 #include "songitems.hh"
 
 #include "unicode.hh"
-#include "libxml++.hh"
+#include "xml.hh"
 
 #include <unicode/unistr.h>
 
@@ -26,38 +26,36 @@ namespace {
     }
 }
 
-void SongItems::load(xmlpp::NodeSet const& n) {
+void SongItems::load(xml::ElementSet const& nodes) {
     std::lock_guard<std::recursive_mutex> l(m_mutex);
-    for (auto const& elem : n) {
-        xmlpp::Element& element = dynamic_cast<xmlpp::Element&>(*elem);
-
-        xmlpp::Attribute* a_id = element.get_attribute("id");
+    for (auto const& elemRef : nodes) {
+        auto const& element = elemRef.get();
+        auto const a_id = xml::findAttribute(element, "id");
         if (!a_id)
             throw SongItemsException("No attribute id");
 
-        xmlpp::Attribute* a_artist = element.get_attribute("artist");
+        auto const a_artist = xml::findAttribute(element, "artist");
         if (!a_artist)
             throw SongItemsException("No attribute artist");
 
-        xmlpp::Attribute* a_title = element.get_attribute("title");
+        auto const a_title = xml::findAttribute(element, "title");
         if (!a_title)
             throw SongItemsException("No attribute title");
 
-        auto a_broken = element.get_attribute("broken");
-        auto const broken = (a_broken && a_broken->get_value() == "true");
+        auto const broken = (xml::findAttribute(element, "broken") == "true");
 
-        addSongItem(a_artist->get_value(), a_title->get_value(), broken, static_cast<SongId>(std::stoul(a_id->get_value())));
+        addSongItem(*a_artist, *a_title, broken, static_cast<SongId>(std::stoul(*a_id)));
     }
 }
 
-void SongItems::save(xmlpp::Element* songs) {
+void SongItems::save(tinyxml2::XMLElement& songs) {
     std::lock_guard<std::recursive_mutex> l(m_mutex);
     for (auto const& song : m_songs) {
-        xmlpp::Element* element = xmlpp::add_child_element(songs, "song");
-        element->set_attribute("id", std::to_string(song.id));
-        element->set_attribute("artist", song.artist);
-        element->set_attribute("title", song.title);
-		element->set_attribute("broken", song.isBroken() ? "true" : "false");
+        auto& element = xml::addChildElement(songs, "song");
+        xml::setAttribute(element, "id", std::to_string(song.id));
+        xml::setAttribute(element, "artist", song.artist);
+        xml::setAttribute(element, "title", song.title);
+        xml::setAttribute(element, "broken", song.isBroken() ? "true" : "false");
     }
 }
 

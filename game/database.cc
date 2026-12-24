@@ -1,14 +1,16 @@
 #include "database.hh"
 
 #include "configuration.hh"
-#include "libxml++.hh"
 #include "fs.hh"
 #include "i18n.hh"
+#include "xml.hh"
 
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 Database::Database(fs::path const& filename): m_filename(filename) {
 	load();
@@ -19,17 +21,26 @@ Database::~Database() {
 }
 
 namespace {
+	xml::ElementSet findItems(tinyxml2::XMLElement const& root, std::string const& section, std::string const& item) {
+		xml::ElementSet nodes;
+		for (auto const& sec : xml::childElements(root, section)) {
+			auto items = xml::childElements(sec.get(), item);
+			nodes.insert(nodes.end(), items.begin(), items.end());
+		}
+		return nodes;
+	}
+
 	/// Loads the entries one by one, so that a bad entry is left out instead of stopping the load:
 	/// save() writes only what was loaded, so every entry after a bad one would be lost for good.
 	/// @return how many entries were left out
-	template <typename List> unsigned loadEach(List& list, xmlpp::NodeSet const& nodes, std::string_view what, fs::path const& filename) {
+	template <typename List> unsigned loadEach(List& list, xml::ElementSet const& nodes, std::string_view what, fs::path const& filename) {
 		unsigned skipped = 0;
-		for (auto const& node: nodes) {
+		for (auto const& nodeRef: nodes) {
 			try {
-				list.load(xmlpp::NodeSet{node});
+				list.load({nodeRef});
 			} catch (std::exception const& e) {
 				++skipped;
-				SpdLogger::error(LogSystem::DATABASE, "Left out a bad {} entry at line {} of {}: {}", what, node->get_line(), filename, e.what());
+				SpdLogger::error(LogSystem::DATABASE, "Left out a bad {} entry at line {} of {}: {}", what, nodeRef.get().GetLineNum(), filename, e.what());
 			}
 		}
 		return skipped;
@@ -57,12 +68,16 @@ void Database::load() {
 	if (!exists(m_filename)) return;
 	bool bad = false;
 	try {
-		xmlpp::DomParser domParser(m_filename.string());
-		xmlpp::Node* nodeRoot = domParser.get_document()->get_root_node();
+		tinyxml2::XMLDocument doc;
+		if (xml::loadFile(doc, m_filename.string()) != tinyxml2::XML_SUCCESS) {
+			throw std::runtime_error(xml::errorStr(doc));
+		}
 		unsigned skipped = 0;
-		skipped += loadEach(m_players, nodeRoot->find("/performous/players/player"), "player", m_filename);
-		skipped += loadEach(m_songs, nodeRoot->find("/performous/songs/song"), "song", m_filename);
-		skipped += loadEach(m_hiscores, nodeRoot->find("/performous/hiscores/hiscore"), "hiscore", m_filename);
+		if (auto const nodeRoot = xml::firstChildElement(doc, "performous")) {
+			skipped += loadEach(m_players, findItems(nodeRoot->get(), "players", "player"), "player", m_filename);
+			skipped += loadEach(m_songs, findItems(nodeRoot->get(), "songs", "song"), "song", m_filename);
+			skipped += loadEach(m_hiscores, findItems(nodeRoot->get(), "hiscores", "hiscore"), "hiscore", m_filename);
+		}
 		bad = skipped > 0;
 		auto const merged = m_songs.mergeDuplicates();
 		for (auto const& [from, to]: merged)
@@ -82,12 +97,14 @@ void Database::save() {
 		create_directories(m_filename.parent_path());
 		fs::path tmp = m_filename.string() + ".tmp";
 		{
-			xmlpp::Document doc;
-			auto nodeRoot = doc.create_root_node("performous");
-			m_players.save(xmlpp::add_child_element(nodeRoot, "players"));
-			m_songs.save(xmlpp::add_child_element(nodeRoot, "songs"));
-			m_hiscores.save(xmlpp::add_child_element(nodeRoot, "hiscores"));
-			doc.write_to_file_formatted(tmp.string(), "UTF-8");
+			tinyxml2::XMLDocument doc;
+			auto& nodeRoot = xml::createRootElement(doc, "performous");
+			m_players.save(xml::addChildElement(nodeRoot, "players"));
+			m_songs.save(xml::addChildElement(nodeRoot, "songs"));
+			m_hiscores.save(xml::addChildElement(nodeRoot, "hiscores"));
+			if (xml::saveFile(doc, tmp.string()) != tinyxml2::XML_SUCCESS) {
+				throw std::runtime_error(xml::errorStr(doc));
+			}
 		}
 		rename(tmp, m_filename);
 		SpdLogger::info(LogSystem::DATABASE, "Saved {} players, {} songs, and {} hiscores to {}.", m_players.count(), m_songs.size(), m_hiscores.size(), m_filename);

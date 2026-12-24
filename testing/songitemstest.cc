@@ -1,10 +1,10 @@
 #include "common.hh"
 
 #include "game/configuration.hh"
-#include "game/libxml++.hh"
 #include "game/song.hh"
 #include "game/songitems.hh"
 #include "game/unicode.hh"
+#include "game/xml.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -34,10 +34,14 @@ namespace {
 
 		/// Loads the song elements of a database file
 		static SongItems load(std::string const& elements) {
-			xmlpp::DomParser parser;
-			parser.parse_memory("<songs>" + elements + "</songs>");
+			tinyxml2::XMLDocument doc;
+			std::string const content = "<songs>" + elements + "</songs>";
+			if (xml::parseMemory(doc, content) != tinyxml2::XML_SUCCESS)
+				throw std::runtime_error(xml::errorStr(doc));
+			auto const root = xml::rootElement(doc);
+			if (!root) throw std::runtime_error("Missing root element");
 			SongItems items;
-			items.load(parser.get_document()->get_root_node()->find("song"));
+			items.load(xml::childElements(root->get(), "song"));
 			return items;
 		}
 
@@ -48,11 +52,11 @@ namespace {
 
 		/// Saves the items and loads them into a fresh list, as closing and starting the game does
 		static SongItems restart(SongItems& items) {
-			xmlpp::Document doc;
-			auto* root = doc.create_root_node("songs");
+			tinyxml2::XMLDocument doc;
+			auto& root = xml::createRootElement(doc, "songs");
 			items.save(root);
 			SongItems reloaded;
-			reloaded.load(root->find("song"));
+			reloaded.load(xml::childElements(root, "song"));
 			return reloaded;
 		}
 
@@ -172,18 +176,22 @@ TEST_F(UnitTest_SongItems, SavedBrokenFlagLoadsBack) {
 }
 
 TEST_F(UnitTest_SongItems, LoadRefusesASongWithoutId) {
-	xmlpp::DomParser parser;
-	parser.parse_memory(R"(<songs><song artist="Queen" title="Radio Ga Ga"/></songs>)");
+	tinyxml2::XMLDocument doc;
+	ASSERT_EQ(xml::parseMemory(doc, R"(<songs><song artist="Queen" title="Radio Ga Ga"/></songs>)"), tinyxml2::XML_SUCCESS);
+	auto const root = xml::rootElement(doc);
+	ASSERT_TRUE(root.has_value());
 	SongItems items;
-	EXPECT_THROW(items.load(parser.get_document()->get_root_node()->find("song")), SongItemsException);
+	EXPECT_THROW(items.load(xml::childElements(root->get(), "song")), SongItemsException);
 }
 
 TEST_F(UnitTest_SongItems, LoadKeepsTheSavedSortingForm) {
 	// load() used to sort the saved "A Team,The" a second time, into "Team,The,A" (#992)
-	xmlpp::DomParser parser;
-	parser.parse_memory(R"(<songs><song id="4" artist="Ed Sheeran" title="A Team,The"/></songs>)");
+	tinyxml2::XMLDocument doc;
+	ASSERT_EQ(xml::parseMemory(doc, R"(<songs><song id="4" artist="Ed Sheeran" title="A Team,The"/></songs>)"), tinyxml2::XML_SUCCESS);
+	auto const root = xml::rootElement(doc);
+	ASSERT_TRUE(root.has_value());
 	SongItems items;
-	items.load(parser.get_document()->get_root_node()->find("song"));
+	items.load(xml::childElements(root->get(), "song"));
 	EXPECT_EQ(items.lookup(SongId{4}), std::optional<std::string>("Ed Sheeran - A Team,The"));
 	EXPECT_EQ(items.lookup(*makeSong("Ed Sheeran", "The A Team")), std::optional<SongId>(4));
 }
@@ -296,14 +304,14 @@ TEST_F(UnitTest_SongItems, SaveWritesTheOriginalArtistAndTitle) {
 	// Performous 1.3.1 sorts artist and title when it loads them, so the original name is also what it expects
 	SongItems items;
 	items.addSong(makeSong("The Beatles", "Yesterday"));
-	xmlpp::Document doc;
-	auto* root = doc.create_root_node("songs");
+	tinyxml2::XMLDocument doc;
+	auto& root = xml::createRootElement(doc, "songs");
 	items.save(root);
-	auto const songs = root->find("song");
+	auto const songs = xml::childElements(root, "song");
 	ASSERT_EQ(songs.size(), 1u);
-	auto const& element = dynamic_cast<xmlpp::Element&>(*songs.front());
-	EXPECT_EQ(element.get_attribute("artist")->get_value(), "The Beatles");
-	EXPECT_EQ(element.get_attribute("title")->get_value(), "Yesterday");
+	auto const& element = songs.front().get();
+	EXPECT_EQ(xml::findAttribute(element, "artist"), std::optional<std::string>("The Beatles"));
+	EXPECT_EQ(xml::findAttribute(element, "title"), std::optional<std::string>("Yesterday"));
 }
 
 TEST_F(UnitTest_SongItems, OldDatabaseStillFindsItsSongs) {
