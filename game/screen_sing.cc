@@ -35,6 +35,10 @@ namespace {
 	void dispInFlash(Game &game, ConfigItem& ci) {
 		game.flashMessage(ci.getShortDesc() + ": " + ci.getValue());
 	}
+
+	Engine::Settings engineSettings() {
+		return {config["audio/round-trip"].f(), {thresholdForFullScore(), thresholdForNonzeroScore()}};
+	}
 }
 
 ScreenSing::ScreenSing(Game &game, std::string const& name, Audio& audio, Database& database, Backgrounds& bgs):
@@ -149,7 +153,7 @@ void ScreenSing::setupVocals() {
 			m_layout_singer.push_back(std::move(layoutSingerPtr));
 		}
 		// Note: Engine maps tracks with analyzers 1:1. If user doesn't have mics, we still want to have singer layout enabled but without engine...
-		if (!analyzers.empty()) m_engine = std::make_unique<Engine>(m_audio, selectedTracks, m_database);
+		if (!analyzers.empty()) m_engine = std::make_unique<Engine>(m_audio, selectedTracks, m_database, engineSettings());
 	}
 	createPauseMenu();
 	m_selectedVocal = session.selectedVocal;
@@ -537,6 +541,7 @@ void ScreenSing::prepare() {
 	getGame().controllers.enableEvents(m_song->hasControllers() && !m_menu.isOpen() && !m_score_window.get());
 	double time = m_audio.getPosition();
 	if (m_video) m_video->prepare(time);
+	if (m_engine) m_engine->setSettings(engineSettings()); // The latency and the difficulty can change during a song
 	// Menu mangling
 	// We don't allow instrument menus during global menu
 	// except for joining, in which case global menu is closed

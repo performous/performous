@@ -7,6 +7,10 @@
 #include "graphic/color_trans.hh"
 #include "graphic/transform.hh"
 
+#include <algorithm>
+#include <utility>
+#include <vector>
+
 Dimensions dimensions; // Make a public member variable
 
 NoteGraph::NoteGraph(VocalTrack const& vocal, NoteGraphScalerPtr const& scaler):
@@ -217,9 +221,13 @@ namespace {
 void NoteGraph::drawWaves(Window& window, Database const& database) {
 	if (m_vocal.notes.empty()) return; // Cannot draw without notes
 	UseTexture tblock(window, m_wave);
-	auto sortedPlayers = std::list<std::reference_wrapper<const Player>>(database.cur.begin(), database.cur.end());
-	sortedPlayers.sort([](const Player& playerOne, const Player& playerTwo) {return playerOne.m_engine.score() < playerTwo.m_engine.score(); });
-	for (const Player& player: sortedPlayers) {
+	// Read each score once: the engine thread may change them while sorting
+	std::vector<std::pair<double, Player const*>> sortedPlayers;
+	sortedPlayers.reserve(database.cur.size());
+	for (Player const& player: database.cur) sortedPlayers.emplace_back(player.m_engine.score(), &player);
+	std::stable_sort(sortedPlayers.begin(), sortedPlayers.end(), [](auto const& a, auto const& b) { return a.first < b.first; });
+	for (auto const& [score, playerPtr]: sortedPlayers) {
+		Player const& player = *playerPtr;
 		if (player.m_engine.vocal().name != m_vocal.name)
 			continue;
 		float const texOffset = static_cast<float>(2.0 * m_time); // Offset for animating the wave texture
