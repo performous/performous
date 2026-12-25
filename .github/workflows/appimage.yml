@@ -17,8 +17,6 @@ jobs:
   AppImage:
     name: Create the AppImage
     runs-on: ubuntu-24.04
-    permissions:
-      security-events: write
     steps:
       - name: Install the AppImage bundler and Performous deps
         id: fetch_deps
