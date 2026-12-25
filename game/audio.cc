@@ -72,17 +72,6 @@ namespace {
 		return ret;
 	}
 
-	/**
-	 * Pitch shifter.
-	 * @param begin start of the buffer
-	 * @param end end of the buffer
-	 * @param factor shift factor from 0 (no shift) to 1 (maximum)
-	 */
-	template <typename It> void PitchShift(It begin, It end, double factor) {
-		//FIXME: Dummy volume bender
-		for (It i = begin; i != end; ++i)
-			*i *= factor * factor; // Decrease music volume
-	}
 }
 
 void AudioClock::timeSync(Seconds audioPos, Seconds length) {
@@ -160,26 +149,48 @@ bool Music::operator()(float* begin, float* end) {
 	std::int64_t samples = end - begin;
 	m_clock.timeSync(durationOf(m_pos), durationOf(samples)); // Keep the clock synced
 	bool eof = true;
-	Buffer mixbuf(static_cast<size_t>(samples));
-	for (auto& kv: tracks) {
-		Track& t = *kv.second;
-// #if 0 // FIXME: Include this code bit once there is a sane pitch shifting algorithm
-// //            if (it->first == "guitar") std::cout << t.pitchFactor << std::endl;
-//             if (t.pitchFactor != 0) { // Pitch shift
-//                 Buffer tempbuf(end - begin);
-//                 // Get audio to temp buffer
-//                 if (t.mpeg.audioQueue(tempbuf.data(), tempbuf.data() + tempbuf.size(), m_pos, t.fadeLevel)) eof = false;
-//                 // Do the magic
-//                 PitchShift(tempbuf.begin(), tempbuf.end(), t.pitchFactor);
-//                 // Mix with other tracks
-//                 Buffer::iterator m = mixbuf.begin();
-//                 Buffer::iterator b = tempbuf.begin();
-//                 while (b != tempbuf.end())
-//                     *m++ += (*b++);
-//             // Otherwise just get the audio and mix it straight away
-//             } else
-// #endif
-		if (t.audioBuffer.read(mixbuf.data(), static_cast<std::int64_t>(mixbuf.size()), m_pos, static_cast<float>(t.fadeLevel))) eof = false;
+	auto const count = static_cast<size_t>(samples);
+	Buffer mixbuf(count);
+	if (m_preview) {
+		for (auto& kv: tracks) {
+			Track& t = *kv.second;
+			if (t.audioBuffer.read(mixbuf.data(), samples, m_pos, static_cast<float>(t.fadeLevel))) eof = false;
+		}
+	} else {
+		// Changing the key needs the music early. Each track is delayed again on its own, so that fades are heard at once.
+		constexpr size_t early = 2 * KeyChanger::LATENCY;
+		constexpr auto earlySamples = static_cast<std::int64_t>(early);
+		if (m_pos != m_nextPos) {  // Just started, or jumped to another position
+			m_keyChanger.reset();
+			Buffer mix(early);
+			for (auto& kv: tracks) {
+				Track& t = *kv.second;
+				t.delayed.assign(early, 0.0f);
+				t.audioBuffer.read(t.delayed.data(), earlySamples, m_pos);
+				for (size_t i = 0; i < early; ++i) mix[i] += t.delayed[i] * static_cast<float>(t.fadeLevel);
+			}
+			m_keyChanger.feed(mix.data(), KeyChanger::LATENCY);
+			m_drained = 0;
+		}
+		Buffer ahead(count), now(count);
+		for (auto& kv: tracks) {
+			Track& t = *kv.second;
+			t.delayed.resize(early + count, 0.0f);
+			if (t.audioBuffer.read(t.delayed.data() + early, samples, m_pos + earlySamples)) eof = false;
+			auto const fade = static_cast<float>(t.fadeLevel);
+			for (size_t i = 0; i < count; ++i) {
+				now[i] += t.delayed[i] * fade;
+				ahead[i] += t.delayed[early + i] * fade;
+			}
+			t.delayed.erase(t.delayed.begin(), t.delayed.begin() + samples);
+		}
+		m_keyChanger.process(ahead.data(), now.data(), mixbuf.data(), count / 2);
+		// The tracks end early too: play what is left of them
+		if (eof) {
+			m_drained += samples;
+			eof = m_drained >= earlySamples;
+		} else m_drained = 0;
+		m_nextPos = m_pos + samples;
 	}
 	m_pos += samples;
 	const float volume = static_cast<float>(m_preview ? config["audio/preview_volume"].ui() : config["audio/music_volume"].ui()) / 100.0f;
@@ -287,7 +298,7 @@ struct Synth {
 	double srate; ///< Sample rate
   public:
 	Synth(Notes const& notes, unsigned int sr) : m_notes(notes), srate(sr) {}
-	void operator()(float* begin, float* end, double position) {
+	void operator()(float* begin, float* end, double position, int key) {
 		static double phase = 0.0;
 		for (float *i = begin; i < end; ++i) *i *= 0.3f; // Decrease music volume
 		std::int64_t size = end - begin;
@@ -299,7 +310,7 @@ struct Synth {
 		if (it == m_notes.end() || it->type == Note::Type::SLEEP || it->begin > position) { phase = 0.0; return; }
 		float note = std::fmod(it->note, 12.0f);
 		double d = (note + 1.0) / 13.0;
-		double freq = MusicalScale().setNote(note + 4.0 * 12.0).getFreq();
+		double freq = MusicalScale().setNote(note + 4.0 * 12.0 + key).getFreq();
 		double value = 0.0;
 		// Synthesize tones
 		for (size_t i = 0, iend = mixbuf.size(); i != iend; ++i) {
@@ -313,7 +324,7 @@ struct Synth {
 };
 
 struct Command {
-	enum class Type { TRACK_FADE, TRACK_PITCHBEND, SAMPLE_RESET, MUSIC_FADEOUT } type;
+	enum class Type { TRACK_FADE, TRACK_PITCHBEND, SAMPLE_RESET, MUSIC_FADEOUT, MUSIC_KEY } type;
 	std::string track;
 	double factor;
 };
@@ -353,6 +364,10 @@ struct Output {
 				break;
 			case Command::Type::MUSIC_FADEOUT:
 				if (!playing.empty()) playing[0]->fadeRate = -cmd.factor;
+				break;
+			case Command::Type::MUSIC_KEY:
+				if (preloading) preloading->setKey(static_cast<int>(cmd.factor));
+				else if (!playing.empty()) playing[0]->setKey(static_cast<int>(cmd.factor));
 				break;
 			case Command::Type::SAMPLE_RESET:
 				auto it = samples.find(cmd.track);
@@ -407,7 +422,7 @@ struct Output {
 		{
 			std::unique_lock<std::mutex> l(synth_mutex, std::defer_lock);
 			if(l.try_lock() && synth.get() && !playing.empty()) {
-				(*synth.get())(begin, end, playing[0]->pos());
+				(*synth.get())(begin, end, playing[0]->pos(), playing[0]->key());
 			}
 		}
 	}
@@ -726,6 +741,13 @@ void Audio::streamBend(std::string track, double pitchFactor) {
 	Output& o = self->output;
 	std::lock_guard<std::mutex> l(o.mutex);
 	Command cmd = { Command::Type::TRACK_PITCHBEND, track, pitchFactor };
+	o.commands.push_back(cmd);
+}
+
+void Audio::setKey(int semitones) {
+	Output& o = self->output;
+	std::lock_guard<std::mutex> l(o.mutex);
+	Command cmd = { Command::Type::MUSIC_KEY, "", static_cast<double>(semitones) };
 	o.commands.push_back(cmd);
 }
 

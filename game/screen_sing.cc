@@ -35,6 +35,11 @@ namespace {
 	void dispInFlash(Game &game, ConfigItem& ci) {
 		game.flashMessage(ci.getShortDesc() + ": " + ci.getValue());
 	}
+
+	/// The key change of the song for display, such as "Key: +2"
+	std::string keyText(int semitones) {
+		return std::string(_("Key")) + ": " + (semitones > 0 ? "+" : "") + std::to_string(semitones);
+	}
 }
 
 ScreenSing::ScreenSing(Game &game, std::string const& name, Audio& audio, Database& database, Backgrounds& bgs):
@@ -79,6 +84,7 @@ void ScreenSing::enter() {
 	double setup_delay = (!m_song->hasControllers() ? -1.0 : -5.0);
 	m_audio.pause();
 	m_audio.playMusic(getGame(), m_song->music, false, 0.0, setup_delay);
+	setKey(0);
 	getGame().loading(_("Loading menu..."), 0.7f);
 	{
 		m_duet = ConfigItem(static_cast<unsigned short>(0));
@@ -90,6 +96,12 @@ void ScreenSing::enter() {
 	}
 	getGame().showLogo(false);
 	getGame().loading(_("Loading complete"), 1.0f);
+}
+
+void ScreenSing::setKey(int semitones) {
+	m_key = std::clamp(semitones, -KeyChanger::MAX_KEY, KeyChanger::MAX_KEY);
+	m_audio.setKey(m_key);
+	for (auto& track: m_song->vocalTracks) track.second.key = m_key;
 }
 
 void ScreenSing::prepareVoicesMenu(unsigned moveSelectionTo) {
@@ -463,6 +475,11 @@ void ScreenSing::manageEvent(SDL_Event event) {
 				dispInFlash(getGame(), ++config["graphic/webcam"]); m_cam->pause(!config["graphic/webcam"].b());
 			}
 		}
+		// Change the key of the song
+		if (key == SDL_SCANCODE_PAGEUP || key == SDL_SCANCODE_PAGEDOWN) {
+			setKey(m_key + (key == SDL_SCANCODE_PAGEUP ? 1 : -1));
+			getGame().flashMessage(keyText(m_key));
+		}
 		// Latency settings
 		if (key == SDL_SCANCODE_COMMA) dispInFlash(getGame(), --config["audio/video_delay"]);
 		if (key == SDL_SCANCODE_PERIOD) dispInFlash(getGame(), ++config["audio/video_delay"]);
@@ -625,6 +642,7 @@ void ScreenSing::draw() {
 		} else {
 			statustxt = fmt::format("{:02d}:{:02d}", (t / 60), (t % 60));
 		}
+		if (m_key != 0) statustxt += "   " + keyText(m_key);
 
 		if (!m_score_window.get() && m_instruments.empty() && !m_layout_singer.empty()) {
 			if (status == Song::Status::INSTRUMENTAL_BREAK) {
