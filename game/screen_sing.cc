@@ -205,8 +205,8 @@ void ScreenSing::exit() {
 	if (m_song) m_song->dropNotes();
 	m_menuTheme.reset();
 	theme.reset();
-	m_audio.setSinging(false);
 	m_exitFadingOut = false;
+	m_audio.setSinging(false);
 	m_audio.fadeout(getGame(), 0);
 	if (m_audio.isPaused()) m_audio.togglePause();
 	getGame().showLogo();

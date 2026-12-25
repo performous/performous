@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -83,6 +84,7 @@ class Audio {
 	static portaudio::Init init;
 	struct Impl;
 	std::unique_ptr<Impl> self;
+	std::function<void(float*, float*, double)> m_passThroughSource;  // Kept here, so that restart() keeps it
 	friend class ScreenSongs;
 	friend class Music;
 	static std::recursive_mutex aubio_mutex;
@@ -133,8 +135,15 @@ class Audio {
 	void togglePause() { pause(!isPaused()); }
 	void pause(bool state = true);
 	bool isPaused() const;
-	/** Tell whether a song is being sung or practiced, for the audio/pass-through "Singing Only" setting **/
+	/** Tell whether a song is being sung or practiced: the microphones are for singing, not talking.
+	 * Also used by the audio/pass-through "Singing Only" setting. **/
 	void setSinging(bool singing);
+	bool isSinging() const;
+	/** Microphone audio that does not come from a sound card (Net Mike phones talking), played with the microphones
+	 * when audio/pass-through allows it (On, or Singing Only during a song): adds to [begin, end), interleaved stereo
+	 * at rate. Called from the audio output callback. An empty function removes it. Kept across restart(). **/
+	using PassThroughSource = std::function<void(float* begin, float* end, double rate)>;
+	void setPassThroughSource(PassThroughSource source);
 	/** Toggle synth playback **/
 	void toggleSynth(Notes const&);
 	/** Toggle center channel suppressor **/
