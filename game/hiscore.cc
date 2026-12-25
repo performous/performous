@@ -1,7 +1,7 @@
 #include "hiscore.hh"
 
 #include "configuration.hh"
-#include "libxml++.hh"
+#include "xml.hh"
 
 
 #include <algorithm>
@@ -97,57 +97,57 @@ std::vector<HiscoreItem> Hiscore::getHiscores(SongId songid) const {
 	return scores;
 }
 
-void Hiscore::load(xmlpp::NodeSet const& nodes) {
-	for (auto const& n: nodes) {
-		xmlpp::Element& element = dynamic_cast<xmlpp::Element&>(*n);
-		xmlpp::Attribute* a_playerid = element.get_attribute("playerid");
+void Hiscore::load(xml::ElementSet const& nodes) {
+	for (auto const& elemRef: nodes) {
+		auto const& element = elemRef.get();
+		auto const a_playerid = xml::findAttribute(element, "playerid");
 		if (!a_playerid) {
 			throw std::runtime_error("Attribute playerid not found");
 		}
-		xmlpp::Attribute* a_songid = element.get_attribute("songid");
+		auto const a_songid = xml::findAttribute(element, "songid");
 		if (!a_songid) {
 			throw std::runtime_error("Attribute songid not found");
 		}
-		xmlpp::Attribute* a_track = element.get_attribute("track");
-		xmlpp::Attribute* a_level = element.get_attribute("level");
-		xmlpp::Attribute* a_time = element.get_attribute("unixtime");
+		auto const a_track = xml::findAttribute(element, "track");
+		auto const a_level = xml::findAttribute(element, "level");
+		auto const a_time = xml::findAttribute(element, "unixtime");
 
-		PlayerId playerid = stou(a_playerid->get_value());
-		SongId songid = stou(a_songid->get_value());
+		PlayerId playerid = stou(*a_playerid);
+		SongId songid = stou(*a_songid);
 		unsigned short level = 0;
 		if (a_level) {
-			level = static_cast<unsigned short>(stou(a_level->get_value()));
+			level = static_cast<unsigned short>(stou(*a_level));
 		}
 
-		auto tn = xmlpp::get_first_child_text(element);
+		auto const tn = xml::getFirstChildText(element);
 		if (!tn) {
 			throw std::runtime_error("Score not found");
 		}
 
-		unsigned score = stou(tn->get_content());
+		unsigned score = stou(*tn);
 		auto unixtime = std::chrono::seconds{};
 
-		if(a_time) {
-			unixtime = std::chrono::seconds(stou(a_time->get_value()));
+		if (a_time) {
+			unixtime = std::chrono::seconds(stou(*a_time));
 		}
 
 		if (score > MaximumScorePoints) {
 			throw std::runtime_error("Invalid score value, maximum is " + std::to_string(MaximumScorePoints) + " but got " + std::to_string(score));
 		}
 		// Keep every saved score, even one below a minimum that was raised since: addHiscore() would drop it for good
-		m_hiscore.insert({score, playerid, songid, level, a_track ? a_track->get_value() : "vocals", unixtime});
+		m_hiscore.insert({score, playerid, songid, level, a_track.value_or("vocals"), unixtime});
 	}
 }
 
-void Hiscore::save(xmlpp::Element *hiscores) {
+void Hiscore::save(tinyxml2::XMLElement& hiscores) {
 	for (auto const& h: m_hiscore) {
-		xmlpp::Element* hiscore = xmlpp::add_child_element(hiscores, "hiscore");
-		hiscore->set_attribute("playerid", std::to_string(h.playerid));
-		hiscore->set_attribute("songid", std::to_string(h.songid));
-		hiscore->set_attribute("track", h.track);
-		hiscore->set_attribute("level", std::to_string(h.level));
-		hiscore->set_attribute("unixtime", std::to_string(h.unixtime.count()));
-		hiscore->add_child_text(std::to_string(h.score));
+		auto& hiscore = xml::addChildElement(hiscores, "hiscore");
+		xml::setAttribute(hiscore, "playerid", std::to_string(h.playerid));
+		xml::setAttribute(hiscore, "songid", std::to_string(h.songid));
+		xml::setAttribute(hiscore, "track", h.track);
+		xml::setAttribute(hiscore, "level", std::to_string(h.level));
+		xml::setAttribute(hiscore, "unixtime", std::to_string(h.unixtime.count()));
+		xml::setText(hiscore, std::to_string(h.score));
 	}
 }
 

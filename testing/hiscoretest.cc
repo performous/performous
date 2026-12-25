@@ -2,7 +2,7 @@
 
 #include "game/configuration.hh"
 #include "game/hiscore.hh"
-#include "game/libxml++.hh"
+#include "game/xml.hh"
 
 #include <stdexcept>
 #include <string>
@@ -42,9 +42,14 @@ namespace {
 
 		/// Loads the hiscore elements of an XML document, as Database::load() does
 		static void load(Hiscore& hiscore, std::string const& elements) {
-			xmlpp::DomParser parser;
-			parser.parse_memory("<performous><hiscores>" + elements + "</hiscores></performous>");
-			hiscore.load(parser.get_document()->get_root_node()->find("/performous/hiscores/hiscore"));
+			tinyxml2::XMLDocument doc;
+			std::string const content = "<performous><hiscores>" + elements + "</hiscores></performous>";
+			ASSERT_EQ(xml::parseMemory(doc, content), tinyxml2::XML_SUCCESS);
+			auto const performous = xml::firstChildElement(doc, "performous");
+			ASSERT_TRUE(performous.has_value());
+			auto const hiscores = xml::firstChildElement(performous->get(), "hiscores");
+			ASSERT_TRUE(hiscores.has_value());
+			hiscore.load(xml::childElements(hiscores->get(), "hiscore"));
 		}
 
 	private:
@@ -264,11 +269,11 @@ TEST_F(UnitTest_Hiscore, SavedScoresLoadBackTheSame) {
 	saved.addHiscore({9000, alice, song, easy, "vocals", std::chrono::seconds(1600000000)});
 	saved.addHiscore({6000, bob, song, hard, "guitar", std::chrono::seconds(1700000000)});
 
-	xmlpp::Document doc;
-	auto* root = doc.create_root_node("hiscores");
+	tinyxml2::XMLDocument doc;
+	auto& root = xml::createRootElement(doc, "hiscores");
 	saved.save(root);
 	Hiscore loaded;
-	loaded.load(root->find("hiscore"));
+	loaded.load(xml::childElements(root, "hiscore"));
 
 	ASSERT_EQ(loaded.size(), 2u);
 	auto const easyScores = loaded.queryHiscore(std::nullopt, song, "");

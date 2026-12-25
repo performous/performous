@@ -2,32 +2,30 @@
 
 #include "configuration.hh"
 #include "fs.hh"
-#include "libxml++.hh"
 #include "log.hh"
 #include "unicode.hh"
 #include "util.hh"
+#include "xml.hh"
 
 #include <algorithm>
 #include <unicode/stsearch.h>
 
-void Players::load(xmlpp::NodeSet const& n) {
-	for (auto const& elem: n) {
-		xmlpp::Element& element = dynamic_cast<xmlpp::Element&>(*elem);
-		xmlpp::Attribute* a_name = element.get_attribute("name");
+void Players::load(xml::ElementSet const& nodes) {
+	for (auto const& elemRef: nodes) {
+		auto const& element = elemRef.get();
+		auto const a_name = xml::findAttribute(element, "name");
 		if (!a_name) throw PlayersException("Attribute name not found");
-		xmlpp::Attribute* a_id = element.get_attribute("id");
+		auto const a_id = xml::findAttribute(element, "id");
 		if (!a_id) throw PlayersException("Attribute id not found");
 		std::optional<PlayerId> id;
-		try { id = std::stoi(a_id->get_value()); } catch (std::exception&) { }
-		xmlpp::NodeSet n2 = element.find("picture");
+		try { id = std::stoi(*a_id); } catch (std::exception&) { }
 		std::string picture;
-		if (!n2.empty()) // optional picture element
+		if (auto const picElem = xml::firstChildElement(element, "picture")) // optional picture element
 		{
-			auto tn = xmlpp::get_first_child_text(dynamic_cast<xmlpp::Element&>(**n2.begin()));
-			if (tn) picture = tn->get_content(); // <picture/> is no picture
+			if (auto const tn = xml::getFirstChildText(picElem->get())) picture = *tn; // <picture/> is no picture
 		}
 
-		std::string name = trim(a_name->get_value());
+		std::string name = trim(*a_name);
 		if (name.empty()) {
 			// Older versions created a player with an empty name when START was pressed with an empty search box
 			// (now refused in addPlayer). The id-0 bug in assign_id_internal() then sent later scores to that
@@ -40,15 +38,15 @@ void Players::load(xmlpp::NodeSet const& n) {
 	filter_internal();
 }
 
-void Players::save(xmlpp::Element *players) {
+void Players::save(tinyxml2::XMLElement& players) {
 	for (auto const& p: m_players) {
-		xmlpp::Element* player = xmlpp::add_child_element(players, "player");
-		player->set_attribute("name", p.name);
-		player->set_attribute("id", std::to_string(p.id));
+		auto& player = xml::addChildElement(players, "player");
+		xml::setAttribute(player, "name", p.name);
+		xml::setAttribute(player, "id", std::to_string(p.id));
 		if (p.picture != "")
 		{
-			xmlpp::Element* picture = xmlpp::add_child_element(player, "picture");
-			picture->add_child_text(p.picture.string());
+			auto& picture = xml::addChildElement(player, "picture");
+			xml::setText(picture, p.picture.string());
 		}
 	}
 }

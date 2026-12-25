@@ -20,7 +20,7 @@ Gettext (localization), Help2Man (UNIX manual pages), OpenCV (webcam support), P
 sudo apt-get install git-core cmake build-essential gettext help2man \
    libepoxy-dev libsdl2-dev libcairo2-dev libpango1.0-dev librsvg2-dev \
    libboost-all-dev libavcodec-dev libavformat-dev libswscale-dev libswresample-dev \
-   libpng-dev libjpeg-dev libxml++2.6-dev portaudio19-dev \
+   libpng-dev libjpeg-dev libtinyxml2-dev portaudio19-dev \
    libopencv-dev libportmidi-dev libcpp-httplib-dev nlohmann-json3-dev libfmt-dev \
    libwebp-dev libqrcodegencpp-dev
 ```
@@ -40,7 +40,7 @@ which installs all the build dependencies for the version in the repositories. I
 ### Gentoo
 
 ```bash
-sudo emerge boost git cmake help2man glew libsdl2 ffmpeg portaudio libxmlpp \
+sudo emerge boost git cmake help2man glew libsdl2 ffmpeg portaudio tinyxml2 \
    opencv portmidi
 ```
 
@@ -55,16 +55,16 @@ sudo dnf install https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfre
 
 #### Fedora 42 and earlier
 ```bash
-sudo dnf install git cmake gcc-c++ gettext cairo-devel librsvg2-devel libsigc++20-devel \
-   glibmm24-devel libxml++-devel boost-devel SDL2-devel libepoxy-devel ffmpeg-devel \
+sudo dnf install git cmake gcc-c++ gettext cairo-devel librsvg2-devel \
+   tinyxml2-devel boost-devel SDL2-devel libepoxy-devel ffmpeg-devel \
    portaudio-devel help2man redhat-lsb opencv-devel portmidi-devel libjpeg-turbo-devel \
    pango-devel jsoncpp-devel fmt-devel libwebp-devel
 ```
 
 #### Fedora 43 and later
 ```bash
-sudo dnf install git cmake gcc-c++ gettext cairo-devel librsvg2-devel libsigc++20-devel \
-glibmm24-devel libxml++-devel boost-devel SDL2-devel libepoxy-devel ffmpeg-devel \
+sudo dnf install git cmake gcc-c++ gettext cairo-devel librsvg2-devel \
+tinyxml2-devel boost-devel SDL2-devel libepoxy-devel ffmpeg-devel \
 portaudio-devel help2man lsb-release opencv-devel portmidi-devel libjpeg-turbo-devel \
 pango-devel jsoncpp-devel glm-devel openblas-devel fftw-devel cpp-httplib-devel \
 libwebp-devel fmt-devel
@@ -97,8 +97,8 @@ echo macosx_deployment_target 15.0 | sudo tee -a /opt/local/etc/macports/macport
 ```bash
 sudo port install boost cairo cmake cpp-httplib dylibbundler ffmpeg8 \
    fftw-3-single libfmt12 fontconfig freetype glm help2man icu libepoxy \
-   librsvg libsdl2 libxmlxx5 nlohmann-json opencv4 openssl pango \
-   portaudio portmidi
+   librsvg libsdl2 nlohmann-json opencv4 openssl pango \
+   portaudio portmidi tinyxml2
 ```
 
 `ffmpeg8`, `libfmt12`, and `opencv4` are MacPorts' current major-version-suffixed ports for those libraries (MacPorts allows several ABI-incompatible major versions to coexist, so there's no version-less alias to install "whichever is newest"). If MacPorts has newer versions available, install whatever's current instead — CMake auto-detects whichever versioned port is installed (see `cmake/Modules/DarwinVersionedPortPrefixes.cmake`), so nothing else needs to change to match.
@@ -183,8 +183,8 @@ MacPorts remains the recommended, CI-verified package manager. Homebrew is commu
 
 ```bash
 brew install boost cairo cmake cpp-httplib dylibbundler ffmpeg fftw fmt fontconfig freetype \
-   glm googletest help2man icu4c libepoxy librsvg libxml++3 nlohmann-json \
-   opencv pango portaudio portmidi sdl2
+   glm googletest help2man icu4c libepoxy librsvg nlohmann-json \
+   opencv pango portaudio portmidi sdl2 tinyxml2
 ```
 
 (`cpp-httplib` is a single-header HTTP library; only the webserver support needs it.)
@@ -225,7 +225,7 @@ Set up the settings.mk file (adjust JOBS to your number of CPU cores):
 JOBS := 4
 MXE_TARGETS :=  i686-w64-mingw32.shared
 LOCAL_PKG_LIST := gettext sdl2 boost portaudio ffmpeg portmidi pango \
-   gdk-pixbuf librsvg libsigc++ libxml++ libepoxy
+   gdk-pixbuf librsvg tinyxml2 libepoxy
 .DEFAULT local-pkg-list:
 local-pkg-list: $(LOCAL_PKG_LIST)
 ```

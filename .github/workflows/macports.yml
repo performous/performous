@@ -76,13 +76,13 @@ jobs:
         libepoxy
         librsvg
         libsdl2
-        libxmlxx5
         nlohmann-json
         opencv4
         openssl
         pango
         portaudio
         portmidi
+        tinyxml2
     steps:
       - name: Checkout Git
         id: checkout_git

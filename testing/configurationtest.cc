@@ -352,3 +352,34 @@ TEST_F(UnitTest_Configuration, savedStringListReplacesTheSchemaList) {
 	read(R"(<entry name="test/strings" type="string_list"><stringvalue>saved</stringvalue></entry>)", userMode);
 	EXPECT_EQ((ConfigItem::StringList{"saved"}), config.at("test/strings").sl());
 }
+
+TEST_F(UnitTest_Configuration, schemaLoadsMenuUiAndHiddenAttributes) {
+	read(R"(
+		<menu>
+			<entry name="audio">
+				<short>Audio</short>
+				<long>Configure general audio settings.</long>
+			</entry>
+		</menu>
+		<entry name="audio/latency" type="float" value="0.075">
+			<ui unit=" ms" multiplier="1000" />
+			<limits min="0.0" max="0.25" step="0.005" />
+			<short>Suggested latency</short>
+			<long>Hint for latency.</long>
+		</entry>
+		<entry name="audio/secret" type="bool" value="false" hidden="true">
+			<short>Secret</short>
+			<long>Hidden item.</long>
+		</entry>
+	)", schemaMode);
+	ASSERT_EQ(configMenu.size(), 1u);
+	EXPECT_EQ(configMenu[0].name, "audio");
+	EXPECT_EQ(configMenu[0].shortDesc, "Audio");
+	EXPECT_EQ(configMenu[0].longDesc, "Configure general audio settings.");
+	ASSERT_EQ(configMenu[0].items.size(), 1u);
+	EXPECT_EQ(configMenu[0].items[0], "audio/latency");
+	auto const& latency = config.at("audio/latency");
+	EXPECT_EQ(latency.getShortDesc(), "Suggested latency");
+	EXPECT_EQ(latency.getLongDesc(), "Hint for latency.");
+	EXPECT_EQ(latency.getValue(), "75 ms");
+}

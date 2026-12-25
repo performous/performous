@@ -105,6 +105,23 @@ std::string UnicodeUtil::convertToUTF8 (std::string_view str, std::string _filen
 	return ret;
 }
 
+std::string UnicodeUtil::convertToUTF8FromEncoding(std::string_view str, std::string const& encoding) {
+	if (encoding.empty()) return convertToUTF8(str);
+	Encoding const enc = EncodingNameAliasToEncoding(encoding.c_str());
+	std::string const mimeEncodingName = (enc != UNKNOWN_ENCODING) ? std::string(MimeEncodingName(enc)) : encoding;
+	if (mimeEncodingName == "UTF-8") {
+		removeUTF8BOM(str);
+		return std::string(str);
+	}
+	icu::UnicodeString const ustring = UnicodeUtil::getConverter(mimeEncodingName).convertToUTF16(str);
+	std::string ret;
+	if (!ustring.isEmpty()) {
+		ustring.toUTF8String(ret);
+	}
+	removeUTF8BOM(ret);
+	return ret;
+}
+
 bool UnicodeUtil::removeUTF8BOM(std::string_view& str) {
 	// Test for UTF-8 BOM (a three-byte sequence at the beginning of a file)
 	if (str.substr(0, 3) == "\xEF\xBB\xBF") {
