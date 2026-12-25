@@ -5,6 +5,7 @@
 #include "database.hh"
 #include "engine.hh"
 #include "fs.hh"
+#include "gamereport.hh"
 #include "graphic/glutil.hh"
 #include "guitargraph.hh"
 #include "i18n.hh"
@@ -23,6 +24,7 @@
 #include "graphic/video_driver.hh"
 
 #include <fmt/format.h>
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
@@ -34,6 +36,10 @@ namespace {
 	/// Add a flash message about the state of a config item
 	void dispInFlash(Game &game, ConfigItem& ci) {
 		game.flashMessage(ci.getShortDesc() + ": " + ci.getValue());
+	}
+
+	Engine::Settings engineSettings() {
+		return {config["audio/round-trip"].f(), {thresholdForFullScore(), thresholdForNonzeroScore()}};
 	}
 }
 
@@ -127,7 +133,7 @@ void ScreenSing::setupVocals() {
 	auto const session = SingSessionSetup::plan(selections, duetMode(), m_song->hasDuet());
 	if (!m_song->vocalTracks.empty()) {
 		m_layout_singer.clear();
-		Engine::VocalTrackPtrs selectedTracks;
+		std::vector<VocalTrack*> selectedTracks;
 		selectedTracks.reserve(session.playerTracks.size());
 		auto& analyzers = m_audio.analyzers();
 		for (unsigned track: session.playerTracks) selectedTracks.push_back(&m_song->getVocalTrack(track));
@@ -149,7 +155,16 @@ void ScreenSing::setupVocals() {
 			m_layout_singer.push_back(std::move(layoutSingerPtr));
 		}
 		// Note: Engine maps tracks with analyzers 1:1. If user doesn't have mics, we still want to have singer layout enabled but without engine...
-		if (!analyzers.empty()) m_engine = std::make_unique<Engine>(m_audio, selectedTracks, m_database);
+		if (!analyzers.empty()) {
+			if (analyzers.size() != selectedTracks.size()) throw std::logic_error("Singing requires the same number of vocal tracks as there are analyzers.");
+			// Clear old player information
+			m_database.cur.clear();
+			m_database.scores.clear();
+			for (size_t i = 0; i < analyzers.size(); ++i)
+				m_database.cur.emplace_back(*selectedTracks[i], std::make_unique<AnalyzerToneSource>(analyzers[i]));
+			m_engine = std::make_unique<Engine>(m_database.cur, [&audio = m_audio] { return audio.getPosition(); }, engineSettings());
+			m_engine->start();
+		}
 	}
 	createPauseMenu();
 	m_selectedVocal = session.selectedVocal;
@@ -167,6 +182,7 @@ void ScreenSing::createPauseMenu() {
 	if(!getGame().getCurrentPlayList().isEmpty() || config["game/autoplay"].b()){
 		m_menu.add(MenuOption(_("Skip"), _("Skip current song"))).screen("Playlist");
 	}
+	if (m_engine) m_menu.add(MenuOption(_("Save for a bug report"), _("Save this game so that it\ncan be attached to a bug report"))).call([this] { saveReport(); });
 	m_menu.add(MenuOption(_("Abort"), _("Exit to song browser and mark song broken"))).call([&]() {
 		m_song->setBroken();
 		game.activateScreen("Songs");
@@ -175,6 +191,20 @@ void ScreenSing::createPauseMenu() {
 		game.activateScreen("Songs");
 	});
 	m_menu.close();
+}
+
+void ScreenSing::saveReport() {
+	nlohmann::json report = gameReportBase(m_song->midifilename.empty() ? m_song->filename : m_song->midifilename);
+	auto players = nlohmann::json::array();
+	for (Player const& player: m_database.cur) {
+		players.push_back(player.report());
+		players.back()["settings"] = {
+			{"audio/round-trip", config["audio/round-trip"].f()},
+			{"game/difficulty", config["game/difficulty"].ui()},
+		};
+	}
+	report["players"] = players;
+	writeGameReport(getGame(), report);
 }
 
 void ScreenSing::reloadGL() {
@@ -537,6 +567,7 @@ void ScreenSing::prepare() {
 	getGame().controllers.enableEvents(m_song->hasControllers() && !m_menu.isOpen() && !m_score_window.get());
 	double time = m_audio.getPosition();
 	if (m_video) m_video->prepare(time);
+	if (m_engine) m_engine->setSettings(engineSettings()); // The latency and the difficulty can change during a song
 	// Menu mangling
 	// We don't allow instrument menus during global menu
 	// except for joining, in which case global menu is closed

@@ -1,43 +1,21 @@
 #include "common.hh"
+#include "vocaltracks.hh"
 
 #include "game/util.hh"
 #include "game/vocalengine.hh"
 
+#include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <functional>
-#include <initializer_list>
 #include <optional>
+#include <thread>
 
 // VocalEngine driven by the tone sung at each time step, without microphones, audio, threads or config.
 
+using namespace vocaltracks;
+
 namespace {
-	struct Sung { double begin, end; double midi; Note::Type type = Note::Type::NORMAL; };
-
-	Note makeNote(double begin, double end, double midi, Note::Type type) {
-		Note n;
-		n.begin = begin;
-		n.end = end;
-		n.note = n.notePrev = static_cast<float>(midi);
-		n.type = type;
-		return n;
-	}
-
-	/// A vocal track as the song parsers leave it: notes, lines separated by SLEEP notes, score factor, times
-	VocalTrack makeTrack(std::initializer_list<Sung> notes) {
-		VocalTrack track("test");
-		for (auto const& n: notes) track.notes.push_back(makeNote(n.begin, n.end, n.midi, n.type));
-		double maxScore = 0.0;
-		for (auto const& n: track.notes) maxScore += n.maxScore();
-		track.m_scoreFactor = 1.0 / maxScore;
-		track.beginTime = track.notes.front().begin;
-		track.endTime = track.notes.back().end;
-		return track;
-	}
-
-	Sung sleep(double begin, double end) { return {begin, end, 0.0, Note::Type::SLEEP}; }
-
-	double freq(double midi) { return 440.0 * std::pow(2.0, (midi - 69.0) / 12.0); }
-
 	Color const red(1.0f, 0.0f, 0.0f);
 
 	/// Plays the role of Player and of the singing engine thread
@@ -216,4 +194,45 @@ TEST(VocalEngine, ActivityFadesAfterSinging) {
 	EXPECT_EQ(s.engine.activityTimer(), 1000u);
 	s.silence(1.01);
 	EXPECT_EQ(s.engine.activityTimer(), 900u);
+}
+
+// Run under ThreadSanitizer to check for data races; without it, it still checks that only final values are ever seen.
+TEST(VocalEngine, CanBeDrawnWhileTheEngineScores) {
+	// 200 lines of one note each, all sung right: every line is rated 1
+	VocalTrack track("test");
+	for (int line = 0; line < 200; ++line) {
+		track.notes.push_back(makeNote(line, line + 0.5, 60.0, Note::Type::NORMAL));
+		track.notes.push_back(makeNote(line + 0.5, line + 1.0, 0.0, Note::Type::SLEEP));
+	}
+	track.m_scoreFactor = 1.0 / 100.0;
+	track.endTime = 200.0;
+	VocalEngine engine(track, red, 20000);
+	std::atomic<bool> start{false}, done{false};
+	std::thread singing([&] {
+		while (!start) std::this_thread::yield();
+		while (engine.pos() < engine.pitch().size()) engine.update(VocalEngine::Sung{freq(60.0), -20.0});
+		done = true;
+	});
+	bool pitchComplete = true, scoreRises = true, lineScoreFinal = true, active = true;
+	double lastScore = 0.0;
+	std::size_t checked = 0;
+	start = true;
+	for (bool last = false; !last; ) {
+		last = done;
+		std::size_t const pos = engine.pos();
+		for (; checked < pos; ++checked) pitchComplete &= engine.pitch()[checked] == std::make_pair(freq(60.0), -20.0);
+		double const score = engine.score();
+		scoreRises &= score >= lastScore && score <= 1.0;
+		lastScore = score;
+		double const line = engine.prevLineScore();
+		lineScoreFinal &= line == -1.0 || std::abs(line - 1.0) < 1e-6;
+		active &= engine.activityTimer() == 1000 || checked == 0;
+	}
+	singing.join();
+	EXPECT_EQ(checked, engine.pitch().size());
+	EXPECT_TRUE(pitchComplete);
+	EXPECT_TRUE(scoreRises);
+	EXPECT_TRUE(lineScoreFinal);
+	EXPECT_TRUE(active);
+	EXPECT_NEAR(engine.score(), 1.0, 1e-9);
 }

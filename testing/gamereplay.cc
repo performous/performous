@@ -2,14 +2,21 @@
 
 #include "game/animvalue.hh"
 #include "game/danceengine.hh"
+#include "game/engine.hh"
 #include "game/guitarengine.hh"
+#include "game/player.hh"
 
 #include <fmt/format.h>
 
 #include <algorithm>
 #include <cmath>
 #include <deque>
+#include <list>
+#include <memory>
+#include <optional>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace {
 	Time g_now;
@@ -121,10 +128,95 @@ namespace {
 		result.longestStreak = engine.longestStreak();
 		return result;
 	}
+
+	/// Sings the tones of a recording, one per time step
+	class RecordedVoice: public ToneSource {
+	  public:
+		explicit RecordedVoice(std::vector<std::optional<double>> const& tones): m_tones(tones) {}
+		std::string const& getId() const override { return m_id; }
+		void prepare() override {}
+		std::optional<VocalEngine::Sung> sung() override {
+			auto const& tone = m_tones.at(m_pos++);
+			if (!tone) return std::nullopt;
+			return VocalEngine::Sung{*tone, 0.0};  // The level is only for drawing
+		}
+
+	  private:
+		std::vector<std::optional<double>> const& m_tones;
+		std::string m_id = "blue";
+		std::size_t m_pos = 0;
+	};
+
+	VocalTrack vocalTrackOf(nlohmann::json const& chart) {
+		VocalTrack track("replay");
+		for (auto const& n: chart.at("notes")) {
+			Note note;
+			note.begin = n[0].get<double>();
+			note.end = n[1].get<double>();
+			note.note = n[2].get<float>();
+			note.notePrev = n[3].get<float>();
+			note.type = Note::Type(n[4].get<std::string>().at(0));
+			track.notes.push_back(note);
+		}
+		track.m_scoreFactor = chart.at("scoreFactor").get<double>();
+		track.endTime = chart.at("endTime").get<double>();
+		return track;
+	}
+
+	bool sameEntry(nlohmann::json const& a, nlohmann::json const& b) {
+		if (a.size() != b.size() || a[0] != b[0]) return false;
+		for (std::size_t i = 1; i < a.size(); ++i)
+			if (std::abs(a[i].get<double>() - b[i].get<double>()) > 1e-9 * std::max(1.0, std::abs(b[i].get<double>()))) return false;
+		return true;
+	}
+
+	/// Replay a singer through the singing engine: the game's code records it again, and both recordings must be the same
+	ReplayResult replayVocals(nlohmann::json const& player) {
+		auto const& recorded = player.at("events");
+		// The tone of each time step, and the settings that change before some of them
+		std::vector<std::optional<double>> tones;
+		std::vector<std::pair<std::size_t, Engine::Settings>> settings;
+		for (auto const& e: recorded) {
+			std::string const type = e[0].get<std::string>();
+			if (type == "t") settings.push_back({tones.size(), {0.0, {e[1].get<double>(), e[2].get<double>()}}});
+			else if (type == "n") for (std::size_t i = 1; i < e.size(); ++i) tones.push_back(e[i].get<double>());
+			else if (type == "q") tones.resize(tones.size() + e[1].get<std::size_t>());
+			else if (type != "s") throw std::runtime_error("Unknown entry type " + type);
+		}
+
+		VocalTrack track = vocalTrackOf(player.at("charts").at(0));
+		std::list<Player> singers;
+		Player& singer = singers.emplace_back(track, std::make_unique<RecordedVoice>(tones));
+		double position = 0.0;
+		Engine engine(singers, [&position] { return position; }, Engine::Settings());
+		ReplayResult result;
+		auto nextSettings = settings.begin();
+		for (std::size_t i = 0; i < tones.size(); ++i) {
+			for (; nextSettings != settings.end() && nextSettings->first == i; ++nextSettings) engine.setSettings(nextSettings->second);
+			position = (static_cast<double>(i) + 0.5) * Engine::TIMESTEP;
+			if (engine.step() != 0.0) throw std::runtime_error("The singing engine did not do a time step that the song has reached");
+			++result.frames;
+		}
+
+		auto const replayed = singer.report().at("events");
+		for (std::size_t i = 0; i < std::max(recorded.size(), replayed.size()); ++i) {
+			nlohmann::json const want = i < recorded.size() ? recorded[i] : nlohmann::json::array({"nothing"});
+			nlohmann::json const got = i < replayed.size() ? replayed[i] : nlohmann::json::array({"nothing"});
+			if (want[0] == "s") {
+				++result.checks;
+				if (got[0] == "s") result.maxScoreDiff = std::max(result.maxScoreDiff, std::abs(got[1].get<double>() - want[1].get<double>()));
+			}
+			if (sameEntry(got, want)) continue;
+			if (result.mismatches++ < 5) result.firstMismatches.push_back(fmt::format("entry {}: {} vs recorded {}", i, got.dump(), want.dump()));
+		}
+		result.finalScore = singer.getScore();
+		return result;
+	}
 }
 
 ReplayResult replayPlayer(nlohmann::json const& report, nlohmann::json const& player, double scoreTolerance) {
 	if (player.at("instrument").get<std::string>() == "dance") return replayDance(report, player);
+	if (player.at("instrument").get<std::string>() == "vocals") return replayVocals(player);
 	ClockOverride clock;  // Before the engine: its AnimValues read the clock when constructed
 	GuitarEngine::Listener listener;
 	bool const drums = player.at("instrument").get<std::string>() == "drums";

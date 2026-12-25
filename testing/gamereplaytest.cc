@@ -7,8 +7,8 @@
 #include <iostream>
 #include <vector>
 
-// Games recorded by the real game, replayed through GuitarEngine or DanceEngine: every frame must end
-// with the same score, streak and star meter. Any change of the gameplay rules needs new recordings.
+// Games recorded by the real game, replayed through GuitarEngine, DanceEngine or the singing Engine: every frame must
+// end with the same score, streak and star meter. Any change of the gameplay rules needs new recordings.
 // The recordings come from scripted players (testing/replays/README.md).
 
 namespace {
@@ -31,7 +31,7 @@ namespace {
 }
 
 TEST(GameReplay, RecordedGamesExist) {
-	EXPECT_GE(reports().size(), 14u);
+	EXPECT_GE(reports().size(), 18u);
 }
 
 TEST(GameReplay, RecordedGamesPlayTheSame) {
@@ -74,4 +74,20 @@ TEST(GameReplay, DetectsADifferentDanceOutcome) {
 		return;
 	}
 	FAIL() << "No dance game recorded";
+}
+
+TEST(GameReplay, DetectsADifferentSingingOutcome) {
+	for (auto const& file: reports()) {
+		auto report = load(file);
+		auto& player = report.at("players").at(0);
+		if (player.at("instrument") != "vocals") continue;
+		// Pretend the recording scored one point (of 10000) more at some state change
+		for (auto& e: player.at("events")) {
+			if (e[0] == "s" && e[1].get<double>() > 0.1) { e[1] = e[1].get<double>() + 0.0001; break; }
+		}
+		auto const r = replayPlayer(report, player, scoreTolerance);
+		EXPECT_EQ(r.mismatches, 1u) << file.filename().string();
+		return;
+	}
+	FAIL() << "No singing recorded";
 }

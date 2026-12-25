@@ -14,6 +14,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 python3 -I "$HERE/gen.py" "$WORK/out"
 python3 -I "$HERE/gen_dance.py" "$WORK/out"
+python3 -I "$HERE/gen_vocals.py" "$WORK/out"
 for song in "$WORK"/out/songs/*/; do  # 80 s of silence to play along
 	ffmpeg -loglevel error -f lavfi -i anullsrc=r=44100:cl=stereo -t 80 -c:a libvorbis "$song/song.ogg"
 done
@@ -34,15 +35,18 @@ for spec in "$WORK"/split/$GAMES.json; do
 	name=$(basename "$spec")
 	RES="$WORK/run/${name%.json}"
 	mkdir -p "$RES"/{home,cfg/performous,data,cache}
-	python3 -I - "$spec" "$RES/cfg/performous/config.xml" "$WORK/out/songs" <<'EOF'
-import json, sys
+	python3 -I - "$spec" "$RES/cfg/performous/config.xml" "$WORK/out/songs" "$ROOT/data/config/schema.xml" <<'EOF'
+import json, sys, xml.etree.ElementTree
 cfg = dict(json.load(open(sys.argv[1]))['config'])
 cfg.update({'graphic/video': False, 'graphic/webcam': False, 'graphic/window_width': 640, 'graphic/window_height': 360})
-types = {bool: 'bool', float: 'float', int: 'int'}
+types = {e.get('name'): e.get('type') for e in xml.etree.ElementTree.parse(sys.argv[4]).getroot().iter('entry')}
 out = ['<?xml version="1.0" encoding="UTF-8"?>', '<performous>']
 for k, v in cfg.items():
+    if isinstance(v, list):
+        out.append(f'  <entry name="{k}" type="{types[k]}">' + ''.join(f'<stringvalue>{x}</stringvalue>' for x in v) + '</entry>')
+        continue
     val = ('true' if v else 'false') if isinstance(v, bool) else repr(v)
-    out.append(f'  <entry name="{k}" type="{types[type(v)]}" value="{val}"/>')
+    out.append(f'  <entry name="{k}" type="{types[k]}" value="{val}"/>')
 out.append(f'  <entry name="paths/songs" type="string_list"><stringvalue>{sys.argv[3]}</stringvalue></entry>')
 out.append('</performous>')
 open(sys.argv[2], 'w').write('\n'.join(out) + '\n')
