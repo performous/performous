@@ -28,6 +28,16 @@ public:
 	  */
 	bool reachedHiscore(unsigned score, SongId songid, unsigned short level, std::string const& track) const;
 
+	/**How big a celebration (e.g. confetti) a new score deserves. Call this before the score is added.
+
+	  A good score counts a little, and beating the scores already in the list counts most. A low score
+	  in an empty list therefore gets nothing, and a new top score in a full list gets nearly everything.
+
+	  @param score is a value between 0 and 10000, as for reachedHiscore().
+	  @return 0 for no celebration (always so if the score does not make it into the list), up to 1 for the biggest.
+	  */
+	float celebration(unsigned score, SongId songid, unsigned short level, std::string const& track) const;
+
 	/**Add a specific highscore into the list.
 
 	  @pre Hiscore is added.

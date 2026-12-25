@@ -10,6 +10,14 @@
 
 const unsigned Hiscore::MaximumScorePoints = 10000;
 
+namespace {
+	constexpr unsigned celebrationFullScore = 8000; ///< A score that experienced players hardly ever reach: more points add nothing
+	constexpr unsigned celebrationTableSize = 16; ///< Only this many of the best scores count, however many are kept
+	constexpr float celebrationScoreWeight = 0.3f;
+	constexpr float celebrationBeatenWeight = 0.7f;
+	constexpr float celebrationMinimum = 0.1f; ///< Anything smaller is not worth celebrating
+}
+
 bool Hiscore::reachedHiscore(unsigned score, SongId songid, unsigned short level, std::string const& track) const {
 	if (score > MaximumScorePoints) {
 		throw std::logic_error("Invalid score value, maximum is " + std::to_string(MaximumScorePoints) + " but got " + std::to_string(score));
@@ -31,6 +39,29 @@ bool Hiscore::reachedHiscore(unsigned score, SongId songid, unsigned short level
 		if (++position >= maximumStoredScores) return false;
 	}
 	return true; // nothing found for that song -> true
+}
+
+float Hiscore::celebration(unsigned score, SongId songid, unsigned short level, std::string const& track) const {
+	if (!reachedHiscore(score, songid, level, track)) return 0.0f;
+
+	// The minimum can be set as high as the full score, and then every score that reaches it is a full one
+	auto const minimumScore = config["game/highscore_minimum"].ui();
+	float const quality = score >= celebrationFullScore ? 1.0f
+	  : static_cast<float>(score - minimumScore) / static_cast<float>(celebrationFullScore - minimumScore);
+
+	auto const maximumStoredScores = config["game/highscore_maximum_stored_scores"].ui();
+	unsigned const tableSize = maximumStoredScores == 0 ? celebrationTableSize : std::min<unsigned>(maximumStoredScores, celebrationTableSize);
+	unsigned position = 0;
+	unsigned beaten = 0;
+	for (auto const& elem: m_hiscore) { // best score first
+		if (elem.songid != songid || elem.track != track || elem.level != level) continue;
+		if (position++ >= tableSize) break;
+		if (score > elem.score) ++beaten;
+	}
+
+	float const size = celebrationScoreWeight * quality
+	  + celebrationBeatenWeight * static_cast<float>(beaten) / static_cast<float>(tableSize);
+	return size < celebrationMinimum ? 0.0f : std::min(size, 1.0f);
 }
 
 void Hiscore::addHiscore(unsigned score, const PlayerId& playerid, SongId songid, unsigned short level, std::string const& track) {

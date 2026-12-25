@@ -1,10 +1,12 @@
 #include "scorewindow.hh"
 
+#include "configuration.hh"
 #include "database.hh"
+#include "game.hh"
 
 #include <algorithm>
 
-ScoreWindow::ScoreWindow(Game& game, Instruments& instruments, Database& database):
+ScoreWindow::ScoreWindow(Game& game, Instruments& instruments, Database& database, std::shared_ptr<Song> const& song):
   m_game(game),
   m_database(database),
   m_pos(0.8f, 2.0f),
@@ -70,6 +72,11 @@ ScoreWindow::ScoreWindow(Game& game, Instruments& instruments, Database& databas
 		}
 	}
 	m_bg.dimensions.middle().center();
+
+	if (config["game/confetti"].b()) {
+		for (ScoreItem const& score: m_database.scores)
+			game.confetti().celebrate(m_database.celebration(song, score), score.color);
+	}
 }
 
 /**
