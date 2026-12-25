@@ -2,7 +2,7 @@
 
 #include "song.hh"
 
-#include "libxml++.hh"
+#include "xml.hh"
 
 #include <map>
 #include <memory>
@@ -79,8 +79,8 @@ public:
 		return *this;
 	}
 
-	void load(xmlpp::NodeSet const& n);
-	void save(xmlpp::Element *players);
+	void load(xml::NodeSet const& n);
+	void save(pugi::xml_node& songs);
 
 	/**Adds a song item.
 	  If the id does not exist or is not unique, a new one will be assigned.

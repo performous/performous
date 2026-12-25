@@ -76,7 +76,7 @@ jobs:
         libepoxy
         librsvg
         libsdl2
-        libxmlxx5
+        pugixml
         nlohmann-json
         opencv4
         openssl

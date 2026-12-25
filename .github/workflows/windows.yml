@@ -118,7 +118,6 @@ jobs:
             \"getopt-win32[core]\"
             \"gettext[core,tools]\"
             \"glib[core]\"
-            \"glibmm[core]\"
             \"glm[core]\"
             \"gperf[core]\"
             \"gtest[core]\"
@@ -135,12 +134,11 @@ jobs:
             \"libogg[core]\"
             \"libpng[core]\"
             \"librsvg[core]\"
-            \"libsigcpp[core]\"
             \"libsndfile[core,external-libs,mpeg]\"
             \"libvorbis[core]\"
             \"libwebp[core,libwebpmux,nearlossless,simd,unicode]\"
             \"libxml2[core]\"
-            \"libxmlpp[core]\"
+            \"pugixml[core]\"
             \"lzo[core]\"
             \"mp3lame[core]\"
             \"mpg123[core]\"
@@ -357,8 +355,7 @@ jobs:
             mingw-w64-clang-x86_64-libjpeg-turbo
             mingw-w64-clang-x86_64-libpng
             mingw-w64-clang-x86_64-librsvg
-            mingw-w64-clang-x86_64-libsigc++
-            mingw-w64-clang-x86_64-libxml++
+            mingw-w64-clang-x86_64-pugixml
             mingw-w64-clang-x86_64-libxml2
             mingw-w64-clang-x86_64-make
             mingw-w64-clang-x86_64-nsis
