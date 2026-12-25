@@ -188,7 +188,7 @@ msgstr "Náročnosť hry."
 #. value: true
 #: ../data/config/schema.xml:61
 msgid "Instrument miss penalty"
-msgstr "Penalizácia za minuté noty na nástroji"
+msgstr "Penalizácia za netrafené noty na nástroji"
 
 #. Instrument miss penalty
 #. Deduct points when missing notes on instrument and dance tracks.
@@ -197,7 +197,7 @@ msgstr "Penalizácia za minuté noty na nástroji"
 #. value: true
 #: ../data/config/schema.xml:62
 msgid "Deduct points when missing notes on instrument and dance tracks."
-msgstr "Odpočítať body za minuté noty v nástrojových a tanečných stopách."
+msgstr "Odpočítať body za netrafené noty v nástrojových a tanečných stopách."
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
@@ -341,7 +341,7 @@ msgstr "Minimálne skóre potrebné na zaznamenanie výsledku."
 #. value: 16
 #: ../data/config/schema.xml:105
 msgid "High-scores per song"
-msgstr "Počet rekordov na pieseň"
+msgstr "Počet rekordov na skladbu"
 
 #. High-scores per song
 #. How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score.
@@ -350,7 +350,7 @@ msgstr "Počet rekordov na pieseň"
 #. value: 16
 #: ../data/config/schema.xml:106
 msgid "How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score."
-msgstr "Koľko rekordov sa uchováva pre každú pieseň, stopu a obťažnosť. Keď je zoznam plný, dostane sa doň iba lepšie skóre. 0 uchová každé skóre nad minimom. Zníženie hodnoty neodstráni žiadne uložené skóre."
+msgstr "Koľko rekordov sa uchováva pre každú skladbu, stopu a náročnosť. Keď je zoznam plný, dostane sa doň iba lepšie skóre. 0 uchová každé skóre nad minimom. Zníženie hodnoty neodstráni žiadne uložené skóre."
 
 #. High-score timeout
 #. How long the high-scores screen will wait for input before going to the next song.
@@ -1294,7 +1294,7 @@ msgstr "Hlasitosť pri chybe. Hodnoty nad 90 nie sú odporúčané, pretože mô
 #. value: 0
 #: ../data/config/schema.xml:418
 msgid "Missed note volume (Kids)"
-msgstr "Hlasitosť po minutej note (Deti)"
+msgstr "Hlasitosť po netrafenej note (Deti)"
 
 #. Missed note volume (Kids)
 #. Track volume level after missing a note on Kids difficulty for instruments.
@@ -1303,7 +1303,7 @@ msgstr "Hlasitosť po minutej note (Deti)"
 #. value: 0
 #: ../data/config/schema.xml:419
 msgid "Track volume level after missing a note on Kids difficulty for instruments."
-msgstr "Hlasitosť stopy po minutí noty pri hre na nástroji na náročnosti Deti."
+msgstr "Hlasitosť stopy po netrafení noty pri hre na nástroji na náročnosti Deti."
 
 #. Missed note volume (Easy)
 #. Track volume level after missing a note on Easy difficulty for instruments.
@@ -1312,7 +1312,7 @@ msgstr "Hlasitosť stopy po minutí noty pri hre na nástroji na náročnosti De
 #. value: 0
 #: ../data/config/schema.xml:424
 msgid "Missed note volume (Easy)"
-msgstr "Hlasitosť po minutej note (Ľahké)"
+msgstr "Hlasitosť po netrafenej note (Ľahké)"
 
 #. Missed note volume (Easy)
 #. Track volume level after missing a note on Easy difficulty for instruments.
@@ -1321,7 +1321,7 @@ msgstr "Hlasitosť po minutej note (Ľahké)"
 #. value: 0
 #: ../data/config/schema.xml:425
 msgid "Track volume level after missing a note on Easy difficulty for instruments."
-msgstr "Hlasitosť stopy po minutí noty pri hre na nástroji na náročnosti Ľahké."
+msgstr "Hlasitosť stopy po netrafení noty pri hre na nástroji na náročnosti Ľahké."
 
 #. Missed note volume (Medium)
 #. Track volume level after missing a note on Medium difficulty for instruments.
@@ -1330,7 +1330,7 @@ msgstr "Hlasitosť stopy po minutí noty pri hre na nástroji na náročnosti Ľ
 #. value: 0
 #: ../data/config/schema.xml:430
 msgid "Missed note volume (Medium)"
-msgstr "Hlasitosť po minutej note (Stredne ťažké)"
+msgstr "Hlasitosť po netrafenej note (Stredne ťažké)"
 
 #. Missed note volume (Medium)
 #. Track volume level after missing a note on Medium difficulty for instruments.
@@ -1339,7 +1339,7 @@ msgstr "Hlasitosť po minutej note (Stredne ťažké)"
 #. value: 0
 #: ../data/config/schema.xml:431
 msgid "Track volume level after missing a note on Medium difficulty for instruments."
-msgstr "Hlasitosť stopy po minutí noty pri hre na nástroji na náročnosti Stredne ťažké."
+msgstr "Hlasitosť stopy po netrafení noty pri hre na nástroji na náročnosti Stredne ťažké."
 
 #. Missed note volume (Hard)
 #. Track volume level after missing a note on Hard difficulty for instruments.
@@ -1348,7 +1348,7 @@ msgstr "Hlasitosť stopy po minutí noty pri hre na nástroji na náročnosti St
 #. value: 0
 #: ../data/config/schema.xml:436
 msgid "Missed note volume (Hard)"
-msgstr "Hlasitosť po minutej note (Ťažké)"
+msgstr "Hlasitosť po netrafenej note (Ťažké)"
 
 #. Missed note volume (Hard)
 #. Track volume level after missing a note on Hard difficulty for instruments.
@@ -1357,7 +1357,7 @@ msgstr "Hlasitosť po minutej note (Ťažké)"
 #. value: 0
 #: ../data/config/schema.xml:437
 msgid "Track volume level after missing a note on Hard difficulty for instruments."
-msgstr "Hlasitosť stopy po minutí noty pri hre na nástroji na náročnosti Ťažké."
+msgstr "Hlasitosť stopy po netrafení noty pri hre na nástroji na náročnosti Ťažké."
 
 #. Missed note volume (Expert)
 #. Track volume level after missing a note on Expert difficulty for instruments.
@@ -1366,7 +1366,7 @@ msgstr "Hlasitosť stopy po minutí noty pri hre na nástroji na náročnosti Ť
 #. value: 0
 #: ../data/config/schema.xml:442
 msgid "Missed note volume (Expert)"
-msgstr "Hlasitosť po minutej note (Expert)"
+msgstr "Hlasitosť po netrafenej note (Expert)"
 
 #. Missed note volume (Expert)
 #. Track volume level after missing a note on Expert difficulty for instruments.
@@ -1375,7 +1375,7 @@ msgstr "Hlasitosť po minutej note (Expert)"
 #. value: 0
 #: ../data/config/schema.xml:443
 msgid "Track volume level after missing a note on Expert difficulty for instruments."
-msgstr "Hlasitosť stopy po minutí noty pri hre na nástroji na náročnosti Expert."
+msgstr "Hlasitosť stopy po netrafení noty pri hre na nástroji na náročnosti Expert."
 
 #. Microphone pass-through
 #. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
@@ -1411,7 +1411,7 @@ msgstr "Pass-through mikrofónu"
 #. value: 0
 #: ../data/config/schema.xml:452
 msgid "Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen."
-msgstr "Poslať zosnímaný hlas spevu do reproduktorov. Iba pri speve: iba počas piesne alebo na obrazovke cvičenia, nie v ponukách ani na obrazovke so skóre."
+msgstr "Poslať zosnímaný hlas spevu do reproduktorov. Iba pri speve: iba počas skladby alebo na obrazovke Cvičte, nie v ponukách ani na obrazovke so skóre."
 
 #. Pass-through volume ratio
 #. How much voice is amplified compared to the music.
@@ -1833,7 +1833,7 @@ msgid ""
 "Save this game so that it\n"
 "can be attached to a bug report"
 msgstr ""
-"Uložiť túto hru, aby ju bolo možné\n"
+"Uložiť záznam hry, aby sa dal\n"
 "priložiť k hláseniu chyby"
 
 #: ../game/instrumentgraph.cc:64
