@@ -15,6 +15,7 @@
 #include "fbo.hh"
 #include "audio.hh"
 #include "chrono.hh"
+#include "confetti.hh"
 #include "screen.hh"
 #include "i18n.hh"
 
@@ -71,6 +72,8 @@ class Game {
 	void showLogo(bool show = true) { m_logoAnim.setTarget(show ? 1.0 : 0.0); }
 	/// Draw the logo
 	void drawLogo();
+	/// Confetti for new high scores. It is drawn over every screen, so that it keeps falling when the screen changes.
+	Confetti& confetti() { return m_confetti; }
 	///global playlist access
 	PlayList& getCurrentPlayList() { return currentPlaylist; }
 #ifdef USE_WEBSERVER
@@ -119,6 +122,7 @@ private:
 	float m_loadingProgress;
 	Texture m_logo;
 	AnimValue m_logoAnim;
+	Confetti m_confetti;
 	AnimValue m_dialogTimeOut;
 	// Dialog members
 	std::unique_ptr<Dialog> m_dialog;

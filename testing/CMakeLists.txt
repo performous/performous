@@ -3,6 +3,7 @@ include(GoogleTest)
 set(SOURCE_FILES
 	"analyzertest.cc"
 	"analyzervoicetest.cc"
+	"celebrationtest.cc"
 	"colortest.cc"
 	"configitemtest.cc"
 	"configurationtest.cc"
@@ -22,6 +23,7 @@ set(SOURCE_FILES
 	"notepowertest.cc"
 	"notestarstest.cc"
 	"notegraphscalerfactorytest.cc"
+	"particlestest.cc"
 	"playerstest.cc"
 	"playlisttest.cc"
 	"previewbeatstest.cc"
@@ -45,6 +47,7 @@ set(SOURCE_FILES
 )
 set(GAME_SOURCES
 	"../game/analyzer.cc"
+	"../game/celebration.cc"
 	"../game/color.cc"
 	"../game/configitem.cc"
 	"../game/configuration.cc"
@@ -64,6 +67,7 @@ set(GAME_SOURCES
 	"../game/musicalscale.cc"
 	"../game/notes.cc"
 	"../game/notegraphscalerfactory.cc"
+	"../game/particles.cc"
 	"../game/platform.cc"
 	"../game/players.cc"
 	"../game/playlist.cc"

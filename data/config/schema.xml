@@ -105,6 +105,10 @@ to save the current settings to XML.
 		<short>High-scores per song</short>
 		<long>How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score.</long>
 	</entry>
+	<entry name="game/confetti" type="bool" value="true">
+		<short>High-score confetti</short>
+		<long>Celebrate a new high-score with confetti, stars and sparkles. The more scores it beats, the bigger the celebration.</long>
+	</entry>
 	<entry name="game/highscore_timeout" type="uint" value="5">
 		<limits min="0" max="30" step="5" />
 		<short>High-score timeout</short>

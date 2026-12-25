@@ -158,6 +158,13 @@ bool Database::reachedHiscore(std::shared_ptr<Song> s) const {
 	return m_hiscores.reachedHiscore(score, songid.value(), level, track);
 }
 
+float Database::celebration(std::shared_ptr<Song> s, ScoreItem const& score) const {
+	const auto songid = m_songs.lookup(s);
+	if (!songid) return 0.0f;
+	unsigned short level = config["game/difficulty"].ui();
+	return m_hiscores.celebration(score.score, songid.value(), level, score.track);
+}
+
 std::vector<HiscoreItem> Database::queryPerSongHiscore(std::shared_ptr<Song> s, std::string const& track) const {
 	auto const maybe_songid = m_songs.lookup(s);
 
