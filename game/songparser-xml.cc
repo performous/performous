@@ -10,7 +10,6 @@
 #include <fmt/format.h>
 
 #include <optional>
-#include <regex>
 #include <stdexcept>
 #include <string_view>
 
@@ -51,20 +50,19 @@ namespace {
 
 	/// Extract the stated encoding attribute from an XML declaration (e.g. <?xml version="1.0" encoding="ISO-8859-1"?>), if present.
 	std::optional<std::string> declaredXmlEncoding(std::string_view sv) {
-		if (sv.substr(0, 5) != "<?xml") {
-			return std::nullopt;
-		}
 		auto const end = sv.find("?>");
 		if (end == std::string_view::npos) {
 			return std::nullopt;
 		}
-		std::string const decl(sv.substr(0, end));
-		static std::regex const encodingRegex(R"re(encoding\s*=\s*(?:"([^"]+)"|'([^']+)'))re");
-		std::smatch match;
-		if (std::regex_search(decl, match, encodingRegex)) {
-			return match[1].matched ? match[1].str() : match[2].str();
+		pugi::xml_document declDoc;
+		if (!xml::loadString(declDoc, sv.substr(0, end + 2), pugi::parse_minimal | pugi::parse_declaration | pugi::parse_fragment)) {
+			return std::nullopt;
 		}
-		return std::nullopt;
+		auto const decl = declDoc.first_child();
+		if (decl.type() != pugi::node_declaration) {
+			return std::nullopt;
+		}
+		return xml::findAttribute(decl, "encoding");
 	}
 
 	struct SSDom {

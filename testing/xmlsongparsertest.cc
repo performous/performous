@@ -156,3 +156,12 @@ TEST(UnitTest_XmlSongParser, malformed_xml_throws_parser_exception) {
 	Song song = makeEmptySong();
 	EXPECT_THROW(XmlSongParser(xml).parse(song), SongParserException);
 }
+
+TEST(UnitTest_XmlSongParser, very_long_encoding_attribute_throws_without_stack_overflow) {
+	// Near the 100 KB song file limit: must throw SongParserException instead of overflowing the stack
+	std::string const xml =
+		"<?xml version=\"1.0\" encoding=\"" + std::string(80000, 'a') + "\"?>\n"
+		"<MELODY Tempo=\"120\" Resolution=\"Semiquaver\"/>\n";
+	Song song = makeEmptySong();
+	EXPECT_THROW(XmlSongParser(xml).parse(song), SongParserException);
+}
