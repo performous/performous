@@ -170,7 +170,7 @@ void SvgTxtTheme::setHighlight(fs::path const& themeFile) {
 	parseTheme(themeFile, m_textstyle_highlight, a, b, c, d, e);
 }
 
-void SvgTxtTheme::setWrap(float width, int maxLines) {
+void SvgTxtTheme::setWrap(float width, unsigned maxLines) {
 	m_textstyle.wrap_width = width * Constant::targetWidth;
 	m_textstyle.max_lines = maxLines;
 }

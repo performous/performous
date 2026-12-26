@@ -54,7 +54,7 @@ struct TextStyle {
 	std::string	stroke_linejoin; ///< stroke line-join type
 	std::string	stroke_linecap; ///< stroke line-join type
 	float wrap_width = 0.f; ///< wrap lines wider than this, in the same unit as fontsize (0 = never wrap; meant for text aligned to the start)
-	int max_lines = 1; ///< when wrapping, the text (each line of it, if it has several) is cut with an ellipsis after this many lines
+	unsigned max_lines = 1; ///< when wrapping, the text (each line of it, if it has several) is cut with an ellipsis after this many lines
 };
 
 /// this class will enable to create a texture from a themed text structure
@@ -165,7 +165,7 @@ public:
 	/// set align
 	void setAlign(Align align) { m_align = align; }
 	/// continue on the next line where the text gets wider than width (on screen), and cut it with an ellipsis after maxLines
-	void setWrap(float width, int maxLines);
+	void setWrap(float width, unsigned maxLines);
 	/// use the vertical position in dimensions as the top of the text instead of its center
 	void setTopAligned(bool topAligned) { m_topAligned = topAligned; }
 	/// set how the lines of a multi-line text are aligned to each other: "start", "middle" or "end"

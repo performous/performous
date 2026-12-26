@@ -160,7 +160,7 @@ OpenGLText TextRenderer::render(std::string const& text, TextStyle const& style,
 	if (style.wrap_width > 0.0f) {
 		pango_layout_set_width(layout.get(), static_cast<int>(style.wrap_width * m * PANGO_SCALE));
 		pango_layout_set_wrap(layout.get(), PANGO_WRAP_WORD_CHAR);  // Break between words if possible, otherwise within a word
-		pango_layout_set_height(layout.get(), -style.max_lines);  // Pango: a negative height is a number of lines
+		pango_layout_set_height(layout.get(), -static_cast<int>(style.max_lines));  // Pango: a negative height is a number of lines
 		pango_layout_set_ellipsize(layout.get(), PANGO_ELLIPSIZE_END);
 	}
 

@@ -45,12 +45,12 @@ public:
 private:
 	void manageSharedKey(input::NavEvent const& event); ///< same behaviour for jukebox and normal mode
 	bool isGridView() const; ///< is the grid view selected in the configuration (instead of the classic one)?
-	void gridMove(int diff); ///< move the selection by diff songs, stopping at both ends of the list
+	void gridMove(int rows); ///< move the selection by a number of rows, stopping at both ends of the list
 	void gridMoveRow(int dir, bool wrap); ///< move the selection to the row above (-1) or below (1); at the end of the list, continue at the other end if wrap is set
 	void gridNextOption(); ///< select the next option (sort order, type filter etc.), and after the last one return to the songs
 	void toggleView(); ///< switch between the classic view and the grid view
 	void animateGrid(); ///< move the scrolling and the highlight of the grid towards the current song
-	void updateGridCovers(int first, int last); ///< preload the covers around the songs [first, last) of the grid, and free the covers that are far away
+	void updateGridCovers(std::size_t first, std::size_t last); ///< preload the covers around the songs [first, last) of the grid, and free the covers that are far away
 	void drawGridBackground(); ///< darken the left side of the screen, where drawGridPanel() writes
 	void drawGridPanel(std::string const& hiscore, std::string const& help); ///< draw the texts of the grid view: song information at the left, help below the covers
 	std::string getGridStatus() const; ///< position in the song list and active search, filter and sort order
@@ -87,8 +87,8 @@ private:
 	bool m_jukebox;
 	AnimValue m_gridScroll; ///< row of songs at the top of the grid (not an integer while scrolling)
 	AnimValue m_gridZoom; ///< highlight of the current cover (0 = normal size, 1 = enlarged)
-	int m_gridCurrent = -1; ///< position of the highlighted song
-	int m_gridPrevious = -1; ///< position of the song that was highlighted before, whose cover is shrinking
-	int m_gridSongs = 0; ///< number of songs when the grid was last drawn (0 = start without animation)
+	std::size_t m_gridCurrent = 0; ///< position of the highlighted song
+	std::size_t m_gridPrevious = 0; ///< position of the song that was highlighted before, whose cover is shrinking
+	std::size_t m_gridSongs = 0; ///< number of songs when the grid was last drawn (0 = start without animation)
 	Menu m_menu;
 };

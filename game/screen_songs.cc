@@ -31,11 +31,11 @@ namespace {
 	constexpr unsigned short VIEW_GRID = 1;
 
 	// Layout of the grid view (the unit of the sizes is the width of the screen)
-	constexpr int GRID_COLS = 7;
-	constexpr int GRID_ROWS = 5;
-	constexpr int GRID_PAGE = GRID_COLS * GRID_ROWS;  // Number of covers on the screen
-	constexpr float GRID_COVER = 0.085f;  // Size of a cover
-	constexpr float GRID_STEP = GRID_COVER + 0.005f;  // Distance between the centers of two covers (cover + gap)
+	constexpr std::size_t GRID_COLS = 7;
+	constexpr std::size_t GRID_ROWS = 5;
+	constexpr std::size_t GRID_PAGE = GRID_COLS * GRID_ROWS;
+	constexpr float GRID_COVER = 0.085f;
+	constexpr float GRID_STEP = GRID_COVER + 0.005f;  // Distance between the centers of two covers
 	constexpr float GRID_RIGHT = 0.48f;  // Right edge of the grid (0 = center of the screen, 0.5 = right edge of the screen)
 	constexpr float GRID_CENTER_Y = -0.0275f;  // Vertical center of the grid, a bit above the center to leave room for the help text
 	constexpr float GRID_ZOOM = 1.3f;  // Size of the current cover, compared to the others
@@ -121,11 +121,11 @@ void ScreenSongs::manageEvent(input::NavEvent const& event) {
 	else if (nav == input::NavButton::HOME) m_songs.setToTarget(0);
 	else if (nav == input::NavButton::END) m_songs.setToTarget(-1);
 	else if (nav == input::NavButton::MOREUP) {
-		if (isGridView() && !m_jukebox) gridMove(-GRID_PAGE);
+		if (isGridView() && !m_jukebox) gridMove(-static_cast<int>(GRID_ROWS));
 		else m_songs.advance(-10);
 	}
 	else if (nav == input::NavButton::MOREDOWN) {
-		if (isGridView() && !m_jukebox) gridMove(GRID_PAGE);
+		if (isGridView() && !m_jukebox) gridMove(static_cast<int>(GRID_ROWS));
 		else m_songs.advance(10);
 	}
 	else if (m_jukebox) {
@@ -164,15 +164,15 @@ void ScreenSongs::manageEvent(input::NavEvent const& event) {
 			}
 		}
 	}
-	else if (nav == input::NavButton::OPTIONS) gridNextOption();  // The same as F2, for guitars and dance pads
+	else if (nav == input::NavButton::OPTIONS) gridNextOption();
 	else if (event.menu == input::NavMenu::B_PREV) {
 		if (m_menu.isOpen()) m_menu.move(-1);
-		else if (isGridView()) gridMoveRow(-1, event.repeat == 0);  // Stop at the first row when the key is being held down
+		else if (isGridView()) gridMoveRow(-1, event.repeat == 0);
 		else if (m_menuPos < 4) ++m_menuPos;
 	}
 	else if (event.menu == input::NavMenu::B_NEXT) {
 		if (m_menu.isOpen()) m_menu.move(1);
-		else if (isGridView()) gridMoveRow(1, event.repeat == 0);  // Stop at the last row when the key is being held down
+		else if (isGridView()) gridMoveRow(1, event.repeat == 0);
 		else if (m_menuPos > 0) --m_menuPos;
 	}
 }
@@ -448,27 +448,30 @@ bool ScreenSongs::isGridView() const {
 	return config["game/song_view"].ui() == VIEW_GRID;
 }
 
-void ScreenSongs::gridMove(int diff) {
-	if (m_songs.empty()) return;
+void ScreenSongs::gridMove(int rows) {
+	if (m_songs.empty())
+		return;
 	int const last = static_cast<int>(m_songs.size()) - 1;
+	int const diff = rows * static_cast<int>(GRID_COLS);
 	m_songs.setToTarget(clamp(static_cast<int>(m_songs.currentId()) + diff, 0, last));
 }
 
 void ScreenSongs::gridMoveRow(int dir, bool wrap) {
-	m_menuPos = 1;  // Back to the songs, if an option was selected
-	int const last = static_cast<int>(m_songs.size()) - 1;
-	int const row = static_cast<int>(m_songs.currentId()) / GRID_COLS + dir;
-	if (row < 0) {
-		if (wrap) m_songs.setToTarget(last);
-	} else if (row > last / GRID_COLS) {
-		if (wrap) m_songs.setToTarget(0);
+	m_menuPos = 1;
+	std::size_t const row = static_cast<std::size_t>(m_songs.currentId()) / GRID_COLS;
+	std::size_t const lastRow = (m_songs.size() - 1) / GRID_COLS;
+	if (row != (dir < 0 ? 0 : lastRow)) {
+		gridMove(dir);
+		return;
 	}
-	else gridMove(dir * GRID_COLS);  // The last row may be shorter: then the last song is selected
+	if (wrap)
+		m_songs.setToTarget(dir < 0 ? -1 : 0);  // -1 is the last song
 }
 
 void ScreenSongs::gridNextOption() {
-	if (!isGridView() || m_menu.isOpen() || m_songs.empty()) return;
-	m_menuPos = (m_menuPos + 1) % 5;  // The remainder makes it start again after the last option
+	if (!isGridView() || m_menu.isOpen() || m_songs.empty())
+		return;
+	m_menuPos = (m_menuPos + 1) % 5;
 }
 
 void ScreenSongs::toggleView() {
@@ -479,7 +482,7 @@ void ScreenSongs::toggleView() {
 void ScreenSongs::drawGridBackground() {
 	auto& window = getGame().getWindow();
 	UseShader shader(getShader(window, "color"));
-	ColorTrans c1(window, Color(0.0f, 0.0f, 0.0f, 0.8f));  // Black, 80 % opaque
+	ColorTrans c1(window, Color(0.0f, 0.0f, 0.0f, 0.8f));
 	glutil::VertexArray va;
 	float const y = 0.5f * virtH();
 	va.vertex(-0.5f, -y).vertex(GRID_PANEL_RIGHT, -y).vertex(-0.5f, y).vertex(GRID_PANEL_RIGHT, y);
@@ -502,7 +505,7 @@ void ScreenSongs::drawGridPanel(std::string const& hiscore, std::string const& h
 	y += iconSize + 0.005f;
 	if (!hiscore.empty()) {
 		theme->grid_hiscores.dimensions.screenTop(y);
-		theme->grid_hiscores.setMaxSize(0.3f, virtH() - GRID_STATUS_HEIGHT - y);  // Use the remaining space
+		theme->grid_hiscores.setMaxSize(0.3f, virtH() - GRID_STATUS_HEIGHT - y);
 		theme->grid_hiscores.draw(window, hiscore);
 	}
 	theme->grid_status.draw(window, getGridStatus());
@@ -511,8 +514,10 @@ void ScreenSongs::drawGridPanel(std::string const& hiscore, std::string const& h
 
 std::string ScreenSongs::getGridStatus() const {
 	std::string status = fmt::format("{} / {}", m_songs.currentId() + 1, m_songs.size());
-	if (!m_search.text.empty()) fmt::format_to(std::back_inserter(status), "\n{} {}", _("search:"), m_search.text);
-	if (m_songs.typeNum()) fmt::format_to(std::back_inserter(status), "\n{}{}", _("type filter: "), m_songs.typeDesc());
+	if (!m_search.text.empty())
+		fmt::format_to(std::back_inserter(status), "\n{} {}", _("search:"), m_search.text);
+	if (m_songs.typeNum())
+		fmt::format_to(std::back_inserter(status), "\n{}{}", _("type filter: "), m_songs.typeDesc());
 	fmt::format_to(std::back_inserter(status), "\n{}", m_songs.getSortDescription());
 	return status;
 }
@@ -585,22 +590,16 @@ void ScreenSongs::drawCovers(double beat) {
 }
 
 void ScreenSongs::animateGrid() {
-	int const total = static_cast<int>(m_songs.size());
-	int const currentId = static_cast<int>(m_songs.currentId());
+	std::size_t const currentId = static_cast<std::size_t>(m_songs.currentId());
 	// Do not animate when the grid appears or when a search or filter changes the list
-	bool const restart = (total != m_gridSongs);
-	m_gridSongs = total;
-	// Scroll to the page that contains the current song
-	double const target = currentId / GRID_PAGE * GRID_ROWS;  // Integer division drops the remainder
+	bool const restart = (m_songs.size() != m_gridSongs);
+	m_gridSongs = m_songs.size();
+	double const target = static_cast<double>(currentId / GRID_PAGE * GRID_ROWS);
+	double const page = static_cast<double>(GRID_ROWS);
 	m_gridScroll.setTarget(target, restart);
-	double distance = m_gridScroll.get() - target;
-	if (std::abs(distance) > GRID_ROWS) {
-		// After a long jump, scroll only the last page
-		distance = std::copysign(GRID_ROWS, distance);
-		m_gridScroll.setValue(target + distance);
-	}
+	double const distance = clamp(m_gridScroll.get() - target, -page, page);  // Scroll one page at most, even after a long jump
+	m_gridScroll.setValue(target + distance);
 	m_gridScroll.setRate(5.0 + 10.0 * std::abs(distance));  // Slow down when arriving
-	// Enlarge the current cover, while the previous one shrinks
 	if (currentId != m_gridCurrent) {
 		m_gridPrevious = m_gridCurrent;
 		m_gridCurrent = currentId;
@@ -613,62 +612,68 @@ void ScreenSongs::animateGrid() {
 void ScreenSongs::drawGrid(double beat) {
 	auto& window = getGame().getWindow();
 	animateGrid();
-	int const total = static_cast<int>(m_songs.size());
 	float const scroll = static_cast<float>(m_gridScroll.get());
 	float const zoom = smoothstep(static_cast<float>(m_gridZoom.get()));
 	// Center of the top left cover
 	float const left = GRID_RIGHT - 0.5f * GRID_COVER - static_cast<float>(GRID_COLS - 1) * GRID_STEP;
 	float const top = GRID_CENTER_Y - 0.5f * static_cast<float>(GRID_ROWS - 1) * GRID_STEP;
-	// Draw one cover (highlight: 0 = normal size, 1 = enlarged)
-	auto const drawCover = [&](int i, float brightness, float highlight) {
+	std::size_t const begin = static_cast<std::size_t>(scroll) * GRID_COLS;
+	std::size_t const end = std::min(begin + GRID_PAGE + GRID_COLS, m_songs.size());  // One more row, visible while scrolling
+	// highlight: 0 = normal size, 1 = enlarged
+	auto const drawCover = [&](std::size_t i, float brightness, float highlight) {
+		if (i < begin || i >= end)
+			return;
 		float const col = static_cast<float>(i % GRID_COLS);
-		float const row = static_cast<float>(i / GRID_COLS) - scroll;  // 0 = top row of the screen
-		// While scrolling, fade the rows that go out of the grid
+		float const row = static_cast<float>(i / GRID_COLS) - scroll;
+		// Fade the rows that scroll out of the grid
 		float const outside = std::max(-row, row - static_cast<float>(GRID_ROWS - 1));
 		float const alpha = clamp(1.0f - outside);
-		if (alpha <= 0.0f) return;
+		if (alpha <= 0.0f)
+			return;
 		float const size = GRID_COVER * (1.0f + (GRID_ZOOM - 1.0f) * highlight);
-		Texture& s = getCover(*m_songs[static_cast<unsigned>(i)]);
+		Texture& s = getCover(*m_songs[i]);
 		ColorTrans c1(window, Color(brightness, brightness, brightness, alpha));
 		s.dimensions.middle(left + col * GRID_STEP).screenCenter(top + row * GRID_STEP).fitInside(size, size);
 		s.draw(window);
 	};
-	// The current cover is drawn at the end, because it covers a part of the others
-	int const begin = std::max(static_cast<int>(scroll) * GRID_COLS, 0);
-	int const end = std::min(begin + GRID_PAGE + GRID_COLS, total);  // One more row, visible while scrolling
-	for (int i = begin; i < end; ++i) {
-		if (i != m_gridCurrent && i != m_gridPrevious) drawCover(i, 0.5f, 0.0f);
+	for (std::size_t i = begin; i < end; ++i) {
+		if (i != m_gridCurrent && i != m_gridPrevious)
+			drawCover(i, 0.5f, 0.0f);
 	}
-	if (m_gridPrevious >= begin && m_gridPrevious < end) drawCover(m_gridPrevious, 1.0f - 0.5f * zoom, 1.0f - zoom);
-	if (m_gridCurrent >= begin && m_gridCurrent < end) {
-		drawCover(m_gridCurrent, static_cast<float>(m_menuPos == 1 /* Cover browser */ ? beat : 1.0), zoom);
-	}
-	// Prepare the page where the scrolling ends
-	int const first = m_gridCurrent / GRID_PAGE * GRID_PAGE;
-	updateGridCovers(first, std::min(first + GRID_PAGE, total));
+	// The enlarged covers overlap the others, so they are drawn last
+	if (m_gridPrevious != m_gridCurrent)
+		drawCover(m_gridPrevious, 1.0f - 0.5f * zoom, 1.0f - zoom);
+	drawCover(m_gridCurrent, static_cast<float>(m_menuPos == 1 /* Cover browser */ ? beat : 1.0), zoom);
+	std::size_t const first = m_gridCurrent / GRID_PAGE * GRID_PAGE;
+	updateGridCovers(first, std::min(first + GRID_PAGE, m_songs.size()));
 }
 
-void ScreenSongs::updateGridCovers(int first, int last) {
+void ScreenSongs::updateGridCovers(std::size_t first, std::size_t last) {
 	// Keep one more page in each direction, so that the next page is usually ready when it is needed
-	int const begin = std::max(first - GRID_PAGE, 0);
-	int const end = std::min(last + GRID_PAGE, static_cast<int>(m_songs.size()));
-	// Preload only when the user is not moving, to not waste time on pages that are just passing by
+	std::size_t const begin = first - std::min(first, GRID_PAGE);
+	std::size_t const end = std::min(last + GRID_PAGE, m_songs.size());
+	// Do not waste time on pages that are just passing by
 	if (m_idleTimer.get() > 0.3) {
-		for (int i = begin; i < end; ++i) getCover(*m_songs[static_cast<unsigned>(i)]);
+		for (std::size_t i = begin; i < end; ++i)
+			getCover(*m_songs[i]);
 	}
-	// Free the covers that are not needed anymore, when there are enough of them to be worth it
 	auto const& playlist = getGame().getCurrentPlayList().getList();
-	if (m_covers.size() <= 4 * GRID_PAGE + 2 * playlist.size()) return;
+	if (m_covers.size() <= 4 * GRID_PAGE + 2 * playlist.size())
+		return;
 	std::unordered_set<fs::path, FsPathHash> needed;
 	auto const addSong = [&needed](Song const& song) {
 		needed.insert(song.cover);
 		needed.insert(song.background);  // getCover() uses it if there is no cover
 	};
-	for (int i = begin; i < end; ++i) addSong(*m_songs[static_cast<unsigned>(i)]);
-	for (auto const& song: playlist) addSong(*song);
+	for (std::size_t i = begin; i < end; ++i)
+		addSong(*m_songs[i]);
+	for (auto const& song: playlist)
+		addSong(*song);
 	for (auto it = m_covers.begin(); it != m_covers.end();) {
-		if (needed.count(it->first)) ++it;
-		else it = m_covers.erase(it);  // Destroys the Texture, which frees its memory or cancels its loading
+		if (needed.count(it->first))
+			++it;
+		else
+			it = m_covers.erase(it);
 	}
 }
 

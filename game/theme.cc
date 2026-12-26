@@ -28,12 +28,16 @@ ThemeSongs::ThemeSongs():
 	grid_title.setWrap(width, 3);
 	grid_artist.setWrap(width, 2);
 	grid_status.setWrap(width, 1);
-	for (SvgTxtTheme* text: { &grid_title, &grid_artist, &grid_hiscores, &grid_status }) {
-		text->setAlign(SvgTxtTheme::Align::LEFT);
-		text->setLineAlign("start");
-		text->setMaxSize(width, 0.1f);
-		text->dimensions.middle(x);
-	}
+	auto const alignLeft = [&](SvgTxtTheme& text) {
+		text.setAlign(SvgTxtTheme::Align::LEFT);
+		text.setLineAlign("start");
+		text.setMaxSize(width, 0.1f);
+		text.dimensions.middle(x);
+	};
+	alignLeft(grid_title);
+	alignLeft(grid_artist);
+	alignLeft(grid_hiscores);
+	alignLeft(grid_status);
 	grid_title.setTopAligned(true);
 	grid_artist.setTopAligned(true);
 	grid_hiscores.setTopAligned(true);
