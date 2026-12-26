@@ -19,7 +19,7 @@ void ScreenPlaylist::enter() {
 		try {
 			m_cam = std::make_unique<Webcam>(getGame().getWindow(), config["graphic/webcamid"].ui());
 		} catch (std::exception& e) {
-			SpdLogger::error(LogSystem::WEBCAM, "Exception={}", e.what());
+			SpdLogger::error(LogSystem::WEBCAM, "Error opening webcam id={}, exception={}", config["graphic/webcamid"].ui(), e.what());
 		}
 	}
 	m_audio.togglePause();
@@ -145,7 +145,7 @@ void ScreenPlaylist::draw() {
 
 Texture* ScreenPlaylist::loadTextureFromMap(fs::path path) {
 	if(m_covers.find(path) == m_covers.end()) {
-		m_covers.insert({ path, std::make_unique<Texture>(path) });
+		m_covers.insert({ path, std::make_unique<Texture>(path, Texture::Use::COVER) });
 	}
 	try {
 		return m_covers.at(path).get();

@@ -34,11 +34,12 @@ public:
 	TextureJobQueue(TextureJobQueue const&) = delete;
 	TextureJobQueue& operator=(TextureJobQueue const&) = delete;
 
-	/// Add a new job and return its ticket. A ticket is never reused, so a finished load can only reach the job it was started for.
-	Ticket push(fs::path const& name, ApplyFunc apply) {
+	/// Add a new job and return its ticket. load replaces the load function given to the constructor, for this job only.
+	/// A ticket is never reused, so a finished load can only reach the job it was started for.
+	Ticket push(fs::path const& name, ApplyFunc apply, LoadFunc load = nullptr) {
 		std::lock_guard<std::mutex> l(m_mutex);
 		Ticket const ticket = ++m_lastTicket;
-		m_jobs.emplace(ticket, Job{ name, std::move(apply), Bitmap() });
+		m_jobs.emplace(ticket, Job{ name, std::move(apply), Bitmap(), std::move(load) });
 		m_condition.notify_one();
 		return ticket;
 	}
@@ -67,6 +68,7 @@ private:
 		fs::path name;  ///< The file to load; cleared once the load has finished
 		ApplyFunc apply;
 		Bitmap bitmap;  ///< The loaded image, once the load has finished
+		LoadFunc load;  ///< If set, used instead of m_load
 	};
 	using Jobs = std::map<Ticket, Job>;  ///< Jobs keyed by ever-increasing ticket; maintains load-ordering
 
@@ -75,6 +77,7 @@ private:
 		while (!m_quit) {
 			Ticket ticket = 0;
 			fs::path name;
+			LoadFunc load;
 			{
 				// Take the oldest request that is still pending
 				std::unique_lock<std::mutex> l(m_mutex);
@@ -82,6 +85,7 @@ private:
 					if (job.name.empty()) continue;  // Job already done
 					ticket = t;
 					name = job.name;
+					load = job.load;
 					break;
 				}
 				// If not found, wait for one
@@ -92,7 +96,7 @@ private:
 			}
 			// Load image file into buffer
 			Bitmap bitmap;
-			m_load(bitmap, name);
+			(load ? load : m_load)(bitmap, name);
 			// Store the result
 			std::lock_guard<std::mutex> l(m_mutex);
 			auto it = m_jobs.find(ticket);

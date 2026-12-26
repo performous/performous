@@ -34,6 +34,9 @@ namespace SongParserUtil {
 	void guessFiles(Song& song);
 	/// Merge per-singer vocal tracks into a combined "Together" track
 	void vocalsTogether(Song& song);
+	/// Without a cover file, use the picture inside the song's audio file (if any) as the cover, and also as the
+	/// background if there is no file for that either
+	void useAttachedPicture(Song& song);
 	/// Post-process notes after parsing: merge duet tracks, fix overlaps/empty sentences, compute score, add beat markers
 	void finalize(Song& song, unsigned tsPerBeat, unsigned tsEnd, double gap);
 

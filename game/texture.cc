@@ -1,5 +1,6 @@
 #include "texture.hh"
 
+#include "attachedpicture.hh"
 #include "configuration.hh"
 #include "game.hh"
 #include "graphic/video_driver.hh"
@@ -13,6 +14,7 @@
 #include <stdexcept>
 #include <sstream>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 Shader& getShader(Window& window, std::string const& name) {
@@ -37,6 +39,20 @@ void load(Bitmap& bitmap, fs::path const& name) {
 		{
 			throw std::runtime_error("File not found: " + name.string());
 		}
+		else if (isAudioFile(name))
+		{
+			// Song covers and backgrounds can be the picture inside the song's audio file
+			BinaryBuffer const picture = readAttachedPicture(name);
+			ImageType const pictureType = getImageType(picture);
+			if (pictureType == ImageType::JPEG)
+				loadJPEG(bitmap, picture, name.string());
+			else if (pictureType == ImageType::PNG)
+				loadPNG(bitmap, picture, name.string());
+			else if (pictureType == ImageType::WEBP)
+				loadWEBP(bitmap, picture, name.string());
+			else
+				throw std::runtime_error("Unknown format of the picture in " + name.string());
+		}
 		else
 		{
 			const ImageType image_type{getImageType(name.string())};
@@ -53,8 +69,15 @@ void load(Bitmap& bitmap, fs::path const& name) {
 		}
 	}
 	catch (std::exception& e) {
-		SpdLogger::error(LogSystem::IMAGE, "Error loading texture, exception={}", e.what());
+		SpdLogger::error(LogSystem::IMAGE, "Error loading texture, path={}, exception={}", name, e.what());
 	}
+}
+
+void loadCover(Bitmap& bitmap, fs::path const& name) {
+	load(bitmap, name);
+	if (!isAudioFile(name)) return;
+	try { bitmap.cropToSquare(); }
+	catch (std::exception& e) { SpdLogger::error(LogSystem::IMAGE, "Error cropping cover, path={}, exception={}", name, e.what()); }
 }
 
 /// The one loader, created and destroyed by TextureLoader. Only used in this file.
@@ -72,7 +95,7 @@ TextureLoader::~TextureLoader() { gTextureLoader.reset(); }
 
 void updateTextures() { gTextureLoader->apply(); }
 
-template <typename T> TextureLoader::Ticket loader(T* target, fs::path const& name) {
+template <typename T> TextureLoader::Ticket loader(T* target, fs::path const& name, TextureJobQueue::LoadFunc load = nullptr) {
 	// Temporarily add 1x1 pixel black texture
 	Bitmap bitmap;
 	bitmap.fmt = pix::Format::RGB;
@@ -80,10 +103,10 @@ template <typename T> TextureLoader::Ticket loader(T* target, fs::path const& na
 	target->load(bitmap);
 	// Ask the loader to retrieve the image. The callback only runs on the main thread, and ~Texture()
 	// removes the job first, so it never runs for a destroyed Texture.
-	return gTextureLoader->push(name, [target](Bitmap& bitmap){ target->load(bitmap); });
+	return gTextureLoader->push(name, [target](Bitmap& bitmap){ target->load(bitmap); }, std::move(load));
 }
 
-Texture::Texture(fs::path const& filename) { m_loadTicket = loader(this, filename); }
+Texture::Texture(fs::path const& filename, Use use) { m_loadTicket = (use == Use::COVER ? loader(this, filename, loadCover) : loader(this, filename)); }
 Texture::~Texture() { if (m_loadTicket) gTextureLoader->remove(m_loadTicket); }
 
 // Stuff for converting pix::Format into OpenGL enum values & other flags

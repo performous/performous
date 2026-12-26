@@ -497,7 +497,7 @@ void ScreenSongs::drawCovers() {
 
 Texture* ScreenSongs::loadTextureFromMap(fs::path path) {
 	if(m_covers.find(path) == m_covers.end()) {
-		m_covers.insert({ path, std::make_unique<Texture>(path) });
+		m_covers.insert({ path, std::make_unique<Texture>(path, Texture::Use::COVER) });
 	}
 	try {
 		return m_covers.at(path).get();

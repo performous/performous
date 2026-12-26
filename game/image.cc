@@ -8,6 +8,7 @@
 
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <cstring>
 #include <algorithm>
@@ -31,9 +32,9 @@ namespace {
 #else
 	#define SETJMP_FUNCTION __attribute__((noinline))
 #endif
-	SETJMP_FUNCTION void readPNGHeader(png_structp pngPtr, png_infop infoPtr, std::ifstream& file) {
+	SETJMP_FUNCTION void readPNGHeader(png_structp pngPtr, png_infop infoPtr, std::istream& file) {
 		if (setjmp(png_jmpbuf(pngPtr))) throw std::runtime_error("Reading PNG failed");
-		png_set_read_fn(pngPtr,(png_voidp)&file, readPngHelper);
+		png_set_read_fn(pngPtr, static_cast<png_voidp>(&file), readPngHelper);
 		png_read_info(pngPtr, infoPtr);
 		png_set_expand(pngPtr);  // Expand everything to RGB(A)
 		png_set_strip_16(pngPtr);  // Strip everything down to 8 bit/component
@@ -112,10 +113,10 @@ namespace {
 	#endif
 
 	/// Creates the decompressor and reads the header. Returns false on a libjpeg error.
-	SETJMP_FUNCTION bool readJPEGHeader(jpeg_decompress_struct& cinfo, my_jpeg_error_mgr& jerr, unsigned char* data, std::size_t size) {
+	SETJMP_FUNCTION bool readJPEGHeader(jpeg_decompress_struct& cinfo, my_jpeg_error_mgr& jerr, unsigned char const* data, std::size_t size) {
 		if (setjmp(jerr.setjmp_buffer)) return false;
 		jpeg_create_decompress(&cinfo);
-		jpeg_mem_src(&cinfo, data, static_cast<long unsigned>(size));
+		jpeg_mem_src(&cinfo, const_cast<unsigned char*>(data), static_cast<long unsigned>(size));  // Not const in older versions of libjpeg
 		if (jpeg_read_header(&cinfo, TRUE) != JPEG_HEADER_OK) return false;
 		if (cinfo.num_components == 1) {
 			cinfo.out_color_space = JCS_RGB;  // Monochrome images will be promoted to RGB (wasteful, but simple)
@@ -136,6 +137,54 @@ namespace {
 #ifdef _MSC_VER
 	#pragma warning(pop)
 #endif
+
+	void loadPNG(Bitmap& bitmap, std::istream& file) {
+		png_structp pngPtr = png_create_read_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+		if (!pngPtr) throw std::runtime_error("png_create_read_struct failed");
+		png_infop infoPtr = nullptr;
+		struct Cleanup {
+			png_structpp pngPP;
+			png_infopp infoPP;
+			Cleanup(png_structp& pngP, png_infop& infoP): pngPP(&pngP), infoPP(&infoP) {}
+			~Cleanup() { png_destroy_read_struct(pngPP, infoPP, (png_infopp)nullptr); }
+		} cleanup(pngPtr, infoPtr);
+		infoPtr = png_create_info_struct(pngPtr);
+		if (!infoPtr) throw std::runtime_error("png_create_info_struct failed");
+		readPNGHeader(pngPtr, infoPtr, file);
+		bitmap.resize(png_get_image_width(pngPtr, infoPtr), png_get_image_height(pngPtr, infoPtr));
+		std::vector<png_bytep> rows(bitmap.height);
+		for (unsigned y = 0; y < bitmap.height; ++y) rows[y] = reinterpret_cast<png_bytep>(&bitmap.buf[std::size_t{y} * bitmap.width * 4]);
+		readPNGRows(pngPtr, rows);
+	}
+
+	/// Recognises the binary image formats by the first bytes of the file
+	ImageType imageTypeFromMagic(std::array<unsigned char, 12> const& buffer) {
+		auto match = [](const auto& buf, const std::vector<unsigned char>& sig, size_t offset = 0) {
+			return std::equal(sig.begin(), sig.end(), buf.begin() + offset);
+		};
+
+		if (match(buffer, {0xff, 0xd8}))
+			return ImageType::JPEG;
+
+		if (match(buffer, {0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}))
+			return ImageType::PNG;
+
+		// WebP "magic number" is split in two, but the first part "RIFF" is common for different
+		// files, so we must check both parts
+		if (match(buffer, {0x52, 0x49, 0x46, 0x46}) && match(buffer, {0x57, 0x45, 0x42, 0x50}, 8))
+			return ImageType::WEBP;
+
+		if(match(buffer, {0x47, 0x49, 0x46, 0x38, 0x37, 0x61}) || match(buffer, {0x47, 0x49, 0x46, 0x38, 0x39, 0x61}))
+			return ImageType::GIF;  // GIF87a, GIF89a
+
+		if(match(buffer, {0x00, 0x00, 0x01, 0x00}))
+			return ImageType::ICON;  // Windows icon file
+
+		if(match(buffer, {0x42, 0x4D}))
+			return ImageType::BMP;  // Windows bmp/dib file
+
+		return ImageType::UNKNOWN;
+	}
 }
 
 void writePNG(fs::path const& filename, Bitmap const& img, unsigned stride) {
@@ -186,29 +235,23 @@ void loadPNG(Bitmap& bitmap, fs::path const& filename) {
 	// A hack to assume linear premultiplied data if file extension is .premul.png (used for cached SVGs)
 	if (filename.stem().extension() == "premul") bitmap.linearPremul = true;
 	std::ifstream file(filename.string(), std::ios::binary);
-	png_structp pngPtr = png_create_read_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
-	if (!pngPtr) throw std::runtime_error("png_create_read_struct failed");
-	png_infop infoPtr = nullptr;
-	struct Cleanup {
-		png_structpp pngPP;
-		png_infopp infoPP;
-		Cleanup(png_structp& pngP, png_infop& infoP): pngPP(&pngP), infoPP(&infoP) {}
-		~Cleanup() { png_destroy_read_struct(pngPP, infoPP, (png_infopp)nullptr); }
-	} cleanup(pngPtr, infoPtr);
-	infoPtr = png_create_info_struct(pngPtr);
-	if (!infoPtr) throw std::runtime_error("png_create_info_struct failed");
-	readPNGHeader(pngPtr, infoPtr, file);
-	bitmap.resize(png_get_image_width(pngPtr, infoPtr), png_get_image_height(pngPtr, infoPtr));
-	std::vector<png_bytep> rows(bitmap.height);
-	for (unsigned y = 0; y < bitmap.height; ++y) rows[y] = reinterpret_cast<png_bytep>(&bitmap.buf[std::size_t{y} * bitmap.width * 4]);
-	readPNGRows(pngPtr, rows);
+	loadPNG(bitmap, file);
+}
+
+void loadPNG(Bitmap& bitmap, BinaryBuffer const& data, std::string const& name) {
+	SpdLogger::debug(LogSystem::IMAGE, "Loading PNG image from {}", name);
+	std::istringstream stream(std::string(data.begin(), data.end()), std::ios::binary);
+	loadPNG(bitmap, stream);
 }
 
 void loadJPEG(Bitmap& bitmap, fs::path const& filename) {
-	SpdLogger::debug(LogSystem::IMAGE, "Loading JPEG file, path={}", filename);
+	loadJPEG(bitmap, readFile(filename), filename.string());
+}
+
+void loadJPEG(Bitmap& bitmap, BinaryBuffer const& data, std::string const& name) {
+	SpdLogger::debug(LogSystem::IMAGE, "Loading JPEG image from {}", name);
 	bitmap.fmt = pix::Format::RGB;
 	struct my_jpeg_error_mgr jerr;
-	BinaryBuffer data = readFile(filename);
 	jpeg_decompress_struct cinfo{};  // Zeroed, so destroying it is safe even if creating it failed
 	cinfo.err = jpeg_std_error(&jerr.pub);
 	jerr.pub.error_exit = my_jpeg_error_exit;
@@ -217,11 +260,11 @@ void loadJPEG(Bitmap& bitmap, fs::path const& filename) {
 		~Cleanup() { jpeg_destroy_decompress(&cinfo); }
 	} cleanup{cinfo};
 	if (!readJPEGHeader(cinfo, jerr, data.data(), data.size()))
-		throw std::runtime_error("Error in libjpeg when reading the header of " + filename.string());
+		throw std::runtime_error("Error in libjpeg when reading the header of " + name);
 	bitmap.resize(cinfo.output_width, cinfo.output_height);
 	unsigned stride = (bitmap.width * 3 + 3) & ~3u;  // Number of bytes per row (word-aligned)
 	if (!readJPEGRows(cinfo, jerr, &bitmap.buf[0], stride))
-		throw std::runtime_error("Error in libjpeg when decoding " + filename.string());
+		throw std::runtime_error("Error in libjpeg when decoding " + name);
 }
 
 /**
@@ -235,7 +278,11 @@ void loadJPEG(Bitmap& bitmap, fs::path const& filename) {
   *
   */
 void loadWEBP(Bitmap& bitmap, fs::path const& filename) {
-	SpdLogger::debug(LogSystem::IMAGE, "Loading WEBP file, path={}", filename);
+	loadWEBP(bitmap, readFile(filename), filename.string());
+}
+
+void loadWEBP(Bitmap& bitmap, BinaryBuffer const& webpData, std::string const& name) {
+	SpdLogger::debug(LogSystem::IMAGE, "Loading WEBP image from {}", name);
     static WebPDecoderConfig webpConfig;
     static bool webpConfigured{false};
 
@@ -249,7 +296,6 @@ void loadWEBP(Bitmap& bitmap, fs::path const& filename) {
 		webpConfigured = true;  // configured OK
 	}
 
-	BinaryBuffer webpData = readFile(filename);
 	int width;
 	int height;
 	if (!WebPGetInfo(webpData.data(), webpData.size(), &width, &height) || !(width > 0 && height > 0))
@@ -292,29 +338,8 @@ ImageType getImageType(const std::string &filePath)
 		}
 	}
 
-	auto match = [](const auto& buf, const std::vector<unsigned char>& sig, size_t offset = 0) {
-		return std::equal(sig.begin(), sig.end(), buf.begin() + offset);
-	};
-
-	if (match(buffer, {0xff, 0xd8})) 
-		return ImageType::JPEG;
-
-	if (match(buffer, {0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}))
-		return ImageType::PNG;
-
-	// WebP "magic number" is split in two, but the first part "RIFF" is common for different
-	// files, so we must check both parts
-	if (match(buffer, {0x52, 0x49, 0x46, 0x46}) && match(buffer, {0x57, 0x45, 0x42, 0x50}, 8))
-		return ImageType::WEBP;
-
-	if(match(buffer, {0x47, 0x49, 0x46, 0x38, 0x37, 0x61}) || match(buffer, {0x47, 0x49, 0x46, 0x38, 0x39, 0x61}))
-		return ImageType::GIF;  // GIF87a, GIF89a
-
-	if(match(buffer, {0x00, 0x00, 0x01, 0x00}))
-		return ImageType::ICON;  // Windows icon file
-
-	if(match(buffer, {0x42, 0x4D}))
-		return ImageType::BMP;  // Windows bmp/dib file
+	ImageType const type = imageTypeFromMagic(buffer);
+	if (type != ImageType::UNKNOWN) return type;
 
 	// SVG is multiline text
 	fin.seekg(0, std::ios::beg);
@@ -329,6 +354,13 @@ ImageType getImageType(const std::string &filePath)
 
 	// If we reach here, the file is not recognized
 	return ImageType::UNKNOWN;
+}
+
+ImageType getImageType(BinaryBuffer const& data) {
+	std::array<unsigned char, 12> buffer{};
+	if (data.size() < buffer.size()) return ImageType::UNKNOWN;
+	std::copy_n(data.begin(), buffer.size(), buffer.begin());
+	return imageTypeFromMagic(buffer);
 }
 
 /**
@@ -356,20 +388,19 @@ void Bitmap::crop(const unsigned newWidth, const unsigned newHeight, const unsig
 	default: throw std::logic_error("Unsupported picture format.");
 	}
 
-	unsigned newpos = 0;
-	for (unsigned row = y; row < y + newHeight; row++) {
-		for (unsigned col = x; col < x + newWidth; col++) {
-			for (unsigned char subp = 0; subp < bpp; subp++) {
-				unsigned oldpos = (row * this->width + col) * bpp + subp;
-				if (oldpos != newpos) {
-					buf[newpos] = buf[oldpos];
-				}
-				newpos++;
-			}
-		}
+	// Rows are word-aligned, as OpenGL expects them
+	std::size_t const oldStride = (std::size_t{width} * bpp + 3) & ~std::size_t{3};
+	std::size_t const newStride = (std::size_t{newWidth} * bpp + 3) & ~std::size_t{3};
+	for (unsigned row = 0; row < newHeight; row++) {
+		std::memmove(&buf[row * newStride], &buf[(y + row) * oldStride + std::size_t{x} * bpp], std::size_t{newWidth} * bpp);
 	}
-	this->width = newWidth;
-	this->height = newHeight;
+	resize(newWidth, newHeight);
+}
+
+void Bitmap::cropToSquare() {
+	unsigned const size = std::min(width, height);
+	if (size == 0 || std::max(width, height) * 10 <= size * 11) return;
+	crop(size, size, (width - size) / 2, (height - size) / 2);
 }
 
 void Bitmap::copyFromCairo(cairo_surface_t* surface) {
