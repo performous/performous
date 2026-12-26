@@ -469,7 +469,7 @@ void outputOptionalFeatureStatus() {
 		VERSION,
 		input::Hardware::midiEnabled() ? "Enabled" : "Disabled",
 		Webcam::enabled() ? "Enabled" : "Disabled",
-		WebServer::enabled() ? "Enabled" : "Disabled",
+		WebServer::enabled() ? "Built and supported" : "Not built",
 		SpdLogger::newLineDec
 	);
 }

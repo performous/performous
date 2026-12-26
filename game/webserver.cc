@@ -161,10 +161,69 @@ void WebServer::StartServer(int tried, bool fallbackPortInUse) {
 WebServer::WebServer(Game &game, Songs& songs)
 : m_game(game), m_songs(songs)
 {
-	if (config["game/webserver_access"].ui() == 0) {
-		SpdLogger::notice(LogSystem::WEBSERVER, "Not starting webserver.");
-	} else {
-		m_serverThread = std::make_unique<std::thread>([this] { StartServer(0, false); });
+	// The supervisor and watcher threads run regardless of the initial setting, so
+	// that enabling the webserver later from the Game configuration menu also takes
+	// effect without restarting Performous (issue #1161).
+	m_serverThread = std::make_unique<std::thread>([this] { RunServer(); });
+	m_watchThread = std::make_unique<std::thread>([this] { WatchAccess(); });
+}
+
+/// Supervises the server for the lifetime of the WebServer. Waits for the access
+/// setting to be enabled, then serves; when the setting changes, rebinds so the new
+/// interface takes effect without restarting Performous (issue #1161). If the server
+/// becomes unavailable for a reason a restart cannot fix (e.g. a taken port), the
+/// server thread ends.
+void WebServer::RunServer() {
+	for (;;) {
+		int lastAccess = static_cast<int>(config["game/webserver_access"].ui());
+		// Wait until the webserver is enabled, waking early on shutdown.
+		while (!m_stopRequested && lastAccess == 0) {
+			std::unique_lock<std::mutex> lock(m_stopMutex);
+			m_stopCv.wait_for(lock, 500ms, [this] { return m_stopRequested.load(); });
+			lastAccess = static_cast<int>(config["game/webserver_access"].ui());
+		}
+		if (m_stopRequested) break;
+		// Serve on the current configuration. This returns when the server is
+		// stopped — by WatchAccess() when the access setting changes, or by
+		// ~WebServer() during shutdown. StartServer() handles port retries and the
+		// fallback port.
+		StartServer(0, false);
+		if (m_stopRequested) break;
+		// The serve loop returned without a shutdown request. If the access setting
+		// changed, loop back to rebind on the new setting (the wait loop above only
+		// blocks while the setting is 0, so a non-zero change rebinds immediately).
+		// If it did not change, the server is unavailable for a reason a restart
+		// cannot fix (e.g. a taken port), so end the server thread, as before.
+		int const access = static_cast<int>(config["game/webserver_access"].ui());
+		if (access == lastAccess) break;
+	}
+}
+
+/// Polls the access setting and stops the current listener when it changes, so that
+/// RunServer() restarts the server on the new interface (issue #1161).
+void WebServer::WatchAccess() {
+	int lastAccess = static_cast<int>(config["game/webserver_access"].ui());
+	while (!m_stopRequested) {
+		// Wait for the setting to change, waking early on shutdown.
+		{
+			std::unique_lock<std::mutex> lock(m_stopMutex);
+			m_stopCv.wait_for(lock, 500ms, [this] { return m_stopRequested.load(); });
+		}
+		if (m_stopRequested) break;
+		int const access = static_cast<int>(config["game/webserver_access"].ui());
+		if (access == lastAccess) continue;
+		lastAccess = access;
+		// Stop the current listener so RunServer() restarts the server on the new
+		// setting. If access became 0 (disabled), there may be no listener to stop;
+		// RunServer() then stops restarting on its own.
+		std::lock_guard<std::mutex> lock(m_serverMutex);
+		if (m_server) {
+			try {
+				m_server->stop();
+			} catch (const std::exception& e) {
+				SpdLogger::error(LogSystem::WEBSERVER, "Error stopping webserver listener. Exception={}.", e.what());
+			}
+		}
 	}
 }
 
@@ -189,6 +248,9 @@ WebServer::~WebServer() {
 	}
 	if (m_serverThread && m_serverThread->joinable()) {
 		m_serverThread->join();
+	}
+	if (m_watchThread && m_watchThread->joinable()) {
+		m_watchThread->join();
 	}
 }
 
