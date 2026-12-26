@@ -46,7 +46,7 @@ private:
 	void manageSharedKey(input::NavEvent const& event); ///< same behaviour for jukebox and normal mode
 	bool isGridView() const; ///< is the grid view selected in the configuration (instead of the classic one)?
 	void gridMove(int diff); ///< move the selection by diff songs, stopping at both ends of the list
-	bool gridMoveRow(int dir); ///< move the selection to the row above (-1) or below (1); returns false if there is none
+	void gridMoveRow(int dir, bool wrap); ///< move the selection to the row above (-1) or below (1); at the end of the list, continue at the other end if wrap is set
 	void toggleView(); ///< switch between the classic view and the grid view
 	void animateGrid(); ///< move the scrolling and the highlight of the grid towards the current song
 	void updateGridCovers(int first, int last); ///< preload the covers around the songs [first, last) of the grid, and free the covers that are far away

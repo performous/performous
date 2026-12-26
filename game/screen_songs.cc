@@ -166,18 +166,12 @@ void ScreenSongs::manageEvent(input::NavEvent const& event) {
 	}
 	else if (event.menu == input::NavMenu::B_PREV) {
 		if (m_menu.isOpen()) m_menu.move(-1);
-		else if (isGridView() && m_menuPos == 1 /* Cover browser */) {
-			// Leave the grid from the first row, but not when the key is being held down
-			if (!gridMoveRow(-1) && event.repeat == 0) ++m_menuPos;
-		}
+		else if (isGridView()) gridMoveRow(-1, event.repeat == 0);  // Stop at the first row when the key is being held down
 		else if (m_menuPos < 4) ++m_menuPos;
 	}
 	else if (event.menu == input::NavMenu::B_NEXT) {
 		if (m_menu.isOpen()) m_menu.move(1);
-		else if (isGridView() && m_menuPos == 1 /* Cover browser */) {
-			// Leave the grid from the last row, but not when the key is being held down
-			if (!gridMoveRow(1) && event.repeat == 0) --m_menuPos;
-		}
+		else if (isGridView()) gridMoveRow(1, event.repeat == 0);  // Stop at the last row when the key is being held down
 		else if (m_menuPos > 0) --m_menuPos;
 	}
 }
@@ -459,12 +453,16 @@ void ScreenSongs::gridMove(int diff) {
 	m_songs.setToTarget(clamp(static_cast<int>(m_songs.currentId()) + diff, 0, last));
 }
 
-bool ScreenSongs::gridMoveRow(int dir) {
+void ScreenSongs::gridMoveRow(int dir, bool wrap) {
+	m_menuPos = 1;  // Back to the songs, if an option was selected
 	int const last = static_cast<int>(m_songs.size()) - 1;
 	int const row = static_cast<int>(m_songs.currentId()) / GRID_COLS + dir;
-	if (row < 0 || row > last / GRID_COLS) return false;
-	gridMove(dir * GRID_COLS);  // The last row may be shorter: then the last song is selected
-	return true;
+	if (row < 0) {
+		if (wrap) m_songs.setToTarget(last);
+	} else if (row > last / GRID_COLS) {
+		if (wrap) m_songs.setToTarget(0);
+	}
+	else gridMove(dir * GRID_COLS);  // The last row may be shorter: then the last song is selected
 }
 
 void ScreenSongs::toggleView() {
