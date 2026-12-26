@@ -48,6 +48,7 @@ private:
 	void gridMove(int diff); ///< move the selection by diff songs, stopping at both ends of the list
 	bool gridMoveRow(int dir); ///< move the selection to the row above (-1) or below (1); returns false if there is none
 	void toggleView(); ///< switch between the classic view and the grid view
+	void updateGridCovers(int first, int last); ///< preload the covers around the songs [first, last) of the grid, and free the covers that are far away
 	void drawGridBackground(); ///< darken the left side of the screen, where drawGridPanel() writes
 	void drawGridPanel(std::string const& hiscore, std::string const& help); ///< draw the texts of the grid view: song information at the left, help below the covers
 	std::string getGridStatus() const; ///< position in the song list and active search, filter and sort order

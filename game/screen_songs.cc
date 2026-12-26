@@ -20,6 +20,7 @@
 #include <iomanip>
 #include <mutex>
 #include <sstream>
+#include <unordered_set>
 
 static const double IDLE_TIMEOUT = 35.0; // seconds
 
@@ -595,6 +596,31 @@ void ScreenSongs::drawGrid(double beat) {
 		s.dimensions.middle(left + static_cast<float>(col) * GRID_STEP).screenCenter(top + static_cast<float>(row) * GRID_STEP).fitInside(GRID_COVER, GRID_COVER);
 		s.draw(window);
 	}
+	updateGridCovers(first, last);
+}
+
+void ScreenSongs::updateGridCovers(int first, int last) {
+	// Keep one more page in each direction, so that the next page is usually ready when it is needed
+	int const begin = std::max(first - GRID_PAGE, 0);
+	int const end = std::min(last + GRID_PAGE, static_cast<int>(m_songs.size()));
+	// Preload only when the user is not moving, to not waste time on pages that are just passing by
+	if (m_idleTimer.get() > 0.3) {
+		for (int i = begin; i < end; ++i) getCover(*m_songs[static_cast<unsigned>(i)]);
+	}
+	// Free the covers that are not needed anymore, when there are enough of them to be worth it
+	auto const& playlist = getGame().getCurrentPlayList().getList();
+	if (m_covers.size() <= 4 * GRID_PAGE + 2 * playlist.size()) return;
+	std::unordered_set<fs::path, FsPathHash> needed;
+	auto const addSong = [&needed](Song const& song) {
+		needed.insert(song.cover);
+		needed.insert(song.background);  // getCover() uses it if there is no cover
+	};
+	for (int i = begin; i < end; ++i) addSong(*m_songs[static_cast<unsigned>(i)]);
+	for (auto const& song: playlist) addSong(*song);
+	for (auto it = m_covers.begin(); it != m_covers.end();) {
+		if (needed.count(it->first)) ++it;
+		else it = m_covers.erase(it);  // Destroys the Texture, which frees its memory or cancels its loading
+	}
 }
 
 void ScreenSongs::drawPlaylist(double beat) {
@@ -630,9 +656,9 @@ Texture& ScreenSongs::getCover(Song const& song) {
 	// Fetch cover image from cache or try loading it
 	if (!song.cover.empty()) cover = loadTextureFromMap(song.cover);
 	// Fallback to background image as cover if needed
-	if (!cover && !song.background.empty()) cover = loadTextureFromMap(song.background);
-	// Use empty cover
-	if (!cover) {
+	if ((!cover || cover->empty()) && !song.background.empty()) cover = loadTextureFromMap(song.background);
+	// Use empty cover (also if the image could not be loaded)
+	if (!cover || cover->empty()) {
 		if(song.hasDance()) {
 			cover = m_danceCover.get();
 		} else if(song.hasDrums()) {
