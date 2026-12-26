@@ -16,6 +16,7 @@
 
 #include "aubio/aubio.h"
 
+#include <cmath>
 #include <iostream>
 #include <iomanip>
 #include <mutex>
@@ -37,6 +38,8 @@ namespace {
 	constexpr float GRID_STEP = GRID_COVER + 0.005f;  // Distance between the centers of two covers (cover + gap)
 	constexpr float GRID_RIGHT = 0.48f;  // Right edge of the grid (0 = center of the screen, 0.5 = right edge of the screen)
 	constexpr float GRID_CENTER_Y = -0.0275f;  // Vertical center of the grid, a bit above the center to leave room for the help text
+	constexpr float GRID_ZOOM = 1.3f;  // Size of the current cover, compared to the others
+	constexpr double GRID_ZOOM_TIME = 0.15;  // Seconds that the current cover takes to enlarge
 	constexpr float GRID_PANEL_RIGHT = -0.155f;  // Right edge of the dark panel with the song information
 	constexpr float GRID_STATUS_HEIGHT = 0.21f;  // Space for the song count, search etc. and the playlist, at the bottom of the panel
 }
@@ -57,6 +60,7 @@ void ScreenSongs::enter() {
 	m_menuPos = 1;
 	m_infoPos = 0;
 	m_jukebox = false;
+	m_gridSongs = 0;  // Show the grid without animation
 	reloadGL();
 }
 
@@ -465,6 +469,7 @@ bool ScreenSongs::gridMoveRow(int dir) {
 
 void ScreenSongs::toggleView() {
 	config["game/song_view"].ui() = isGridView() ? VIEW_CLASSIC : VIEW_GRID;
+	m_gridSongs = 0;  // Show the grid without animation
 }
 
 void ScreenSongs::drawGridBackground() {
@@ -575,28 +580,68 @@ void ScreenSongs::drawCovers(double beat) {
 	}
 }
 
-void ScreenSongs::drawGrid(double beat) {
-	auto& window = getGame().getWindow();
+void ScreenSongs::animateGrid() {
 	int const total = static_cast<int>(m_songs.size());
 	int const currentId = static_cast<int>(m_songs.currentId());
-	// Show the page that contains the current song
-	int const first = currentId / GRID_PAGE * GRID_PAGE;  // Integer division drops the remainder
-	int const last = std::min(first + GRID_PAGE, total);
+	// Do not animate when the grid appears or when a search or filter changes the list
+	bool const restart = (total != m_gridSongs);
+	m_gridSongs = total;
+	// Scroll to the page that contains the current song
+	double const target = currentId / GRID_PAGE * GRID_ROWS;  // Integer division drops the remainder
+	m_gridScroll.setTarget(target, restart);
+	double distance = m_gridScroll.get() - target;
+	if (std::abs(distance) > GRID_ROWS) {
+		// After a long jump, scroll only the last page
+		distance = std::copysign(GRID_ROWS, distance);
+		m_gridScroll.setValue(target + distance);
+	}
+	m_gridScroll.setRate(5.0 + 10.0 * std::abs(distance));  // Slow down when arriving
+	// Enlarge the current cover, while the previous one shrinks
+	if (currentId != m_gridCurrent) {
+		m_gridPrevious = m_gridCurrent;
+		m_gridCurrent = currentId;
+		m_gridZoom.setValue(0.0);
+	}
+	m_gridZoom.setRate(1.0 / GRID_ZOOM_TIME);
+	m_gridZoom.setTarget(1.0, restart);
+}
+
+void ScreenSongs::drawGrid(double beat) {
+	auto& window = getGame().getWindow();
+	animateGrid();
+	int const total = static_cast<int>(m_songs.size());
+	float const scroll = static_cast<float>(m_gridScroll.get());
+	float const zoom = smoothstep(static_cast<float>(m_gridZoom.get()));
 	// Center of the top left cover
 	float const left = GRID_RIGHT - 0.5f * GRID_COVER - static_cast<float>(GRID_COLS - 1) * GRID_STEP;
 	float const top = GRID_CENTER_Y - 0.5f * static_cast<float>(GRID_ROWS - 1) * GRID_STEP;
-	for (int i = first; i < last; ++i) {
-		int const col = (i - first) % GRID_COLS;
-		int const row = (i - first) / GRID_COLS;
+	// Draw one cover (highlight: 0 = normal size, 1 = enlarged)
+	auto const drawCover = [&](int i, float brightness, float highlight) {
+		float const col = static_cast<float>(i % GRID_COLS);
+		float const row = static_cast<float>(i / GRID_COLS) - scroll;  // 0 = top row of the screen
+		// While scrolling, fade the rows that go out of the grid
+		float const outside = std::max(-row, row - static_cast<float>(GRID_ROWS - 1));
+		float const alpha = clamp(1.0f - outside);
+		if (alpha <= 0.0f) return;
+		float const size = GRID_COVER * (1.0f + (GRID_ZOOM - 1.0f) * highlight);
 		Texture& s = getCover(*m_songs[static_cast<unsigned>(i)]);
-		// The current cover is highlighted, the others are dimmed
-		float c = 0.5f;
-		if (i == currentId) c = static_cast<float>(m_menuPos == 1 /* Cover browser */ ? beat : 1.0);
-		ColorTrans c1(window, Color(c, c, c));
-		s.dimensions.middle(left + static_cast<float>(col) * GRID_STEP).screenCenter(top + static_cast<float>(row) * GRID_STEP).fitInside(GRID_COVER, GRID_COVER);
+		ColorTrans c1(window, Color(brightness, brightness, brightness, alpha));
+		s.dimensions.middle(left + col * GRID_STEP).screenCenter(top + row * GRID_STEP).fitInside(size, size);
 		s.draw(window);
+	};
+	// The current cover is drawn at the end, because it covers a part of the others
+	int const begin = std::max(static_cast<int>(scroll) * GRID_COLS, 0);
+	int const end = std::min(begin + GRID_PAGE + GRID_COLS, total);  // One more row, visible while scrolling
+	for (int i = begin; i < end; ++i) {
+		if (i != m_gridCurrent && i != m_gridPrevious) drawCover(i, 0.5f, 0.0f);
 	}
-	updateGridCovers(first, last);
+	if (m_gridPrevious >= begin && m_gridPrevious < end) drawCover(m_gridPrevious, 1.0f - 0.5f * zoom, 1.0f - zoom);
+	if (m_gridCurrent >= begin && m_gridCurrent < end) {
+		drawCover(m_gridCurrent, static_cast<float>(m_menuPos == 1 /* Cover browser */ ? beat : 1.0), zoom);
+	}
+	// Prepare the page where the scrolling ends
+	int const first = m_gridCurrent / GRID_PAGE * GRID_PAGE;
+	updateGridCovers(first, std::min(first + GRID_PAGE, total));
 }
 
 void ScreenSongs::updateGridCovers(int first, int last) {

@@ -48,6 +48,7 @@ private:
 	void gridMove(int diff); ///< move the selection by diff songs, stopping at both ends of the list
 	bool gridMoveRow(int dir); ///< move the selection to the row above (-1) or below (1); returns false if there is none
 	void toggleView(); ///< switch between the classic view and the grid view
+	void animateGrid(); ///< move the scrolling and the highlight of the grid towards the current song
 	void updateGridCovers(int first, int last); ///< preload the covers around the songs [first, last) of the grid, and free the covers that are far away
 	void drawGridBackground(); ///< darken the left side of the screen, where drawGridPanel() writes
 	void drawGridPanel(std::string const& hiscore, std::string const& help); ///< draw the texts of the grid view: song information at the left, help below the covers
@@ -83,5 +84,10 @@ private:
 	unsigned m_menuPos;
 	int m_infoPos;
 	bool m_jukebox;
+	AnimValue m_gridScroll; ///< row of songs at the top of the grid (not an integer while scrolling)
+	AnimValue m_gridZoom; ///< highlight of the current cover (0 = normal size, 1 = enlarged)
+	int m_gridCurrent = -1; ///< position of the highlighted song
+	int m_gridPrevious = -1; ///< position of the song that was highlighted before, whose cover is shrinking
+	int m_gridSongs = 0; ///< number of songs when the grid was last drawn (0 = start without animation)
 	Menu m_menu;
 };
