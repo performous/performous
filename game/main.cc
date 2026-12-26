@@ -15,6 +15,9 @@
 #include "graphic/window.hh"
 #include "webcam.hh"
 #include "webserver.hh"
+#ifdef USE_WEBMIKE
+#include "webmike.hh"
+#endif
 
 // Screens
 #include "screen_intro.hh"
@@ -174,6 +177,9 @@ void mainLoop(std::string const& songlist) {
 			g_take_screenshot = false;
 		}
 		gm.updateScreen();  // exit/enter, any exception is fatal error
+#ifdef USE_WEBMIKE
+		webmike::updateColours(audio);  // Phones that joined or left, on any screen but not while singing
+#endif
 		if (benchmarking) prof("misc");
 		tryPart([&] {
 			window.blank();
@@ -210,6 +216,9 @@ void mainLoop(std::string const& songlist) {
 			if (benchmarking) prof("events");
 		});
 	}
+#ifdef USE_WEBMIKE
+	webmike::shutdown();
+#endif
 
 	writeConfig(gm);
 }

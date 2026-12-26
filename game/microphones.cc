@@ -26,6 +26,7 @@ Color getMicrophoneColor(std::string const& name) {
 		return color;
 	}
 	catch(std::out_of_range const&) {
+		if (!name.empty() && name.front() == '#') return Color(name);  // "#rrggbb", e.g. a network microphone's own colour
 		return Color(0.5f, 0.5f, 0.5f, 1.0f);
 	}
 }

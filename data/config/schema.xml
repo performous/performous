@@ -457,6 +457,29 @@ to save the current settings to XML.
 		<short>Pass-through volume ratio</short>
 		<long>How much voice is amplified compared to the music.</long>
 	</entry>
+	<entry name="audio/net_mikes" type="uint" value="0">
+		<limits>
+			<enum>Off</enum>
+			<enum>1</enum>
+			<enum>2</enum>
+			<enum>3</enum>
+			<enum>4</enum>
+			<enum>5</enum>
+			<enum>6</enum>
+			<enum>7</enum>
+			<enum>8</enum>
+			<enum>9</enum>
+			<enum>10</enum>
+			<enum>11</enum>
+			<enum>12</enum>
+			<enum>13</enum>
+			<enum>14</enum>
+			<enum>15</enum>
+			<enum>16</enum>
+		</limits>
+		<short>Network Microphones</short>
+		<long>Phones used as microphones over the local network, in their web browsers. Open the address shown on the main menu on a phone, or scan its code.</long>
+	</entry>
 	<entry name="audio/suppress_center_channel" type="bool" value="false">
 		<short>Suppress center channel</short>
 		<long>Suppress audio of center channel (e.g. vocals).</long>

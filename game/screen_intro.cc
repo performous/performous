@@ -10,6 +10,9 @@
 #include "menu.hh"
 #include "game.hh"
 #include "graphic/color_trans.hh"
+#ifdef USE_WEBMIKE
+#include "webmike.hh"
+#endif
 
 #include <SDL_timer.h>
 
@@ -171,6 +174,9 @@ void ScreenIntro::draw() {
 	}
 	// Menu
 	draw_menu_options();
+#ifdef USE_WEBMIKE
+	webmike::updateMicrophones(m_audio);  // Its setting only changes here, in the main menu
+#endif
 	draw_webserverNotice();
 }
 
@@ -202,6 +208,9 @@ void ScreenIntro::populateMenu() {
 					continue;
 				}
 #endif
+#ifndef USE_WEBMIKE
+				if (item == "audio/net_mikes") continue;
+#endif
 				ConfigItem& c = config[item];
 				opts.emplace_back(MenuOption(c.getShortDesc(), c.getLongDesc()));
 				opts.back().changer(c);
@@ -218,7 +227,8 @@ void ScreenIntro::populateMenu() {
 }
 
 #ifdef USE_WEBSERVER
-/// The webserver notice blinks for MESSAGE_PERIOD: on for some seconds, then off for the same
+/// The webserver notice blinks for MESSAGE_PERIOD: on for some seconds, then off for the same. While the network
+/// microphones are on, their notice fills the off phases; on its own it stays up, so that phones have time to scan it.
 void ScreenIntro::draw_webserverNotice() {
 	if(m_webserverNoticeTimeout.get() == 0) {
 		m_drawNotice = !m_drawNotice;
@@ -228,7 +238,12 @@ void ScreenIntro::draw_webserverNotice() {
 		auto const message = getGame().subscribeWebserverMessages();
 		// A QR code only if the phone that scans it can connect
 		draw_notice(_("Webserver active!\nConnect to this computer"), message.text, message.reachable ? message.text : std::string());
+		return;
 	}
+#ifdef USE_WEBMIKE
+	if (auto const notice = webmike::menuNotice())
+		draw_notice(_("Net Microphones Active"), notice->address, notice->reachable ? notice->address : std::string());
+#endif
 }
 
 void ScreenIntro::draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText) {

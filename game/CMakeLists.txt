@@ -254,6 +254,31 @@ if(HttpLib_FOUND)
 	add_definitions("-DUSE_WEBSERVER")
 endif()
 
+# Phones as microphones, in their web browsers (webmike.cc): a second server, on HTTPS, since browsers give the
+# microphone only to secure pages. Needs the webserver's cpp-httplib, with OpenSSL 3 for its TLS.
+set(ENABLE_WEBMIKE AUTO CACHE STRING "Phones as microphones, in their web browsers")
+set_property(CACHE ENABLE_WEBMIKE PROPERTY STRINGS AUTO ON OFF)
+if(HttpLib_FOUND AND ENABLE_WEBMIKE)
+	find_package(OpenSSL 3)
+	if(OpenSSL_FOUND AND NOT HttpLib_LIBRARY)
+		# A header-only cpp-httplib: its TLS is turned on here. A prebuilt one (HttpLib_LIBRARY) needs its own.
+		target_compile_definitions(performous PRIVATE CPPHTTPLIB_OPENSSL_SUPPORT)
+	endif()
+	if(OpenSSL_FOUND AND (NOT HttpLib_LIBRARY OR "CPPHTTPLIB_OPENSSL_SUPPORT" IN_LIST _httplib_defs))
+		target_link_libraries(performous PRIVATE OpenSSL::SSL OpenSSL::Crypto)
+		target_compile_definitions(performous PRIVATE USE_WEBMIKE)
+		message(STATUS "Web microphones: Enabled")
+	elseif(ENABLE_WEBMIKE STREQUAL "AUTO")
+		message(STATUS "Web microphones: Disabled (needs OpenSSL 3, and cpp-httplib with OpenSSL support)")
+	else()
+		message(FATAL_ERROR "Web microphones need OpenSSL 3, and cpp-httplib with OpenSSL support")
+	endif()
+elseif(NOT ENABLE_WEBMIKE)
+	message(STATUS "Web microphones: Disabled (explicitly disabled)")
+else()
+	message(STATUS "Web microphones: Disabled (needs the webserver)")
+endif()
+
 # QR codes on screen (the webserver's address), with Nayuki's qrcodegen:
 #   AUTO: (default) only if qrcodegen is installed; nothing is downloaded.
 #   ON:   required; if it is not installed, a pinned copy is downloaded and SHA-256 verified (FindQrCodeGen.cmake).

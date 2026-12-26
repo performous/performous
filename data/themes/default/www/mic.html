@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Performous microphone</title>
+<style>
+  :root {
+    --paper: #f6f5f2; --ink: #2e2e30; --dim: #77777c; --panel: #ffffff;
+    --shade-hi: #ffffff; --shade-mid: #e4e4e4; --shade-lo: #b9b9bc; --dots: #a2a2a6;
+    --ok: #2ea44f; --bad: #d1242f; --wait: #c28a00; --off: #a6a6aa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #17181b; --ink: #e9e9ec; --dim: #9a9aa2; --panel: #202226;
+      --shade-hi: #6b6e75; --shade-mid: #45484e; --shade-lo: #2c2e33; --dots: #24262a;
+      --ok: #3fb950; --bad: #f85149; --wait: #e3b341; --off: #6e7178;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column; align-items: center;
+    height: 100vh; height: 100dvh; overflow: hidden;
+    padding: env(safe-area-inset-top) 12px calc(14px + env(safe-area-inset-bottom));
+    background: var(--paper); color: var(--ink);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+
+  /* ---- The microphone ---- */
+  #mic { flex: 1 1 auto; min-height: 0; width: 100%; display: block; }
+  #mic .line { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  #mic .s-hi { stop-color: var(--shade-hi); } #mic .s-mid { stop-color: var(--shade-mid); } #mic .s-lo { stop-color: var(--shade-lo); }
+  #mic .dot { fill: var(--dots); }
+  #mic .wave { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; opacity: 0; transition: opacity .08s linear; }
+  #note { font: 700 19px system-ui, sans-serif; fill: var(--ink); }
+  #switch { cursor: pointer; outline: none; }
+  #switch:focus-visible #track { stroke-width: 7; }
+  #track { stroke: var(--ink); stroke-width: 4; fill: var(--off); transition: fill .2s; }
+  #knob { fill: var(--panel); stroke: var(--ink); stroke-width: 4; transition: transform .18s cubic-bezier(.3, 1.4, .6, 1); }
+  #mic.on #knob { transform: translateY(-24px); }
+  #mic.live #track { fill: var(--ok); }
+  #mic.connecting #track { fill: var(--wait); animation: pulse 1.2s ease-in-out infinite; }
+  #mic.error #track { fill: var(--bad); }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  #status { margin: 2px 0 12px; color: var(--dim); font-size: 15px; text-align: center; min-height: 1.4em; }
+
+  /* ---- The buttons under it ---- */
+  #buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .pill {
+    font: 600 15px system-ui, sans-serif; font-size: min(15px, 3.8vw); color: var(--ink); background: var(--panel);
+    border: 2.5px solid var(--ink); border-radius: 999px; padding: 9px 13px; cursor: pointer;
+    box-shadow: 0 3px 0 var(--ink); transition: transform .06s, box-shadow .06s;
+  }
+  .pill:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  .badge { display: inline-block; min-width: 1em; margin-right: 5px; font-weight: 800; }
+  .ok > .badge, .badge.ok { color: var(--ok); }
+  .bad > .badge, .badge.bad { color: var(--bad); }
+  .badge.wait { color: var(--wait); } .badge.none { color: var(--off); }
+
+  /* ---- Popups ---- */
+  .sheet {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(0, 0, 0, .35); z-index: 10;
+  }
+  .sheet.open { display: flex; }
+  .panel {
+    width: 100%; max-width: 560px; max-height: 82vh; overflow: auto; user-select: text;
+    background: var(--panel); border: 2.5px solid var(--ink); border-radius: 20px;
+    box-shadow: 0 5px 0 var(--ink); padding: 14px 18px 18px;
+  }
+  .panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .panel h2 { font-size: 18px; margin: 0; }
+  .close { font-size: 22px; line-height: 1; padding: 4px 12px; box-shadow: none; }
+  ul.checks { list-style: none; padding: 0; margin: 0; }
+  ul.checks li {
+    display: grid; grid-template-columns: 1.2em 1fr auto; column-gap: 6px; align-items: baseline;
+    padding: 6px 0; border-bottom: 1px solid var(--shade-mid);
+  }
+  ul.checks li.small { display: block; }
+  ul.checks li:last-child { border-bottom: 0; }
+  li::before { font-weight: 800; min-width: 1em; }
+  li.ok::before { content: "✓"; color: var(--ok); }
+  li.bad::before { content: "✗"; color: var(--bad); }
+  li.wait::before { content: "…"; color: var(--wait); }
+  .label { grid-column: 2; }
+  .detail { grid-column: 2 / 4; color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+  .retry { grid-column: 3; font-size: 13px; padding: 2px 10px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  input { font: inherit; color: inherit; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: 6px 10px; }
+  #swatch { width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 50%; background: var(--off); }
+  .small { color: var(--dim); font-size: 13px; }
+  #bigNote { font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #level { height: 10px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 6px 0 10px; }
+  #level div { height: 100%; width: 0; background: var(--ok); }
+  #trace { width: 100%; height: 150px; border: 2px solid var(--ink); border-radius: 12px; display: block; }
+  #log { font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  #early, noscript p { margin: 8px 0 0; text-align: center; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<noscript>
+  <p>JavaScript is turned off in this browser. This microphone needs it: turn it on and reload the page.</p>
+</noscript>
+<p id="early">Starting… If this stays, this browser could not run the page's script.</p>
+
+<script>
+// Deliberately old JavaScript (ES5), so that it runs in browsers too old for the main script below: it reports
+// errors, including the main script failing to parse, to the server, and says on the page what went wrong.
+(function () {
+  function post(obj) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open('POST', '/report', true);
+      x.setRequestHeader('Content-Type', 'application/json');
+      x.send(JSON.stringify(obj));
+    } catch (e) {}
+  }
+  window.webmikePost = post;
+  window.onerror = function (msg, file, line) {
+    post({ t: 'error', msg: msg + ' (' + file + ':' + line + ')' });
+  };
+  setTimeout(function () {
+    if (window.webmikeStarted) return;
+    document.getElementById('early').textContent =
+      'This browser could not run the page\'s script: it is probably too old. ' + navigator.userAgent;
+    post({ t: 'error', msg: 'the main script did not run (too old a browser?): ' + navigator.userAgent });
+  }, 3000);
+})();
+</script>
+
+<svg id="mic" viewBox="0 0 240 400" role="img" aria-label="Microphone">
+  <defs>
+    <radialGradient id="headShade" cx="38%" cy="30%" r="75%">
+      <stop offset="0" class="s-hi"/><stop offset=".55" class="s-mid"/><stop offset="1" class="s-lo"/>
+    </radialGradient>
+    <linearGradient id="bodyShade" x1="0" x2="1">
+      <stop offset="0" class="s-lo"/><stop offset=".32" class="s-hi"/><stop offset=".62" class="s-mid"/><stop offset="1" class="s-lo"/>
+    </linearGradient>
+    <linearGradient id="bandShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" class="s-mid"/><stop offset="1" class="s-lo"/>
+    </linearGradient>
+    <pattern id="grille" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45 120 100)">
+      <circle class="dot" cx="5.5" cy="5.5" r="2.3"/>
+    </pattern>
+    <clipPath id="headClip"><circle cx="120" cy="100" r="59"/></clipPath>
+  </defs>
+
+  <!-- Sound waves, which follow the level -->
+  <path class="wave" id="w0l" d="M47 80 Q38 100 47 120"/>
+  <path class="wave" id="w1l" d="M33 67 Q19 100 33 133"/>
+  <path class="wave" id="w2l" d="M19 54 Q0 100 19 146"/>
+  <path class="wave" id="w0r" d="M193 80 Q202 100 193 120"/>
+  <path class="wave" id="w1r" d="M207 67 Q221 100 207 133"/>
+  <path class="wave" id="w2r" d="M221 54 Q240 100 221 146"/>
+
+  <!-- Cable -->
+  <path class="line" d="M120 366 C120 382 138 382 146 390 S150 400 150 404"/>
+
+  <!-- Handle -->
+  <path d="M80 190 H160 L149 342 Q146 368 120 368 Q94 368 91 342 Z" fill="url(#bodyShade)"/>
+  <path class="line" d="M80 190 H160 L149 342 Q146 368 120 368 Q94 368 91 342 Z"/>
+  <path d="M96 300 Q99 336 108 350" fill="none" stroke="var(--shade-hi)" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+
+  <!-- Head -->
+  <circle cx="120" cy="100" r="68" fill="url(#headShade)"/>
+  <rect x="50" y="30" width="140" height="140" fill="url(#grille)" clip-path="url(#headClip)" opacity=".75"/>
+  <circle class="line" cx="120" cy="100" r="68"/>
+  <ellipse cx="92" cy="66" rx="17" ry="9" transform="rotate(-35 92 66)" fill="var(--shade-hi)" opacity=".85"/>
+
+  <!-- Collar, with the note sung -->
+  <rect x="70" y="158" width="100" height="36" rx="15" fill="url(#bandShade)"/>
+  <rect class="line" x="70" y="158" width="100" height="36" rx="15"/>
+  <text id="note" x="120" y="183" text-anchor="middle"></text>
+
+  <!-- The on/off switch -->
+  <g id="switch" role="switch" tabindex="0" aria-checked="false" aria-label="Microphone on or off">
+    <rect x="86" y="208" width="68" height="94" fill="transparent"/>
+    <rect id="track" x="104" y="220" width="32" height="70" rx="16"/>
+    <circle id="knob" cx="120" cy="267" r="12"/>
+  </g>
+</svg>
+
+<div id="status" aria-live="polite"></div>
+
+<nav id="buttons">
+  <button class="pill" data-open="browserSheet"><span class="badge none" id="browserBadge">•</span>Browser</button>
+  <button class="pill" data-open="sessionSheet"><span class="badge none" id="sessionBadge">•</span>Session</button>
+  <button class="pill" data-open="pitchSheet">Pitch</button>
+  <button class="pill" data-open="logSheet">Log</button>
+</nav>
+
+<div class="sheet" id="browserSheet" role="dialog" aria-modal="true" aria-labelledby="browserTitle">
+  <div class="panel">
+    <header><h2 id="browserTitle">Browser</h2><button class="pill close" aria-label="Close">×</button></header>
+    <ul class="checks" id="checks"></ul>
+  </div>
+</div>
+
+<div class="sheet" id="sessionSheet" role="dialog" aria-modal="true" aria-labelledby="sessionTitle">
+  <div class="panel">
+    <header><h2 id="sessionTitle">Session</h2><button class="pill close" aria-label="Close">×</button></header>
+    <div class="row">
+      <input id="name" value="Web Mike" maxlength="24" size="12" aria-label="Name">
+      <span id="swatch" aria-hidden="true"></span>
+      <span class="small" id="welcome"></span>
+    </div>
+    <ul class="checks" id="session"><li class="small" id="notStarted">Not started: turn the microphone on.</li></ul>
+  </div>
+</div>
+
+<div class="sheet" id="pitchSheet" role="dialog" aria-modal="true" aria-labelledby="pitchTitle">
+  <div class="panel">
+    <header><h2 id="pitchTitle">Pitch</h2><button class="pill close" aria-label="Close">×</button></header>
+    <div class="row"><span id="bigNote">-</span><span class="small" id="hz"></span></div>
+    <div id="level"><div></div></div>
+    <canvas id="trace"></canvas>
+    <p class="small" id="stats">Performous's figures appear here once connected.</p>
+  </div>
+</div>
+
+<div class="sheet" id="logSheet" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+  <div class="panel">
+    <header><h2 id="logTitle">Log</h2><button class="pill close" aria-label="Close">×</button></header>
+    <pre id="log"></pre>
+  </div>
+</div>
+
+<script>
+'use strict';
+window.webmikeStarted = true;
+document.getElementById('early').remove();
+const $ = (id) => document.getElementById(id);
+const t0 = performance.now();
+const logLines = [];
+let ws = null, linkUp = false;
+
+function log(msg, toGame = true) {
+  const line = `${((performance.now() - t0) / 1000).toFixed(2).padStart(7)}  ${msg}`;
+  logLines.push(line);
+  if (logLines.length > 300) logLines.shift();
+  if ($('logSheet').classList.contains('open')) showLog();
+  if (toGame && linkUp) ws.send(JSON.stringify({ t: 'log', msg }));
+}
+function showLog() { $('log').textContent = logLines.join('\n'); }
+
+// ---------- Popups ----------
+
+let openSheet = null;
+function open(id) {
+  close();
+  openSheet = $(id);
+  openSheet.classList.add('open');
+  if (id === 'logSheet') showLog();
+  openSheet.querySelector('.close').focus();
+}
+function close() {
+  if (!openSheet) return;
+  openSheet.classList.remove('open');
+  openSheet = null;
+}
+document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => open(b.dataset.open); });
+document.querySelectorAll('.sheet').forEach((s) => {
+  s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('.close')) close(); });
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+// ---------- Check lists ----------
+
+// A row: a tick, a cross or an ellipsis, the label, a detail, and a Retry button when retrying could help
+function setItem(li, state, detail, retry) {
+  li.className = state;
+  const label = document.createElement('span');
+  label.className = 'label';
+  label.textContent = li.dataset.label;
+  li.replaceChildren(label);
+  if (retry && state === 'bad') {
+    const b = document.createElement('button');
+    b.className = 'pill retry';
+    b.textContent = 'Retry';
+    b.onclick = () => { close(); refused = false; switchOn(); };
+    li.append(b);
+  }
+  if (detail) { const s = document.createElement('span'); s.className = 'detail'; s.textContent = detail; li.append(s); }
+}
+function item(list, label, state, detail, retry) {
+  const li = document.createElement('li');
+  li.dataset.label = label;
+  setItem(li, state, detail, retry);
+  $(list).append(li);
+  return li;
+}
+function setBadge(id, state) {
+  const b = $(id);
+  b.className = 'badge ' + state;
+  b.textContent = { ok: '✓', bad: '✗', wait: '…', none: '•' }[state];
+}
+
+// ---------- Browser checks ----------
+
+const report = { t: 'checks', ua: navigator.userAgent, page: location.protocol, checks: {} };
+function check(name, ok, detail = '') {
+  report.checks[name] = ok;
+  item('checks', name, ok ? 'ok' : 'bad', detail);
+  setBadge('browserBadge', Object.values(report.checks).includes(false) ? 'bad' : 'ok');
+  return ok;
+}
+
+// To Performous, before there is any connection, so that a browser that fails early still says why
+// (window.webmikePost is the ES5 bootstrap's, which also reports script errors)
+const postReport = window.webmikePost;
+window.addEventListener('unhandledrejection', (e) => postReport({ t: 'error', msg: 'unhandled: ' + (e.reason?.message || e.reason) }));
+
+// The standard microphone API, or the prefixed one of older browsers
+const legacyGetUserMedia = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+const micApi = navigator.mediaDevices?.getUserMedia ? 'navigator.mediaDevices.getUserMedia'
+  : legacyGetUserMedia ? 'legacy navigator.getUserMedia' : '';
+function getMicrophone(constraints) {
+  if (navigator.mediaDevices?.getUserMedia) return navigator.mediaDevices.getUserMedia(constraints);
+  if (legacyGetUserMedia) return new Promise((ok, fail) => legacyGetUserMedia.call(navigator, constraints, ok, fail));
+  return Promise.reject(new Error(window.isSecureContext
+    ? 'this browser has no microphone API'
+    : `the browser offers the microphone only to https:// pages, and this one is ${location.protocol}//`));
+}
+
+check('JavaScript, with modern syntax (ES2020)', true, 'this script parsed and ran');
+check('Secure context (needed for the microphone)', window.isSecureContext, location.protocol + '//' + location.host);
+check('Microphone API (getUserMedia)', !!micApi, micApi || (window.isSecureContext ? 'missing' : 'hidden: not a secure context'));
+const AC = window.AudioContext || window.webkitAudioContext;
+check('Web Audio (AudioContext)', !!AC, AC && !window.AudioContext ? 'prefixed only: webkitAudioContext' : '');
+check('AudioWorklet', typeof AudioWorkletNode !== 'undefined');
+check('WebSocket', typeof WebSocket !== 'undefined');
+check('BigInt and 64-bit DataView (pitch packets)', typeof BigInt === 'function' && typeof DataView.prototype.setBigInt64 === 'function');
+
+// A pitch packet: u8 1, u8 1, u16 frames, u32 the first frame's number, then for each frame i64 µs, f32 Hz, f32 dB;
+// little-endian
+function encodePitch(firstSeq, frames) {
+  const b = new ArrayBuffer(8 + 16 * frames.length), v = new DataView(b);
+  v.setUint8(0, 1); v.setUint8(1, 1); v.setUint16(2, frames.length, true); v.setUint32(4, firstSeq >>> 0, true);
+  frames.forEach((f, i) => {
+    const o = 8 + 16 * i;
+    v.setBigInt64(o, BigInt(Math.round(f.us)), true);
+    v.setFloat32(o + 8, f.hz, true);
+    v.setFloat32(o + 12, f.db, true);
+  });
+  return b;
+}
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+check('Pitch packets come out right',
+  hex(new Uint8Array(encodePitch(41, [{ us: 1000000, hz: 220, db: -30.5 }, { us: 1010000, hz: 0, db: -200 }]))) ===
+  '010102002900000040420f000000000000005c430000f4c150690f000000000000000000000048c3');
+check('Screen Wake Lock', 'wakeLock' in navigator, 'wakeLock' in navigator ? '' : 'the screen may turn off while singing');
+postReport(report);
+
+// ---------- Session ----------
+
+// The address Performous shows ends in #CODE; after it, &autostart and &mutetest are for testing (see the end)
+const hashParts = location.hash.slice(1).split('&');
+const code = /^[0-9A-Za-z]+$/.test(hashParts[0]) ? hashParts[0].toUpperCase() : '';
+// This page's own id, so that it gets its microphone (and colour) back when it connects again. One per tab (and kept
+// when the tab reloads): two tabs are two microphones, rather than taking one from each other. The name is kept for all.
+const kept = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch {} return null; };
+const phoneId = kept(sessionStorage, 'webmike.phone') || Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+kept(sessionStorage, 'webmike.phone', phoneId);
+$('name').value = kept(localStorage, 'webmike.name') || $('name').value;
+$('name').addEventListener('change', () => kept(localStorage, 'webmike.name', $('name').value));
+
+let ctx, stream, wakeLock, watchdog, reconnectTimer;
+let on = false, started = false, starting = false;
+let refusal = null, refused = false;  // Performous's error when it turned this phone away; final: do not try again
+let lastPing = 0, seq = 0, lastFrame = 0, stallReported = false, level = 0, note = '', colour = '';
+let pending = [];           // frames not sent yet, {us, hz, db}
+const trace = [];           // {ms, hz}, the last 6 s
+const steps = {};
+// Steps that a Retry can fix: a permission granted since, a file that failed to load, Performous back again
+const RETRYABLE = new Set(['Microphone', 'Audio analysis', 'Screen kept on', 'Connection to Performous', 'Microphone in Performous']);
+
+function step(name, state, detail) {
+  $('notStarted')?.remove();
+  if (!steps[name]) steps[name] = item('session', name, state, detail, RETRYABLE.has(name));
+  else setItem(steps[name], state, detail, RETRYABLE.has(name));
+  steps[name].dataset.state = state;
+  render();
+}
+const anyStep = (state) => Object.values(steps).some((li) => li.dataset.state === state);
+
+// The switch: off at first; the first time on starts everything, after that it mutes and unmutes
+const track = () => stream?.getAudioTracks()[0];
+function switchOn() {
+  on = true;
+  if (track()) track().enabled = true;
+  pending = [];
+  sendState();
+  render();
+  run();
+}
+function switchOff() {
+  on = false;
+  if (track()) track().enabled = false;
+  sendState();
+  render();
+}
+function toggle() { if (on) switchOff(); else switchOn(); }
+$('switch').addEventListener('click', toggle);
+$('switch').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
+
+function sendState() {
+  if (linkUp) ws.send(JSON.stringify({ t: 'state', muted: !on }));
+}
+
+// What the microphone and the status line show
+function render() {
+  const live = on && linkUp && performance.now() - lastFrame < 1000;
+  const mic = $('mic');
+  mic.classList.toggle('on', on);
+  mic.classList.toggle('error', on && anyStep('bad'));
+  mic.classList.toggle('live', live && !anyStep('bad'));
+  mic.classList.toggle('connecting', on && !live && !anyStep('bad'));
+  $('switch').setAttribute('aria-checked', String(on));
+  const bad = Object.entries(steps).find(([, li]) => li.dataset.state === 'bad');
+  $('status').textContent =
+    !code ? 'Open the address that Performous shows, or scan its code' :
+    !on && !started ? 'Tap the switch to start' :
+    !on ? (linkUp ? 'Muted' : 'Muted, not connected') :
+    bad ? `${bad[0]} failed: see Session` :
+    live ? 'Live' : 'Connecting…';
+  setBadge('sessionBadge', !Object.keys(steps).length ? 'none' : anyStep('bad') ? 'bad' : linkUp && started ? 'ok' : 'wait');
+}
+
+async function run() {
+  if (starting) return;
+  starting = true;
+  try { await start(); } catch (e) {
+    const msg = `${e.name || 'Error'}: ${e.message || e}`;
+    log('error: ' + msg);
+    postReport({ t: 'error', msg: 'start failed: ' + msg });
+  } finally { starting = false; render(); }
+}
+
+// Each part is done once; what failed is tried again by the next run()
+async function start() {
+  // 1. Microphone, with the browser's voice processing off
+  if (!stream) {
+    step('Microphone', 'wait');
+    try {
+      stream = await getMicrophone({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+      });
+    } catch (e) {
+      const hint = e.name === 'NotAllowedError' ? ' (if the browser stopped asking, allow the microphone in its site settings)' : '';
+      step('Microphone', 'bad', `${e.name}: ${e.message}${hint}`);
+      throw e;
+    }
+    const t = track();
+    t.enabled = on;
+    step('Microphone', 'ok', t.label);
+    log('track settings ' + JSON.stringify(t.getSettings()), false);
+    t.onended = () => { log('microphone track ended'); stream = null; step('Microphone', 'bad', 'the microphone stopped'); };
+    t.onmute = () => log('microphone track muted (by the system)');
+    t.onunmute = () => log('microphone track unmuted');
+  }
+
+  // 2. Audio graph: microphone -> pitch worklet (-> silent output, so every browser keeps it running). Kept only
+  //    once all of it works: a half-made one (the worklet failed to load, say) is closed, and the next run tries again
+  if (!ctx) {
+    step('Audio analysis', 'wait');
+    const c = new AC({ latencyHint: 'interactive' });
+    try {
+      await c.audioWorklet.addModule('mic-worklet.js');
+      const node = new AudioWorkletNode(c, 'pitch');
+      const mute = c.createGain();
+      mute.gain.value = 0;
+      c.createMediaStreamSource(stream).connect(node).connect(mute).connect(c.destination);
+      node.port.onmessage = (e) => onFrame(e.data);
+      log('audio context ' + c.state + ', resuming', false);
+      await Promise.race([c.resume(), new Promise((_, fail) =>
+        setTimeout(() => fail(new Error(`the audio context did not start (state ${c.state})`)), 3000))]);
+    } catch (e) {
+      c.close().catch(() => {});
+      step('Audio analysis', 'bad', `${e.name}: ${e.message}`);
+      throw e;
+    }
+    ctx = c;
+    step('Audio analysis', 'ok', `${ctx.sampleRate} Hz, baseLatency ${fmtS(ctx.baseLatency)}, outputLatency ${fmtS(ctx.outputLatency)}`);
+    ctx.onstatechange = () => log('audio context ' + ctx.state);
+  }
+
+  // 3. Keep the screen on
+  if ('wakeLock' in navigator && !wakeLock) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      step('Screen kept on', 'ok');
+      wakeLock.onrelease = () => { wakeLock = null; log('wake lock released'); };
+    } catch (e) { step('Screen kept on', 'bad', `${e.name}: ${e.message}`); }
+  }
+
+  started = true;
+  if (!ws) connect();
+}
+const fmtS = (s) => (typeof s === 'number' ? (s * 1000).toFixed(1) + ' ms' : 'n/a');
+
+// 4. The connection to Performous: a WebSocket back to the server that sent this page. Muted or not, it stays
+//    connected, and connects again when the connection is lost.
+function connect() {
+  clearTimeout(reconnectTimer);
+  reconnectTimer = null;
+  if (!code) {
+    step('Microphone in Performous', 'bad', 'this address has no code: open the address that Performous shows, or scan its code');
+    return;
+  }
+  const url = `wss://${location.host}/mic`;
+  step('Connection to Performous', 'wait');
+  step('Microphone in Performous', 'wait');
+  refusal = null;
+  const sock = ws = new WebSocket(url);
+  sock.binaryType = 'arraybuffer';
+  sock.onopen = () => {
+    step('Connection to Performous', 'ok', url);
+    sock.send(JSON.stringify({ t: 'hello', code, name: $('name').value, phone: phoneId }));
+    lastPing = performance.now();
+    clearInterval(watchdog);
+    watchdog = setInterval(tick, 500);
+  };
+  sock.onerror = () => log('WebSocket error', false);
+  sock.onclose = (e) => {
+    if (ws !== sock) return;
+    log(`connection closed (${e.code})`, false);
+    clearInterval(watchdog);
+    ws = null;
+    const was = linkUp;
+    linkUp = false;
+    $('swatch').style.background = '';
+    $('welcome').textContent = '';
+    if (!refusal) step('Connection to Performous', 'bad', was ? 'the connection was lost' : 'could not connect to Performous');
+    if (steps['Microphone in Performous'].dataset.state !== 'bad') step('Microphone in Performous', 'wait');
+    reconnectLater();
+  };
+  sock.onmessage = (e) => onMessage(JSON.parse(e.data));
+}
+
+function reconnectLater() {
+  if (!started || reconnectTimer || refused) return;
+  log('connecting again in 3 s', false);
+  reconnectTimer = setTimeout(() => { reconnectTimer = null; if (!ws) connect(); }, 3000);
+}
+
+function tick() {
+  if (performance.now() - lastPing > 3000) {
+    log('no ping from Performous for 3 s', false);
+    ws?.close();
+    return;
+  }
+  if (on && performance.now() - lastFrame > 2000 && !stallReported) {
+    stallReported = true;
+    const t = track();
+    log(`no audio frames for 2 s: audio context ${ctx ? ctx.state : 'not created'}, ` +
+      `microphone ${t ? t.readyState + (t.muted ? ', muted' : '') : 'none'}, page ${document.visibilityState}`);
+    if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
+  }
+  render();
+}
+
+function onMessage(m) {
+  if (m.t === 'ping') {
+    lastPing = performance.now();
+    ws.send(JSON.stringify({ t: 'pong', id: m.id, t1: m.t1 }));
+  } else if (m.t === 'welcome') {
+    linkUp = true;
+    colour = m.colour;
+    log(`welcome: microphone ${m.slot} of ${m.slots}, ${m.colour}`, false);
+    $('swatch').style.background = m.colour;
+    $('welcome').textContent = `Microphone ${m.slot} of ${m.slots}`;
+    step('Microphone in Performous', 'ok', `${m.slot} of ${m.slots}, shown in ${m.colour}`);
+    sendState();
+  } else if (m.t === 'error') {
+    log('Performous: ' + m.msg, false);
+    refusal = m;
+    refused = m.final;
+    step('Microphone in Performous', 'bad', m.msg);
+  } else if (m.t === 'stats') {
+    const rtt = typeof m.rttMs === 'number' && m.rttMs >= 0 ? m.rttMs.toFixed(1) + ' ms' : '?';
+    $('stats').textContent = `Performous receives ${m.fps} frames/s, missed ${m.lost} · round trip ${rtt}`;
+  }
+}
+
+// 5. Frames from the worklet: 100 a second, sent two at a time; nothing when muted, or when the connection is
+//    backed up (what is late is no use).
+function onFrame({ c, hz, db }) {
+  // The context's clock to performance.now(), in µs: when the browser processed the samples
+  const us = (performance.now() - (ctx.currentTime - c / ctx.sampleRate) * 1000) * 1000;
+  lastFrame = performance.now();
+  if (stallReported) { stallReported = false; log('audio frames again'); }
+  if (!on) { show(0, -200); return; }
+  pending.push({ us, hz, db: Math.max(db, -200) });
+  seq++;
+  if (pending.length >= 2) {
+    if (linkUp && ws.bufferedAmount < 4096) ws.send(encodePitch(seq - pending.length, pending));
+    pending = [];
+  }
+  show(hz, db);
+}
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const WAVES = [['w0l', 'w0r'], ['w1l', 'w1r'], ['w2l', 'w2r']];
+let lastShown = 0;
+function show(hz, db) {
+  const now = performance.now();
+  trace.push({ ms: now, hz });
+  while (trace.length && trace[0].ms < now - 6000) trace.shift();
+  if (now - lastShown < 50) return;
+  lastShown = now;
+  if (hz) {
+    const n = Math.round(12 * Math.log2(hz / 440) + 69);
+    note = NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+  } else note = '';
+  level = Math.max(0, Math.min(1, (db + 70) / 60));
+  $('note').textContent = note;
+  WAVES.forEach((pair, i) => {
+    const o = Math.max(0, Math.min(1, (level - i * 0.25) / 0.25));
+    for (const id of pair) $(id).style.opacity = o;
+  });
+  if ($('pitchSheet').classList.contains('open')) {
+    $('bigNote').textContent = note || '-';
+    $('hz').textContent = hz ? hz.toFixed(1) + ' Hz' : '';
+    $('level').firstElementChild.style.width = (level * 100) + '%';
+    draw(now);
+  }
+}
+
+function draw(now) {
+  const cv = $('trace'), dpr = devicePixelRatio || 1;
+  const w = cv.clientWidth * dpr, h = cv.clientHeight * dpr;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  const lo = Math.log2(70), hi = Math.log2(1000);
+  g.fillStyle = colour || getComputedStyle(document.body).color;
+  for (const p of trace) {
+    if (!p.hz) continue;
+    const x = w - ((now - p.ms) / 6000) * w, y = h - ((Math.log2(p.hz) - lo) / (hi - lo)) * h;
+    g.fillRect(x - 1.5 * dpr, y - 1.5 * dpr, 3 * dpr, 3 * dpr);
+  }
+}
+
+document.addEventListener('visibilitychange', async () => {
+  log('page ' + document.visibilityState);
+  if (document.visibilityState === 'visible' && started && !wakeLock && 'wakeLock' in navigator) {
+    try { wakeLock = await navigator.wakeLock.request('screen'); step('Screen kept on', 'ok'); } catch {}
+  }
+});
+
+render();
+
+// For testing with a headless browser: &autostart turns it on; &mutetest also mutes it 3 s later, and unmutes it
+// 3 s after that; &open=<popup id> opens a popup (for screenshots)
+const opening = location.hash.match(/open=(\w+)/);
+if (opening && $(opening[1])?.classList.contains('sheet')) open(opening[1]);
+if (hashParts.includes('autostart')) {
+  switchOn();
+  if (hashParts.includes('mutetest')) {
+    setTimeout(switchOff, 3000);
+    setTimeout(switchOn, 6000);
+  }
+}
+</script>
+</body>
+</html>
