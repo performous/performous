@@ -164,6 +164,7 @@ void ScreenSongs::manageEvent(input::NavEvent const& event) {
 			}
 		}
 	}
+	else if (nav == input::NavButton::OPTIONS) gridNextOption();  // The same as F2, for guitars and dance pads
 	else if (event.menu == input::NavMenu::B_PREV) {
 		if (m_menu.isOpen()) m_menu.move(-1);
 		else if (isGridView()) gridMoveRow(-1, event.repeat == 0);  // Stop at the first row when the key is being held down
@@ -198,7 +199,7 @@ void ScreenSongs::manageEvent(SDL_Event event) {
 				}
 			// Shortcut keys for accessing different type filter modes.
 			if (key == SDL_SCANCODE_TAB) m_songs.sortChange(getGame(), Songs::SortChange::FORWARD);
-			if (key == SDL_SCANCODE_F2 && isGridView() && !m_menu.isOpen() && !m_songs.empty()) m_menuPos = (m_menuPos + 1) % 5;  // Next option, and after the last one back to the songs
+			if (key == SDL_SCANCODE_F2) gridNextOption();
 			if (key == SDL_SCANCODE_F3 && !event.key.repeat) toggleView();
 			if (key == SDL_SCANCODE_F5) m_songs.typeCycle(2);
 			if (key == SDL_SCANCODE_F6) m_songs.typeCycle(3);
@@ -463,6 +464,11 @@ void ScreenSongs::gridMoveRow(int dir, bool wrap) {
 		if (wrap) m_songs.setToTarget(0);
 	}
 	else gridMove(dir * GRID_COLS);  // The last row may be shorter: then the last song is selected
+}
+
+void ScreenSongs::gridNextOption() {
+	if (!isGridView() || m_menu.isOpen() || m_songs.empty()) return;
+	m_menuPos = (m_menuPos + 1) % 5;  // The remainder makes it start again after the last option
 }
 
 void ScreenSongs::toggleView() {
