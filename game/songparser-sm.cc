@@ -198,7 +198,7 @@ Notes SmSongParser::smParseNotes(Song& song, std::string line) {
 	std::map<unsigned, unsigned> holdMarks; // Keeps track of hold notes not yet terminated
 
 	while (forceMeasure || getline(line)) {
-		if (forceMeasure) { line = ";"; forceMeasure = false; }
+		if (forceMeasure) { line.assign(1, ';'); forceMeasure = false; }  // Not line = ";": GCC 12.2 warns falsely about that (-Wrestrict)
 		trim(line); // Remove whitespace
 		if (line.empty()) continue;
 		if (line.substr(0, 2) == "//") continue;  // Skip comments

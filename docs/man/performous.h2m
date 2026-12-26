@@ -94,6 +94,35 @@ Performous normally autodetects microphones and playback devices correctly, but 
 
 The list of available PortAudio devices is printed to the console, but it can also be seen from the GUI.
 
+[date and time format]
+The \fBDate time format\fR setting, in the Game section of the configuration menu, chooses how the date of each score is shown in the high-score list. The menu shows the codes of each format, followed by an example.
+
+Most codes are the same as those of \fBdate\fR(1):
+.TP
+\fB%Y\fR, \fB%m\fR, \fB%d\fR
+Year, month and day, as numbers
+.TP
+\fB%H\fR, \fB%M\fR
+Hour (00 to 23) and minute
+.TP
+\fB%c\fR
+Full date and time, in English
+.TP
+\fB%\(ti\fR
+How long ago, in words in the language of the game. This code is only in Performous. It gives "just now" (less than 10 minutes), "today", "yesterday", "3 days ago", "last week", "2 weeks ago", "last month", the name of an earlier month, or the month and year when it was about a year ago or more.
+.PP
+To use a format of your own, close Performous and edit its config file, usually \fI\(ti/.config/performous/config.xml\fR. Add the format as the first \fBstringvalue\fR of the \fBgame/datetime_format\fR entry. If there is no such entry, add one inside the \fBperformous\fR element:
+.PP
+.nf
+.RS
+<entry type="option_list" name="game/datetime_format">
+  <stringvalue>%\(ti, %H:%M</stringvalue>
+</entry>
+.RE
+.fi
+.PP
+The first format in the entry is the one in use. The standard formats can still be chosen in the menu. If one of the codes in your format is not valid, the menu shows "Invalid Code" instead of an example, and the scores show their dates like 2026\-12\-16 19:30 instead.
+
 [see also]
 You can find more information at http://performous.org/ or
 http://wiki.performous.org or

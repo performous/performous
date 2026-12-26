@@ -1,4 +1,3 @@
-cmake_minimum_required(VERSION 3.24)
 include(GoogleTest)
 
 set(SOURCE_FILES
@@ -9,7 +8,9 @@ set(SOURCE_FILES
 	"configurationtest.cc"
 	"cycletest.cc"
 	"danceenginetest.cc"
+	"databasetest.cc"
 	"fixednotegraphscalertest.cc"
+	"fstest.cc"
 	"gamerecordertest.cc"
 	"gamereplay.cc"
 	"gamereplaytest.cc"
@@ -17,15 +18,20 @@ set(SOURCE_FILES
 	"hiscoretest.cc"
 	"microphones_test.cc"
 	"midifiletest.cc"
+	"midiparsertest.cc"
 	"notepowertest.cc"
 	"notestarstest.cc"
 	"notegraphscalerfactorytest.cc"
 	"playerstest.cc"
 	"playlisttest.cc"
+	"previewbeatstest.cc"
+	"singsessionsetuptest.cc"
 	"songparserfactorytest.cc"
 	"smsongparsertest.cc"
+	"songcachetest.cc"
 	"songitemstest.cc"
 	"txtsongparsertest.cc"
+	"relativedatetest.cc"
 	"ringbuffertest.cc"
 	"utiltest.cc"
 	"vocalenginetest.cc"
@@ -43,6 +49,7 @@ set(GAME_SOURCES
 	"../game/configitem.cc"
 	"../game/configuration.cc"
 	"../game/danceengine.cc"
+	"../game/database.cc"
 	"../game/dynamicnotegraphscaler.cc"
 	"../game/execname.cc"
 	"../game/fixednotegraphscaler.cc"
@@ -60,6 +67,9 @@ set(GAME_SOURCES
 	"../game/platform.cc"
 	"../game/players.cc"
 	"../game/playlist.cc"
+	"../game/previewbeats.cc"
+	"../game/singsessionsetup.cc"
+	"../game/relative_date.cc"
 	"../game/tone.cc"
 	"../game/util.cc"
 	"../game/vocalengine.cc"
@@ -67,7 +77,9 @@ set(GAME_SOURCES
 	"../game/i18n.cc"
 	"../game/midifile.cc"
 	"../game/midiparser.cc"
+	"../game/json.cc"
 	"../game/song.cc"
+	"../game/songcache.cc"
 	"../game/songitems.cc"
 	"../game/songparser-ini.cc"
 	"../game/songparser-sm.cc"
@@ -112,8 +124,7 @@ if(GTest_FOUND)
 	target_include_directories(performous_test SYSTEM PRIVATE ${LibXML++_INCLUDE_DIRS})
 	target_link_libraries(performous_test PRIVATE ${LibXML++_LIBRARIES})
 
-	find_package(Ced REQUIRED)
-	target_link_libraries(performous_test PRIVATE ced)
+	target_link_libraries(performous_test PRIVATE ced) # Found or built by game/CMakeLists.txt
 
 	find_package(Spdlog REQUIRED MODULE)
 
@@ -126,6 +137,9 @@ if(GTest_FOUND)
 
 	if(PERFORMOUS_WERROR)
 		target_compile_options(performous_test PUBLIC ${PERFORMOUS_WERROR_FLAG})
+		if(fmt_VERSION VERSION_LESS 10)
+			target_compile_options(performous_test PUBLIC ${PERFORMOUS_FMT_FALSE_WARNINGS})
+		endif()
 	endif()
 
 	find_package(SDL2 REQUIRED)

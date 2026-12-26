@@ -1,7 +1,7 @@
 include(LibFindMacros)
 include(LibFetchMacros)
 
-set(Aubio_GIT_VERSION "master")
+set(Aubio_GIT_VERSION "44a7228f3862001ff6382360080464d85ecdee9d")
 
 #set(BLA_VENDOR OpenBLAS)
 set(BLA_PKGCONFIG_BLAS openblas)

@@ -161,7 +161,7 @@ void ScreenPlayers::draw() {
 		ScoreItem const& score = m_database.scores.front();
 		std::string const marker = "\xE2\x96\xA0"; // U+25A0 BLACK SQUARE, as UTF-8 (portable across compiler charsets)
 		// TRANSLATORS: {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
-		std::string const line = fmt::format(_("{0} reached {1} points!"), marker, score.score);
+		std::string const line = fmt::format(fmt::runtime(_("{0} reached {1} points!")), marker, score.score);
 		auto const pos = line.find(marker);
 		if (pos == std::string::npos) scoreLine.emplace_back(line); // translation without the marker
 		else {

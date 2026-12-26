@@ -9,6 +9,7 @@
 #include "textinput.hh"
 #include "video.hh"
 #include "playlist.hh"
+#include "previewbeats.hh"
 #include "menu.hh"
 #include "aubio/aubio.h"
 #include <unordered_map>
@@ -41,7 +42,7 @@ public:
 	void drawPlaylist(double beat); ///< draw the covers of the current playlist (beat = brightness while it is selected)
 	Texture& getCover(Song const& song); ///< get appropriate cover image for the song (incl. no cover)
 	void drawJukebox(); ///< draw the songbrowser in jukebox mode (fullscreen, full previews, ...)
-	static std::unique_ptr<fvec_t, void(*)(fvec_t*)> previewBeatsBuffer;
+	PreviewBeats& previewBeats() { return m_previewBeats; }  ///< Found by the audio thread
 private:
 	void manageSharedKey(input::NavEvent const& event); ///< same behaviour for jukebox and normal mode
 	bool isGridView() const; ///< is the grid view selected in the configuration (instead of the classic one)?
@@ -72,6 +73,7 @@ private:
 	std::unique_ptr<Video> m_video;
 	std::unique_ptr<ThemeSongs> theme;
 	Song::MusicFiles m_playing;
+	PreviewBeats m_previewBeats;
 	AnimValue m_clock;
 	AnimValue m_idleTimer;
 	TextInput m_search;

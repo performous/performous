@@ -91,7 +91,11 @@ struct UnlockGuard {
 };
 
 std::uint32_t stou(std::string const & str, size_t * idx = nullptr, int base = 10);
+/// Format a time with strftime-style codes, plus Performous's own "%~": how long ago it was in words
+/// ("just now", "3 days ago", "October"...), in local time, with no-break spaces so that it stays in one piece.
 std::string timeFormat(std::chrono::seconds const& unixtime, std::string const& format, bool utc = false);
+/// The parts of a time format either side of each "%~" code (so one more than the number of codes); a "%%" is left as it is
+std::vector<std::string> splitAtRelativeDateCode(std::string const& format);
 std::string replaceFirst(std::string const& s, std::string const& from, std::string const& toB);
 
 bool isText(std::string const& s, size_t bytesToCheck = 32);

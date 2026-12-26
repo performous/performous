@@ -7,17 +7,18 @@ msgid ""
 msgstr ""
 "Project-Id-Version: performous\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-08-06 14:46+0200\n"
-"PO-Revision-Date: 2023-08-06 14:46+0200\n"
+"POT-Creation-Date: 2026-12-23 10:54+0100\n"
+"PO-Revision-Date: 2026-12-23 10:54+0100\n"
 "Last-Translator: Arjan Speiard | Asgard Sings! <arjan.spieard@gmail.com>\n"
 "Language-Team: Asturian <ast@li.org>\n"
 "Language: ast\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Launchpad-Export-Date: 2011-08-01 18:01+0000\n"
 "X-Generator: Poedit 3.3.2\n"
-"X-Poedit-KeywordsList: _;translate_noop\n"
+"X-Poedit-KeywordsList: _;translate_noop;_n:1,2\n"
 "X-Poedit-Basepath: .\n"
 "X-Poedit-SourceCharset: UTF-8\n"
 "X-Poedit-SearchPath-0: ../game\n"
@@ -34,27 +35,22 @@ msgstr "Xuegu"
 #. Gameplay related options.
 #. name: game
 #: ../data/config/schema.xml:20
-#, fuzzy
-#| msgid "Gameplay related options"
 msgid "Gameplay related options."
-msgstr "Opciones rellacionaes col mou de xuegu"
+msgstr "Opciones rellacionaes col mou de xuegu."
 
 #. Graphic
 #. Configure rendering and video settings.
 #. name: graphic
 #: ../data/config/schema.xml:23
-#, fuzzy
 msgid "Graphic"
-msgstr "Gráficos."
+msgstr "Gráficos"
 
 #. Graphic
 #. Configure rendering and video settings.
 #. name: graphic
 #: ../data/config/schema.xml:24
-#, fuzzy
-#| msgid "Configure rendering and video settings"
 msgid "Configure rendering and video settings."
-msgstr "Configurar axustes de vidéu y renderizáu"
+msgstr "Configurar los axustes de renderizáu y vidéu."
 
 #. Audio Devices
 #. Setup microphones and playback.
@@ -67,10 +63,8 @@ msgstr "Presos soníu"
 #. Setup microphones and playback.
 #. name: AudioDevices
 #: ../data/config/schema.xml:29
-#, fuzzy
-#| msgid "Setup microphones and playback"
 msgid "Setup microphones and playback."
-msgstr "Configurar microfonos y playback"
+msgstr "Configurar los micrófonos y la reproducción."
 
 #. Audio
 #. Configure general audio settings.
@@ -83,10 +77,8 @@ msgstr "Soníu"
 #. Configure general audio settings.
 #. name: audio
 #: ../data/config/schema.xml:33
-#, fuzzy
-#| msgid "Configure general audio settings"
 msgid "Configure general audio settings."
-msgstr "Configuara axustes xenerales soníu"
+msgstr "Configurar los axustes xenerales de soníu."
 
 #. Paths
 #. Setup song and data paths.
@@ -99,19 +91,17 @@ msgstr "Cartafueyos"
 #. Setup song and data paths.
 #. name: Paths
 #: ../data/config/schema.xml:37
-#, fuzzy
-#| msgid "Setup song and data paths"
 msgid "Setup song and data paths."
-msgstr "Configurar canción y datos cartafueyos"
+msgstr "Configurar los cartafueyos de canciones y datos."
 
-#. Karaoke mode
-#. Hide pitch wave, notes and scoring.
-#. name: game/karaoke_mode
+#. Microphone pass-through
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
+#. name: audio/pass-through
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:44
+#: ../data/config/schema.xml:447
 msgid "Off"
-msgstr ""
+msgstr "Desactiváu"
 
 #. Karaoke mode
 #. Hide pitch wave, notes and scoring.
@@ -120,7 +110,7 @@ msgstr ""
 #. value: 0
 #: ../data/config/schema.xml:45
 msgid "On - normal text"
-msgstr ""
+msgstr "Activáu - testu normal"
 
 #. Karaoke mode
 #. Hide pitch wave, notes and scoring.
@@ -129,7 +119,7 @@ msgstr ""
 #. value: 0
 #: ../data/config/schema.xml:46
 msgid "On - centered text"
-msgstr ""
+msgstr "Activáu - testu centráu"
 
 #. Karaoke mode
 #. Hide pitch wave, notes and scoring.
@@ -138,33 +128,32 @@ msgstr ""
 #. value: 0
 #: ../data/config/schema.xml:48
 msgid "Karaoke mode"
-msgstr ""
+msgstr "Mou karaoke"
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
 #. name: game/Textstyle
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:67
+#: ../data/config/schema.xml:71
 msgid "Hide pitch wave, notes and scoring."
-msgstr ""
+msgstr "Anubrir la onda de tonu, les notes y la puntuación."
 
 #. Difficulty
 #. Game difficulty.
 #. name: game/difficulty
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:53 ../game/requesthandler.cc:327
+#: ../data/config/schema.xml:53
 msgid "Normal"
-msgstr ""
+msgstr "Normal"
 
 #. Difficulty
 #. Game difficulty.
 #. name: game/difficulty
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:54 ../game/dancegraph.cc:18
-#: ../game/guitargraph.cc:14
+#: ../data/config/schema.xml:54
 msgid "Hard"
 msgstr "Difícil"
 
@@ -173,9 +162,9 @@ msgstr "Difícil"
 #. name: game/difficulty
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:55 ../game/layout_singer.cc:74
+#: ../data/config/schema.xml:55
 msgid "Perfect"
-msgstr ""
+msgstr "Perfectu"
 
 #. Difficulty
 #. Game difficulty.
@@ -183,10 +172,8 @@ msgstr ""
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:57
-#, fuzzy
-#| msgid "Select difficulty"
 msgid "Difficulty"
-msgstr "Esbillar dificultá"
+msgstr "Dificultá"
 
 #. Difficulty
 #. Game difficulty.
@@ -194,193 +181,240 @@ msgstr "Esbillar dificultá"
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:58
-#, fuzzy
-#| msgid "Select difficulty"
 msgid "Game difficulty."
-msgstr "Esbillar dificultá"
+msgstr "Dificultá del xuegu."
+
+#. Instrument miss penalty
+#. Deduct points when missing notes on instrument and dance tracks.
+#. name: game/instrument_miss_penalty
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:61
+msgid "Instrument miss penalty"
+msgstr "Penalización por fallos d'instrumentu"
+
+#. Instrument miss penalty
+#. Deduct points when missing notes on instrument and dance tracks.
+#. name: game/instrument_miss_penalty
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:62
+msgid "Deduct points when missing notes on instrument and dance tracks."
+msgstr "Restar puntos al fallar notes en pistes d'instrumentu y de baile."
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
 #. name: game/Textstyle
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:63
-#, fuzzy
+#: ../data/config/schema.xml:67
 msgid "Western mode"
-msgstr "Mou izquierdu"
+msgstr "Mou occidental"
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
 #. name: game/Textstyle
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:64
+#: ../data/config/schema.xml:68
 msgid "Asian mode"
-msgstr ""
+msgstr "Mou asiáticu"
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
 #. name: game/Textstyle
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:66
-msgid "Lyric highlight style"
-msgstr ""
-
-#. Autoplay
-#. Keep playing random songs after the playlist is empty.
-#. name: game/autoplay
-#. type: bool
-#. value: false
 #: ../data/config/schema.xml:70
-msgid "Autoplay"
-msgstr ""
+msgid "Lyric highlight style"
+msgstr "Estilu de resaltáu de la lletra"
 
 #. Autoplay
 #. Keep playing random songs after the playlist is empty.
 #. name: game/autoplay
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:71
-msgid "Keep playing random songs after the playlist is empty."
-msgstr ""
-
-#. Pitch waves
-#. Enable singing pitch display (when not in karaoke mode).
-#. name: game/pitch
-#. type: bool
-#. value: true
 #: ../data/config/schema.xml:74
-msgid "Pitch waves"
-msgstr ""
+msgid "Autoplay"
+msgstr "Reproducción automática"
+
+#. Autoplay
+#. Keep playing random songs after the playlist is empty.
+#. name: game/autoplay
+#. type: bool
+#. value: false
+#: ../data/config/schema.xml:75
+msgid "Keep playing random songs after the playlist is empty."
+msgstr "Siguir reproduciendo canciones al debalu cuando la llista de reproducción tea balera."
 
 #. Pitch waves
 #. Enable singing pitch display (when not in karaoke mode).
 #. name: game/pitch
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:75
+#: ../data/config/schema.xml:78
+msgid "Pitch waves"
+msgstr "Ondes de tonu"
+
+#. Pitch waves
+#. Enable singing pitch display (when not in karaoke mode).
+#. name: game/pitch
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:79
 msgid "Enable singing pitch display (when not in karaoke mode)."
-msgstr ""
+msgstr "Activar l'amuesa del tonu del cantar (cuando nun se ta en mou karaoke)."
 
 #. Theme
 #. Name of the theme to use.
 #. name: game/theme
 #. type: uint
 #. value: 1337
-#: ../data/config/schema.xml:80
-msgid "Theme"
-msgstr ""
-
-#. Theme
-#. Name of the theme to use.
-#. name: game/theme
-#. type: uint
-#. value: 1337
-#: ../data/config/schema.xml:81
-msgid "Name of the theme to use."
-msgstr ""
-
-#. Playlist screen timeout
-#. How long it will take before the next song in the playlist starts automatically.
-#. name: game/playlist_screen_timeout
-#. type: uint
-#. value: 15
 #: ../data/config/schema.xml:85
-msgid "Playlist screen timeout"
-msgstr ""
+msgid "Theme"
+msgstr "Tema"
+
+#. Theme
+#. Name of the theme to use.
+#. name: game/theme
+#. type: uint
+#. value: 1337
+#: ../data/config/schema.xml:86
+msgid "Name of the theme to use."
+msgstr "Nome del tema a usar."
 
 #. Playlist screen timeout
 #. How long it will take before the next song in the playlist starts automatically.
 #. name: game/playlist_screen_timeout
 #. type: uint
 #. value: 15
-#: ../data/config/schema.xml:86
-msgid ""
-"How long it will take before the next song in the playlist starts "
-"automatically."
-msgstr ""
-
-#. Song results timeout
-#. How long the scores will be displayed for after finishing a song.
-#. name: game/results_timeout
-#. type: uint
-#. value: 5
 #: ../data/config/schema.xml:90
-msgid "Song results timeout"
-msgstr ""
+msgid "Playlist screen timeout"
+msgstr "Tiempu d'espera de la pantalla de llista de reproducción"
+
+#. Playlist screen timeout
+#. How long it will take before the next song in the playlist starts automatically.
+#. name: game/playlist_screen_timeout
+#. type: uint
+#. value: 15
+#: ../data/config/schema.xml:91
+msgid "How long it will take before the next song in the playlist starts automatically."
+msgstr "Cuánto tiempu pasa enantes de qu'entame automáticamente la siguiente canción de la llista de reproducción."
 
 #. Song results timeout
 #. How long the scores will be displayed for after finishing a song.
 #. name: game/results_timeout
-#. type: uint
-#. value: 5
-#: ../data/config/schema.xml:91
-msgid "How long the scores will be displayed for after finishing a song."
-msgstr ""
-
-#. High-score timeout
-#. How long the high-scores screen will wait for input before going to the next song.
-#. name: game/highscore_timeout
 #. type: uint
 #. value: 5
 #: ../data/config/schema.xml:95
-msgid "High-score timeout"
-msgstr ""
+msgid "Song results timeout"
+msgstr "Tiempu d'espera de los resultaos"
+
+#. Song results timeout
+#. How long the scores will be displayed for after finishing a song.
+#. name: game/results_timeout
+#. type: uint
+#. value: 5
+#: ../data/config/schema.xml:96
+msgid "How long the scores will be displayed for after finishing a song."
+msgstr "Cuánto tiempu s'amuesen les puntuaciones dempués d'acabar una canción."
+
+#. High-score Minimum
+#. The minimum score that is elgible for recording.
+#. name: game/highscore_minimum
+#. type: uint
+#. value: 2000
+#: ../data/config/schema.xml:100
+msgid "High-score Minimum"
+msgstr "Puntuación mínima pa rexistru"
+
+#. High-score Minimum
+#. The minimum score that is elgible for recording.
+#. name: game/highscore_minimum
+#. type: uint
+#. value: 2000
+#: ../data/config/schema.xml:101
+msgid "The minimum score that is elgible for recording."
+msgstr "La puntuación mínima que val pa rexistrase."
+
+#. High-scores per song
+#. How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score.
+#. name: game/highscore_maximum_stored_scores
+#. type: uint
+#. value: 16
+#: ../data/config/schema.xml:105
+msgid "High-scores per song"
+msgstr "Puntuaciones máximes por cantar"
+
+#. High-scores per song
+#. How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score.
+#. name: game/highscore_maximum_stored_scores
+#. type: uint
+#. value: 16
+#: ../data/config/schema.xml:106
+msgid "How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score."
+msgstr "Cuántes puntuaciones máximes se guarden pa cada cantar, pista y dificultá. Cuando la llista ta enllena, namái pue entrar una puntuación meyor. 0 guarda toles puntuaciones percima del mínimu. Baxar esti valor nun desanicia nenguna puntuación guardada."
 
 #. High-score timeout
 #. How long the high-scores screen will wait for input before going to the next song.
 #. name: game/highscore_timeout
 #. type: uint
 #. value: 5
-#: ../data/config/schema.xml:96
-msgid ""
-"How long the high-scores screen will wait for input before going to the next "
-"song."
-msgstr ""
+#: ../data/config/schema.xml:110
+msgid "High-score timeout"
+msgstr "Tiempu d'espera de les meyores puntuaciones"
 
-#. Language
-#. Language to show Performous in
-#. name: game/language
+#. High-score timeout
+#. How long the high-scores screen will wait for input before going to the next song.
+#. name: game/highscore_timeout
 #. type: uint
-#. value: 1337
-#: ../data/config/schema.xml:103 ../game/requesthandler.cc:323
-msgid "Language"
-msgstr ""
-
-#. Language
-#. Language to show Performous in
-#. name: game/language
-#. type: uint
-#. value: 1337
-#: ../data/config/schema.xml:104
-msgid "Language to show Performous in"
-msgstr ""
-
-#. Date time format
-#. Define how date time should be displayed.
-#. name: game/datetime_format
-#. type: option_list
-#. value: %c
+#. value: 5
 #: ../data/config/schema.xml:111
-msgid "Date time format"
-msgstr ""
+msgid "How long the high-scores screen will wait for input before going to the next song."
+msgstr "Cuánto tiempu espera la pantalla de meyores puntuaciones enantes de pasar a la siguiente canción."
+
+#. Language
+#. Language to show Performous in
+#. name: game/language
+#. type: uint
+#. value: 1337
+#: ../data/config/schema.xml:118
+msgid "Language"
+msgstr "Llingua"
+
+#. Language
+#. Language to show Performous in
+#. name: game/language
+#. type: uint
+#. value: 1337
+#: ../data/config/schema.xml:119
+msgid "Language to show Performous in"
+msgstr "Llingua na qu'amosar Performous"
 
 #. Date time format
 #. Define how date time should be displayed.
 #. name: game/datetime_format
 #. type: option_list
 #. value: %c
-#: ../data/config/schema.xml:112
+#: ../data/config/schema.xml:136
+msgid "Date time format"
+msgstr "Formatu de data y hora"
+
+#. Date time format
+#. Define how date time should be displayed.
+#. name: game/datetime_format
+#. type: option_list
+#. value: %c
+#: ../data/config/schema.xml:137
 msgid "Define how date time should be displayed."
-msgstr ""
+msgstr "Define cómo s'amuesen la data y la hora."
 
 #. Webserver access
 #. Define if you want to control performous remotely with web interface (requires restart).
 #. name: game/webserver_access
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:116 ../game/configitem.cc:176
+#: ../data/config/schema.xml:141
 msgid "Disabled"
 msgstr "Desactiváu"
 
@@ -389,473 +423,447 @@ msgstr "Desactiváu"
 #. name: game/webserver_access
 #. type: uint
 #. value: 0
-#: ../data/config/schema.xml:117
-#, fuzzy
-#| msgid "Vocals"
-msgid "Localhost "
-msgstr "Vocales"
-
-#. Webserver access
-#. Define if you want to control performous remotely with web interface (requires restart).
-#. name: game/webserver_access
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:118
-msgid "All connections"
-msgstr ""
-
-#. Webserver access
-#. Define if you want to control performous remotely with web interface (requires restart).
-#. name: game/webserver_access
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:120
-msgid "Webserver access"
-msgstr ""
-
-#. Webserver access
-#. Define if you want to control performous remotely with web interface (requires restart).
-#. name: game/webserver_access
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:121
-msgid ""
-"Define if you want to control performous remotely with web interface "
-"(requires restart)."
-msgstr ""
-
-#. Case-sensitive sorting.
-#. Make a difference between uppercase and lowercase letters when sorting.
-#. name: game/case-sorting
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:124
-msgid "Case-sensitive sorting."
-msgstr ""
-
-#. Case-sensitive sorting.
-#. Make a difference between uppercase and lowercase letters when sorting.
-#. name: game/case-sorting
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:125
-msgid "Make a difference between uppercase and lowercase letters when sorting."
-msgstr ""
-
-#. Webserver port
-#. Port to use for the webserver. Choose one that is not used by other applications.
-#. name: game/webserver_port
-#. type: uint
-#. value: 8000
-#: ../data/config/schema.xml:130
-msgid "Webserver port"
-msgstr ""
-
-#. Webserver port
-#. Port to use for the webserver. Choose one that is not used by other applications.
-#. name: game/webserver_port
-#. type: uint
-#. value: 8000
-#: ../data/config/schema.xml:131
-msgid ""
-"Port to use for the webserver. Choose one that is not used by other "
-"applications."
-msgstr ""
-
-#. Webserver fallback port
-#. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
-#. name: game/webserver_fallback_port
-#. type: uint
-#. value: 8001
-#: ../data/config/schema.xml:136
-msgid "Webserver fallback port"
-msgstr ""
-
-#. Webserver fallback port
-#. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
-#. name: game/webserver_fallback_port
-#. type: uint
-#. value: 8001
-#: ../data/config/schema.xml:137
-msgid ""
-"Port to use in case original webserver port is in use. Choose one that you "
-"know for sure is not used by other applications."
-msgstr ""
-
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:141
-msgid "Dynamic"
-msgstr ""
-
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
 #: ../data/config/schema.xml:142
-msgid "Fixed"
-msgstr ""
+msgid "Localhost "
+msgstr "Localhost "
 
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
+#. Webserver access
+#. Define if you want to control performous remotely with web interface (requires restart).
+#. name: game/webserver_access
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:143
-msgid "Auto (1 octave)"
-msgstr ""
+msgid "All connections"
+msgstr "Toles conexones"
 
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:144
-msgid "Auto (1.5 octaves)"
-msgstr ""
-
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
+#. Webserver access
+#. Define if you want to control performous remotely with web interface (requires restart).
+#. name: game/webserver_access
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:145
-msgid "Auto (2 octaves)"
-msgstr ""
+msgid "Webserver access"
+msgstr "Accesu al sirvidor web"
 
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
+#. Webserver access
+#. Define if you want to control performous remotely with web interface (requires restart).
+#. name: game/webserver_access
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:146
-msgid "Auto (2.5 octaves)"
-msgstr ""
+msgid "Define if you want to control performous remotely with web interface (requires restart)."
+msgstr "Define si quies controlar Performous a distancia cola interfaz web (rique reaniciar)."
 
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:148
-msgid "Notegraph Scaling"
-msgstr ""
-
-#. Notegraph Scaling
-#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
-#. name: game/notegraphscalingmode
-#. type: uint
-#. value: 0
+#. Case-sensitive sorting.
+#. Make a difference between uppercase and lowercase letters when sorting.
+#. name: game/case-sorting
+#. type: bool
+#. value: false
 #: ../data/config/schema.xml:149
-msgid ""
-"Choose whether the notegraph keeps a fixed scale or is adjusted according to "
-"the current song."
-msgstr ""
+msgid "Case-sensitive sorting."
+msgstr "Ordenación que distingue mayúscules."
 
-#. Keyboard as guitar
-#. Enable keyboard as guitar (Frets on Fire mode).
-#. name: game/keyboard_guitar
+#. Case-sensitive sorting.
+#. Make a difference between uppercase and lowercase letters when sorting.
+#. name: game/case-sorting
 #. type: bool
-#. value: true
-#: ../data/config/schema.xml:152
-msgid "Keyboard as guitar"
-msgstr ""
+#. value: false
+#: ../data/config/schema.xml:150
+msgid "Make a difference between uppercase and lowercase letters when sorting."
+msgstr "Distinguir ente lletres mayúscules y minúscules al ordenar."
 
-#. Keyboard as guitar
-#. Enable keyboard as guitar (Frets on Fire mode).
-#. name: game/keyboard_guitar
-#. type: bool
-#. value: true
-#: ../data/config/schema.xml:153
-msgid "Enable keyboard as guitar (Frets on Fire mode)."
-msgstr ""
+#. Webserver port
+#. Port to use for the webserver. Choose one that is not used by other applications.
+#. name: game/webserver_port
+#. type: uint
+#. value: 8000
+#: ../data/config/schema.xml:155
+msgid "Webserver port"
+msgstr "Puertu del sirvidor web"
 
-#. Keyboard as drumkit
-#. Enable keyboard as drumkit.
-#. name: game/keyboard_drumkit
-#. type: bool
-#. value: true
+#. Webserver port
+#. Port to use for the webserver. Choose one that is not used by other applications.
+#. name: game/webserver_port
+#. type: uint
+#. value: 8000
 #: ../data/config/schema.xml:156
-msgid "Keyboard as drumkit"
-msgstr ""
+msgid "Port to use for the webserver. Choose one that is not used by other applications."
+msgstr "Puertu a usar pal sirvidor web. Escueyi unu que nun usen otres aplicaciones."
+
+#. Webserver fallback port
+#. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
+#. name: game/webserver_fallback_port
+#. type: uint
+#. value: 8001
+#: ../data/config/schema.xml:161
+msgid "Webserver fallback port"
+msgstr "Puertu alternativu del sirvidor web"
+
+#. Webserver fallback port
+#. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
+#. name: game/webserver_fallback_port
+#. type: uint
+#. value: 8001
+#: ../data/config/schema.xml:162
+msgid "Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications."
+msgstr "Puertu a usar si'l puertu orixinal del sirvidor web ta n'usu. Escueyi unu que sepas seguro que nun usen otres aplicaciones."
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:166
+msgid "Dynamic"
+msgstr "Dinámicu"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:167
+msgid "Fixed"
+msgstr "Fixu"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:168
+msgid "Auto (1 octave)"
+msgstr "Automáticu (1 octava)"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:169
+msgid "Auto (1.5 octaves)"
+msgstr "Automáticu (1,5 octaves)"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:170
+msgid "Auto (2 octaves)"
+msgstr "Automáticu (2 octaves)"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:171
+msgid "Auto (2.5 octaves)"
+msgstr "Automáticu (2,5 octaves)"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:173
+msgid "Notegraph Scaling"
+msgstr "Escala del gráficu de notes"
+
+#. Notegraph Scaling
+#. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
+#. name: game/notegraphscalingmode
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:174
+msgid "Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song."
+msgstr "Escueyi si'l gráficu de notes caltién una escala fixa o s'axusta según la canción actual."
+
+#. Keyboard as guitar
+#. Enable keyboard as guitar (Frets on Fire mode).
+#. name: game/keyboard_guitar
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:177
+msgid "Keyboard as guitar"
+msgstr "Teclau como guitarra"
+
+#. Keyboard as guitar
+#. Enable keyboard as guitar (Frets on Fire mode).
+#. name: game/keyboard_guitar
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:178
+msgid "Enable keyboard as guitar (Frets on Fire mode)."
+msgstr "Activar el teclau como guitarra (mou Frets on Fire)."
 
 #. Keyboard as drumkit
 #. Enable keyboard as drumkit.
 #. name: game/keyboard_drumkit
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:157
+#: ../data/config/schema.xml:181
+msgid "Keyboard as drumkit"
+msgstr "Teclau como batería"
+
+#. Keyboard as drumkit
+#. Enable keyboard as drumkit.
+#. name: game/keyboard_drumkit
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:182
 msgid "Enable keyboard as drumkit."
-msgstr ""
+msgstr "Activar el teclau como batería."
 
 #. Drums use Pro mode
 #. Drums use Pro mode. (Toms are not cymbals.)
 #. name: game/drum_promode
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:160
+#: ../data/config/schema.xml:185
 msgid "Drums use Pro mode"
-msgstr ""
+msgstr "La batería usa'l mou Pro"
 
 #. Drums use Pro mode
 #. Drums use Pro mode. (Toms are not cymbals.)
 #. name: game/drum_promode
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:161
+#: ../data/config/schema.xml:186
 msgid "Drums use Pro mode. (Toms are not cymbals.)"
-msgstr ""
+msgstr "La batería usa'l mou Pro. (Los toms nun son platillos.)"
 
 #. Keyboard as dance pad
 #. Enable keyboard as dance pad.
 #. name: game/keyboard_dancepad
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:164
+#: ../data/config/schema.xml:189
 msgid "Keyboard as dance pad"
-msgstr ""
+msgstr "Teclau como alfombra de baile"
 
 #. Keyboard as dance pad
 #. Enable keyboard as dance pad.
 #. name: game/keyboard_dancepad
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:165
+#: ../data/config/schema.xml:190
 msgid "Enable keyboard as dance pad."
-msgstr ""
+msgstr "Activar el teclau como alfombra de baile."
 
 #. Keyboard as keytar
 #. Enable keyboard as keytar.
 #. name: game/keyboard_keytar
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:168
+#: ../data/config/schema.xml:193
 msgid "Keyboard as keytar"
-msgstr ""
+msgstr "Teclau como keytar"
 
 #. Keyboard as keytar
 #. Enable keyboard as keytar.
 #. name: game/keyboard_keytar
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:169
+#: ../data/config/schema.xml:194
 msgid "Enable keyboard as keytar."
-msgstr ""
+msgstr "Activar el teclau como keytar."
 
 #. Audio Backend
 #. Configure which audio backend to use; not all backends will be supported on all platforms.
 #. name: audio/backend
 #. type: uint
 #. value: 1337
-#: ../data/config/schema.xml:336 ../game/i18n.cc:146
+#: ../data/config/schema.xml:365
 msgid "Auto"
-msgstr ""
+msgstr "Automáticu"
 
 #. Force controller A's type
 #. Override autodetection and force the first controller to the given type.
 #. name: game/instrument0
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:176
-msgid "Force controller A's type"
-msgstr ""
-
-#. Force controller A's type
-#. Override autodetection and force the first controller to the given type.
-#. name: game/instrument0
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:177
-msgid ""
-"Override autodetection and force the first controller to the given type."
-msgstr ""
-
-#. Force controller B's type
-#. Override autodetection and force the second controller to the given type.
-#. name: game/instrument1
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:184
-msgid "Force controller B's type"
-msgstr ""
-
-#. Force controller B's type
-#. Override autodetection and force the second controller to the given type.
-#. name: game/instrument1
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:185
-msgid ""
-"Override autodetection and force the second controller to the given type."
-msgstr ""
-
-#. Force controller C's type
-#. Override autodetection and force the third controller to the given type.
-#. name: game/instrument2
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:192
-msgid "Force controller C's type"
-msgstr ""
-
-#. Force controller C's type
-#. Override autodetection and force the third controller to the given type.
-#. name: game/instrument2
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:193
-msgid ""
-"Override autodetection and force the third controller to the given type."
-msgstr ""
-
-#. Force controller D's type
-#. Override autodetection and force the fourth controller to the given type.
-#. name: game/instrument3
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:200
-msgid "Force controller D's type"
-msgstr ""
-
-#. Force controller D's type
-#. Override autodetection and force the fourth controller to the given type.
-#. name: game/instrument3
 #. type: uint
 #. value: 0
 #: ../data/config/schema.xml:201
-msgid ""
-"Override autodetection and force the fourth controller to the given type."
-msgstr ""
+msgid "Force controller A's type"
+msgstr "Forzar la triba del mandu A"
 
-#. Joystick configuration
-#. Force joystick to some kind of instrument.
-#. name: game/instruments
-#. type: string_list
-#: ../data/config/schema.xml:208
-msgid "Joystick configuration"
-msgstr ""
+#. Force controller A's type
+#. Override autodetection and force the first controller to the given type.
+#. name: game/instrument0
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:202
+msgid "Override autodetection and force the first controller to the given type."
+msgstr "Inorar la deteición automática y forzar el primer mandu a la triba indicada."
 
-#. Joystick configuration
-#. Force joystick to some kind of instrument.
-#. name: game/instruments
-#. type: string_list
+#. Force controller B's type
+#. Override autodetection and force the second controller to the given type.
+#. name: game/instrument1
+#. type: uint
+#. value: 0
 #: ../data/config/schema.xml:209
+msgid "Force controller B's type"
+msgstr "Forzar la triba del mandu B"
+
+#. Force controller B's type
+#. Override autodetection and force the second controller to the given type.
+#. name: game/instrument1
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:210
+msgid "Override autodetection and force the second controller to the given type."
+msgstr "Inorar la deteición automática y forzar el segundu mandu a la triba indicada."
+
+#. Force controller C's type
+#. Override autodetection and force the third controller to the given type.
+#. name: game/instrument2
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:217
+msgid "Force controller C's type"
+msgstr "Forzar la triba del mandu C"
+
+#. Force controller C's type
+#. Override autodetection and force the third controller to the given type.
+#. name: game/instrument2
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:218
+msgid "Override autodetection and force the third controller to the given type."
+msgstr "Inorar la deteición automática y forzar el tercer mandu a la triba indicada."
+
+#. Force controller D's type
+#. Override autodetection and force the fourth controller to the given type.
+#. name: game/instrument3
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:225
+msgid "Force controller D's type"
+msgstr "Forzar la triba del mandu D"
+
+#. Force controller D's type
+#. Override autodetection and force the fourth controller to the given type.
+#. name: game/instrument3
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:226
+msgid "Override autodetection and force the fourth controller to the given type."
+msgstr "Inorar la deteición automática y forzar el cuartu mandu a la triba indicada."
+
+#. Joystick configuration
+#. Force joystick to some kind of instrument.
+#. name: game/instruments
+#. type: string_list
+#: ../data/config/schema.xml:233
+msgid "Joystick configuration"
+msgstr "Configuración del joystick"
+
+#. Joystick configuration
+#. Force joystick to some kind of instrument.
+#. name: game/instruments
+#. type: string_list
+#: ../data/config/schema.xml:234
 msgid "Force joystick to some kind of instrument."
-msgstr ""
+msgstr "Forzar el joystick a una triba d'instrumentu."
 
 #. Hardware MIDI input device
 #. Regex for matching the MIDI devices to use. The default is to use all available devices.
 #. name: game/midi_input
 #. type: string
-#: ../data/config/schema.xml:212
+#: ../data/config/schema.xml:237
 msgid "Hardware MIDI input device"
-msgstr ""
+msgstr "Preséu d'entrada MIDI físicu"
 
 #. Hardware MIDI input device
 #. Regex for matching the MIDI devices to use. The default is to use all available devices.
 #. name: game/midi_input
 #. type: string
-#: ../data/config/schema.xml:213
-msgid ""
-"Regex for matching the MIDI devices to use. The default is to use all "
-"available devices."
-msgstr ""
+#: ../data/config/schema.xml:238
+msgid "Regex for matching the MIDI devices to use. The default is to use all available devices."
+msgstr "Espresión regular pa escoyer los preseos MIDI a usar. Por defeutu úsense tolos preseos disponibles."
 
 #. Word Collation
 #. Words that should be ignored when sorting.
 #. name: game/sorting_ignore
 #. type: string_list
-#: ../data/config/schema.xml:241
+#: ../data/config/schema.xml:266
 msgid "Word Collation"
-msgstr ""
+msgstr "Ordenación de pallabres"
 
 #. Word Collation
 #. Words that should be ignored when sorting.
 #. name: game/sorting_ignore
 #. type: string_list
-#: ../data/config/schema.xml:242
-msgid "Words that should be ignored when sorting."
-msgstr ""
-
-#. Sort order
-#. Currently active sort order.
-#: ../data/config/schema.xml:437
-msgid " pixels"
-msgstr ""
-
-#. Windowed width
-#. The width of the window.
-#. name: graphic/window_width
-#. type: int
-#. value: 1366
-#. hidden: true
-#: ../data/config/schema.xml:249
-msgid "Windowed width"
-msgstr ""
-
-#. Windowed width
-#. The width of the window.
-#. name: graphic/window_width
-#. type: int
-#. value: 1366
-#. hidden: true
-#: ../data/config/schema.xml:250
-msgid "The width of the window."
-msgstr ""
-
-#. Windowed height
-#. The height of the window.
-#. name: graphic/window_height
-#. type: int
-#. value: 768
-#. hidden: true
-#: ../data/config/schema.xml:255
-msgid "Windowed height"
-msgstr ""
-
-#. Windowed height
-#. The height of the window.
-#. name: graphic/window_height
-#. type: int
-#. value: 768
-#. hidden: true
-#: ../data/config/schema.xml:256
-msgid "The height of the window."
-msgstr ""
-
-#. X-Position of the window
-#. The X-Position of the window.
-#. name: graphic/window_pos_x
-#. type: int
-#. value: 0
-#. hidden: true
-#: ../data/config/schema.xml:261
-msgid "X-Position of the window"
-msgstr ""
-
-#. X-Position of the window
-#. The X-Position of the window.
-#. name: graphic/window_pos_x
-#. type: int
-#. value: 0
-#. hidden: true
-#: ../data/config/schema.xml:262
-msgid "The X-Position of the window."
-msgstr ""
-
-#. Y-Position of the window
-#. The Y-Position of the window.
-#. name: graphic/window_pos_y
-#. type: int
-#. value: 0
-#. hidden: true
 #: ../data/config/schema.xml:267
-msgid "Y-Position of the window"
-msgstr ""
+msgid "Words that should be ignored when sorting."
+msgstr "Pallabres que s'inoren al ordenar."
+
+#. Y-Position of the window
+#. The Y-Position of the window.
+#: ../data/config/schema.xml:293
+msgid " pixels"
+msgstr " píxeles"
+
+#. Windowed width
+#. The width of the window.
+#. name: graphic/window_width
+#. type: int
+#. value: 1366
+#. hidden: true
+#: ../data/config/schema.xml:275
+msgid "Windowed width"
+msgstr "Anchor en ventana"
+
+#. Windowed width
+#. The width of the window.
+#. name: graphic/window_width
+#. type: int
+#. value: 1366
+#. hidden: true
+#: ../data/config/schema.xml:276
+msgid "The width of the window."
+msgstr "L'anchor de la ventana."
+
+#. Windowed height
+#. The height of the window.
+#. name: graphic/window_height
+#. type: int
+#. value: 768
+#. hidden: true
+#: ../data/config/schema.xml:282
+msgid "Windowed height"
+msgstr "Altor en ventana"
+
+#. Windowed height
+#. The height of the window.
+#. name: graphic/window_height
+#. type: int
+#. value: 768
+#. hidden: true
+#: ../data/config/schema.xml:283
+msgid "The height of the window."
+msgstr "L'altor de la ventana."
+
+#. X-Position of the window
+#. The X-Position of the window.
+#. name: graphic/window_pos_x
+#. type: int
+#. value: 0
+#. hidden: true
+#: ../data/config/schema.xml:289
+msgid "X-Position of the window"
+msgstr "Posición X de la ventana"
+
+#. X-Position of the window
+#. The X-Position of the window.
+#. name: graphic/window_pos_x
+#. type: int
+#. value: 0
+#. hidden: true
+#: ../data/config/schema.xml:290
+msgid "The X-Position of the window."
+msgstr "La posición X de la ventana."
 
 #. Y-Position of the window
 #. The Y-Position of the window.
@@ -863,600 +871,687 @@ msgstr ""
 #. type: int
 #. value: 0
 #. hidden: true
-#: ../data/config/schema.xml:268
+#: ../data/config/schema.xml:296
+msgid "Y-Position of the window"
+msgstr "Posición Y de la ventana"
+
+#. Y-Position of the window
+#. The Y-Position of the window.
+#. name: graphic/window_pos_y
+#. type: int
+#. value: 0
+#. hidden: true
+#: ../data/config/schema.xml:297
 msgid "The Y-Position of the window."
-msgstr ""
+msgstr "La posición Y de la ventana."
 
 #. High DPI Graphics
 #. Enable High-DPI (Retina) graphics when supported; requires restart.
 #. name: graphic/highdpi
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:271
-#, fuzzy
-#| msgid "Graphics"
+#: ../data/config/schema.xml:300
 msgid "High DPI Graphics"
-msgstr "Gráficos."
+msgstr "Gráficos d'alta DPI"
 
 #. High DPI Graphics
 #. Enable High-DPI (Retina) graphics when supported; requires restart.
 #. name: graphic/highdpi
 #. type: bool
 #. value: true
-#: ../data/config/schema.xml:272
+#: ../data/config/schema.xml:301
 msgid "Enable High-DPI (Retina) graphics when supported; requires restart."
-msgstr ""
+msgstr "Activar los gráficos d'alta DPI (Retina) cuando tean sofitaos; rique reaniciar."
 
 #. Fullscreen mode
 #. Enable fullscreen mode on startup.
 #. name: graphic/fullscreen
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:275
+#: ../data/config/schema.xml:304
 msgid "Fullscreen mode"
-msgstr ""
+msgstr "Mou de pantalla completa"
 
 #. Fullscreen mode
 #. Enable fullscreen mode on startup.
 #. name: graphic/fullscreen
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:276
+#: ../data/config/schema.xml:305
 msgid "Enable fullscreen mode on startup."
-msgstr ""
+msgstr "Activar el mou de pantalla completa al aniciar."
 
 #. Stereoscopic 3D
 #. Enable 3D rendering of Performous.
 #. name: graphic/stereo3d
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:279
-msgid "Stereoscopic 3D"
-msgstr ""
-
-#. Stereoscopic 3D
-#. Enable 3D rendering of Performous.
-#. name: graphic/stereo3d
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:280
-msgid "Enable 3D rendering of Performous."
-msgstr ""
-
-#. Stereo3D type
-#. Some modes may only get activated in fullscreen mode.
-#. name: graphic/stereo3dtype
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:284
-msgid "Red/Cyan"
-msgstr ""
-
-#. Stereo3D type
-#. Some modes may only get activated in fullscreen mode.
-#. name: graphic/stereo3dtype
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:285
-msgid "Green/Magenta"
-msgstr ""
-
-#. Stereo3D type
-#. Some modes may only get activated in fullscreen mode.
-#. name: graphic/stereo3dtype
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:286
-msgid "Over/Under"
-msgstr ""
-
-#. Stereo3D type
-#. Some modes may only get activated in fullscreen mode.
-#. name: graphic/stereo3dtype
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:288
-msgid "Stereo3D type"
-msgstr ""
-
-#. Stereo3D type
-#. Some modes may only get activated in fullscreen mode.
-#. name: graphic/stereo3dtype
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:289
-msgid "Some modes may only get activated in fullscreen mode."
-msgstr ""
-
-#. Failure volume
-#. The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!
-#: ../data/config/schema.xml:381
-msgid " %"
-msgstr ""
-
-#. Stereo3D separation
-#. The strength of the effect. Experiment with different settings for best results.
-#. name: graphic/stereo3dseparation
-#. type: float
-#. value: 50
-#: ../data/config/schema.xml:294
-msgid "Stereo3D separation"
-msgstr ""
-
-#. Stereo3D separation
-#. The strength of the effect. Experiment with different settings for best results.
-#. name: graphic/stereo3dseparation
-#. type: float
-#. value: 50
-#: ../data/config/schema.xml:295
-msgid ""
-"The strength of the effect. Experiment with different settings for best "
-"results."
-msgstr ""
-
-#. Video playback
-#. Allows completely disabling background videos. It is recommended to leave this enabled as Performous will still smoothly fade out the video if your computer is not fast enough.
-#. name: graphic/video
-#. type: bool
-#. value: true
-#: ../data/config/schema.xml:298
-msgid "Video playback"
-msgstr ""
-
-#. Video playback
-#. Allows completely disabling background videos. It is recommended to leave this enabled as Performous will still smoothly fade out the video if your computer is not fast enough.
-#. name: graphic/video
-#. type: bool
-#. value: true
-#: ../data/config/schema.xml:299
-msgid ""
-"Allows completely disabling background videos. It is recommended to leave "
-"this enabled as Performous will still smoothly fade out the video if your "
-"computer is not fast enough."
-msgstr ""
-
-#. Webcam background
-#. Performous can use webcam as a background video. Disable it if Performous crashes while entering a song.
-#. name: graphic/webcam
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:302
-#, fuzzy
-msgid "Webcam background"
-msgstr "Fondu al debalu..."
-
-#. Webcam background
-#. Performous can use webcam as a background video. Disable it if Performous crashes while entering a song.
-#. name: graphic/webcam
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:303
-msgid ""
-"Performous can use webcam as a background video. Disable it if Performous "
-"crashes while entering a song."
-msgstr ""
-
-#. Webcam id
-#. Use 0 to autodetect or a number starting from 1 to choose specific device.
-#. name: graphic/webcamid
-#. type: uint
-#. value: 0
-#: ../data/config/schema.xml:307
-msgid "Webcam id"
-msgstr ""
-
-#. Webcam id
-#. Use 0 to autodetect or a number starting from 1 to choose specific device.
-#. name: graphic/webcamid
-#. type: uint
-#. value: 0
 #: ../data/config/schema.xml:308
-msgid ""
-"Use 0 to autodetect or a number starting from 1 to choose specific device."
-msgstr ""
+msgid "Stereoscopic 3D"
+msgstr "3D estereoscópicu"
 
-#. Text quality
-#. Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster.
-#: ../data/config/schema.xml:317
-msgid "x"
-msgstr ""
+#. Stereoscopic 3D
+#. Enable 3D rendering of Performous.
+#. name: graphic/stereo3d
+#. type: bool
+#. value: false
+#: ../data/config/schema.xml:309
+msgid "Enable 3D rendering of Performous."
+msgstr "Activar el renderizáu 3D de Performous."
 
-#. SVG quality
-#. Larger numbers cause vector graphics to be rendered in higher resolution. Decrease this to make navigating in menus faster.
-#. name: graphic/svg_lod
-#. type: float
-#. value: 1.5
+#. Stereo3D type
+#. Some modes may only get activated in fullscreen mode.
+#. name: graphic/stereo3dtype
+#. type: uint
+#. value: 0
 #: ../data/config/schema.xml:313
-msgid "SVG quality"
-msgstr ""
+msgid "Red/Cyan"
+msgstr "Bermeyu/Cian"
+
+#. Stereo3D type
+#. Some modes may only get activated in fullscreen mode.
+#. name: graphic/stereo3dtype
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:314
+msgid "Green/Magenta"
+msgstr "Verde/Maxenta"
+
+#. Stereo3D type
+#. Some modes may only get activated in fullscreen mode.
+#. name: graphic/stereo3dtype
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:315
+msgid "Over/Under"
+msgstr "Enriba/Embaxo"
+
+#. Stereo3D type
+#. Some modes may only get activated in fullscreen mode.
+#. name: graphic/stereo3dtype
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:317
+msgid "Stereo3D type"
+msgstr "Triba d'Estéreo3D"
+
+#. Stereo3D type
+#. Some modes may only get activated in fullscreen mode.
+#. name: graphic/stereo3dtype
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:318
+msgid "Some modes may only get activated in fullscreen mode."
+msgstr "Dalgunos moos namái puen activase en mou de pantalla completa."
+
+#. Missed note volume (Expert)
+#. Track volume level after missing a note on Expert difficulty for instruments.
+#: ../data/config/schema.xml:440
+msgid " %"
+msgstr " %"
+
+#. Stereo3D separation
+#. The strength of the effect. Experiment with different settings for best results.
+#. name: graphic/stereo3dseparation
+#. type: float
+#. value: 50
+#: ../data/config/schema.xml:323
+msgid "Stereo3D separation"
+msgstr "Separación d'Estéreo3D"
+
+#. Stereo3D separation
+#. The strength of the effect. Experiment with different settings for best results.
+#. name: graphic/stereo3dseparation
+#. type: float
+#. value: 50
+#: ../data/config/schema.xml:324
+msgid "The strength of the effect. Experiment with different settings for best results."
+msgstr "La intensidá del efeutu. Preba con distintos axustes pa consiguir los meyores resultaos."
+
+#. Video playback
+#. Allows completely disabling background videos. It is recommended to leave this enabled as Performous will still smoothly fade out the video if your computer is not fast enough.
+#. name: graphic/video
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:327
+msgid "Video playback"
+msgstr "Reproducción de vidéu"
+
+#. Video playback
+#. Allows completely disabling background videos. It is recommended to leave this enabled as Performous will still smoothly fade out the video if your computer is not fast enough.
+#. name: graphic/video
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:328
+msgid "Allows completely disabling background videos. It is recommended to leave this enabled as Performous will still smoothly fade out the video if your computer is not fast enough."
+msgstr "Permite desactivar dafechu los vidéos de fondu. Aconséyase dexalo activáu, yá que Performous va desvanecer el vidéu suavemente si l'ordenador nun ye abondo rápidu."
+
+#. Webcam background
+#. Performous can use webcam as a background video. Disable it if Performous crashes while entering a song.
+#. name: graphic/webcam
+#. type: bool
+#. value: false
+#: ../data/config/schema.xml:331
+msgid "Webcam background"
+msgstr "Cámara web de fondu"
+
+#. Webcam background
+#. Performous can use webcam as a background video. Disable it if Performous crashes while entering a song.
+#. name: graphic/webcam
+#. type: bool
+#. value: false
+#: ../data/config/schema.xml:332
+msgid "Performous can use webcam as a background video. Disable it if Performous crashes while entering a song."
+msgstr "Performous pue usar la cámara web como vidéu de fondu. Desactívala si Performous casca al entrar nuna canción."
+
+#. Webcam id
+#. Use 0 to autodetect or a number starting from 1 to choose specific device.
+#. name: graphic/webcamid
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:336
+msgid "Webcam id"
+msgstr "ID de la cámara web"
+
+#. Webcam id
+#. Use 0 to autodetect or a number starting from 1 to choose specific device.
+#. name: graphic/webcamid
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:337
+msgid "Use 0 to autodetect or a number starting from 1 to choose specific device."
+msgstr "Usa 0 pa deteutar automáticamente o un númberu a partir de 1 pa escoyer un preséu concretu."
+
+#. Text quality
+#. Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster.
+#: ../data/config/schema.xml:346
+msgid "x"
+msgstr "x"
 
 #. SVG quality
 #. Larger numbers cause vector graphics to be rendered in higher resolution. Decrease this to make navigating in menus faster.
 #. name: graphic/svg_lod
 #. type: float
 #. value: 1.5
-#: ../data/config/schema.xml:314
-msgid ""
-"Larger numbers cause vector graphics to be rendered in higher resolution. "
-"Decrease this to make navigating in menus faster."
-msgstr ""
+#: ../data/config/schema.xml:342
+msgid "SVG quality"
+msgstr "Calidá SVG"
+
+#. SVG quality
+#. Larger numbers cause vector graphics to be rendered in higher resolution. Decrease this to make navigating in menus faster.
+#. name: graphic/svg_lod
+#. type: float
+#. value: 1.5
+#: ../data/config/schema.xml:343
+msgid "Larger numbers cause vector graphics to be rendered in higher resolution. Decrease this to make navigating in menus faster."
+msgstr "Los númberos más grandes faen que los gráficos vectoriales se renderizen con más resolución. Amenórgalo pa que la navegación pelos menús seya más rápida."
 
 #. Text quality
 #. Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster.
 #. name: graphic/text_lod
 #. type: float
 #. value: 1.5
-#: ../data/config/schema.xml:319
+#: ../data/config/schema.xml:348
 msgid "Text quality"
-msgstr ""
+msgstr "Calidá del testu"
 
 #. Text quality
 #. Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster.
 #. name: graphic/text_lod
 #. type: float
 #. value: 1.5
-#: ../data/config/schema.xml:320
-msgid ""
-"Larger numbers cause text to be rendered in higher resolution. Decrease this "
-"to make everything a little faster."
-msgstr ""
+#: ../data/config/schema.xml:349
+msgid "Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster."
+msgstr "Los númberos más grandes faen que'l testu se renderice con más resolución. Amenórgalo pa que too vaya un pocu más rápido."
 
 #. Benchmark mode
 #. Framerate limit of 100 FPS is removed and the game instead renders at full speed. FPS values are printed to console. Please note that the display drivers may still limit the rendering speed to the screen refresh rate.
 #. name: graphic/fps
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:323
-msgid "Benchmark mode"
-msgstr ""
-
-#. Benchmark mode
-#. Framerate limit of 100 FPS is removed and the game instead renders at full speed. FPS values are printed to console. Please note that the display drivers may still limit the rendering speed to the screen refresh rate.
-#. name: graphic/fps
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:324
-msgid ""
-"Framerate limit of 100 FPS is removed and the game instead renders at full "
-"speed. FPS values are printed to console. Please note that the display "
-"drivers may still limit the rendering speed to the screen refresh rate."
-msgstr ""
-
-#. Audio/controller latency
-#. Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing.
-#: ../data/config/schema.xml:355
-msgid " ms"
-msgstr ""
-
-#. Suggested latency
-#. This is a hint for the audio engine about the desired latency. Set this as low as possible while retaining clear audio playback. Requires restart.
-#. name: audio/latency
-#. type: float
-#. value: 0.075
-#: ../data/config/schema.xml:331
-msgid "Suggested latency"
-msgstr ""
-
-#. Suggested latency
-#. This is a hint for the audio engine about the desired latency. Set this as low as possible while retaining clear audio playback. Requires restart.
-#. name: audio/latency
-#. type: float
-#. value: 0.075
-#: ../data/config/schema.xml:332
-msgid ""
-"This is a hint for the audio engine about the desired latency. Set this as "
-"low as possible while retaining clear audio playback. Requires restart."
-msgstr ""
-
-#. Audio Backend
-#. Configure which audio backend to use; not all backends will be supported on all platforms.
-#. name: audio/backend
-#. type: uint
-#. value: 1337
-#: ../data/config/schema.xml:339
-#, fuzzy
-#| msgid "Audio Devices"
-msgid "Audio Backend"
-msgstr "Presos soníu"
-
-#. Audio Backend
-#. Configure which audio backend to use; not all backends will be supported on all platforms.
-#. name: audio/backend
-#. type: uint
-#. value: 1337
-#: ../data/config/schema.xml:340
-msgid ""
-"Configure which audio backend to use; not all backends will be supported on "
-"all platforms."
-msgstr ""
-
-#. Audio/video latency
-#. Affects all modes. Use negative value if your display input lag is greater than the sound card output latency, positive values in the opposite case and zero if they are equal. This should be set so that the notes pass the cursor at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust this while performing.
-#. name: audio/video_delay
-#. type: float
-#. value: 0.06
-#: ../data/config/schema.xml:345
-msgid "Audio/video latency"
-msgstr ""
-
-#. Audio/video latency
-#. Affects all modes. Use negative value if your display input lag is greater than the sound card output latency, positive values in the opposite case and zero if they are equal. This should be set so that the notes pass the cursor at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust this while performing.
-#. name: audio/video_delay
-#. type: float
-#. value: 0.06
-#: ../data/config/schema.xml:346
-msgid ""
-"Affects all modes. Use negative value if your display input lag is greater "
-"than the sound card output latency, positive values in the opposite case and "
-"zero if they are equal. This should be set so that the notes pass the cursor "
-"at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust "
-"this while performing."
-msgstr ""
-
-#. Audio round-trip latency
-#. Affects singing only. The time it takes for Performous playback to reach your speakers, fly to the microphone and all the way back until Performous captures and analyzes it. While performing, press Ctrl+S for synth mode and adjust with 'Ctrl + -' or 'Ctrl + ='.
-#. name: audio/round-trip
-#. type: float
-#. value: 0.09
-#: ../data/config/schema.xml:351
-msgid "Audio round-trip latency"
-msgstr ""
-
-#. Audio round-trip latency
-#. Affects singing only. The time it takes for Performous playback to reach your speakers, fly to the microphone and all the way back until Performous captures and analyzes it. While performing, press Ctrl+S for synth mode and adjust with 'Ctrl + -' or 'Ctrl + ='.
-#. name: audio/round-trip
-#. type: float
-#. value: 0.09
 #: ../data/config/schema.xml:352
-msgid ""
-"Affects singing only. The time it takes for Performous playback to reach "
-"your speakers, fly to the microphone and all the way back until Performous "
-"captures and analyzes it. While performing, press Ctrl+S for synth mode and "
-"adjust with 'Ctrl + -' or 'Ctrl + ='."
-msgstr ""
+msgid "Benchmark mode"
+msgstr "Mou de banca de pruebes"
+
+#. Benchmark mode
+#. Framerate limit of 100 FPS is removed and the game instead renders at full speed. FPS values are printed to console. Please note that the display drivers may still limit the rendering speed to the screen refresh rate.
+#. name: graphic/fps
+#. type: bool
+#. value: false
+#: ../data/config/schema.xml:353
+msgid "Framerate limit of 100 FPS is removed and the game instead renders at full speed. FPS values are printed to console. Please note that the display drivers may still limit the rendering speed to the screen refresh rate."
+msgstr "Quítase la llende de 100 FPS y el xuegu renderiza a la máxima velocidá. Los valores de FPS amuésense na consola. Ten en cuenta que los controladores de pantalla entá puen llendar la velocidá de renderizáu a la frecuencia d'anovamientu de la pantalla."
 
 #. Audio/controller latency
 #. Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing.
-#. name: audio/controller_delay
-#. type: float
-#. value: 0.08
-#: ../data/config/schema.xml:357
-msgid "Audio/controller latency"
-msgstr ""
-
-#. Audio/controller latency
-#. Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing.
-#. name: audio/controller_delay
-#. type: float
-#. value: 0.08
-#: ../data/config/schema.xml:358
-msgid ""
-"Affects instruments and dancing only. The total of USB (guitar or dance pad) "
-"latency combined with audio output latency. Adjust so that you can hit the "
-"notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or "
-"'Ctrl + ]' to adjust while performing."
-msgstr ""
-
-#. Audio devices
-#. List of audio devices to try.
-#. name: audio/devices
-#. type: string_list
-#. hidden: true
-#: ../data/config/schema.xml:365
-#, fuzzy
-msgid "Audio devices"
-msgstr "Presos soníu"
-
-#. Audio devices
-#. List of audio devices to try.
-#. name: audio/devices
-#. type: string_list
-#. hidden: true
-#: ../data/config/schema.xml:366
-msgid "List of audio devices to try."
-msgstr ""
-
-#. Menu volume
-#. The volume level of menus, song previews and jukebox mode.
-#. name: audio/preview_volume
-#. type: uint
-#. value: 70
-#: ../data/config/schema.xml:371
-msgid "Menu volume"
-msgstr ""
-
-#. Menu volume
-#. The volume level of menus, song previews and jukebox mode.
-#. name: audio/preview_volume
-#. type: uint
-#. value: 70
-#: ../data/config/schema.xml:372
-msgid "The volume level of menus, song previews and jukebox mode."
-msgstr ""
-
-#. Music volume
-#. The ingame music volume. Values above 90 are not recommended as distortion may occur.
-#. name: audio/music_volume
-#. type: uint
-#. value: 90
-#: ../data/config/schema.xml:377
-msgid "Music volume"
-msgstr ""
-
-#. Music volume
-#. The ingame music volume. Values above 90 are not recommended as distortion may occur.
-#. name: audio/music_volume
-#. type: uint
-#. value: 90
-#: ../data/config/schema.xml:378
-msgid ""
-"The ingame music volume. Values above 90 are not recommended as distortion "
-"may occur."
-msgstr ""
-
-#. Failure volume
-#. The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!
-#. name: audio/fail_volume
-#. type: uint
-#. value: 90
-#: ../data/config/schema.xml:383
-msgid "Failure volume"
-msgstr ""
-
-#. Failure volume
-#. The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!
-#. name: audio/fail_volume
-#. type: uint
-#. value: 90
 #: ../data/config/schema.xml:384
-msgid ""
-"The ingame fail sound volume. Values above 90 are not recommended as "
-"distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!"
-msgstr ""
+msgid " ms"
+msgstr " ms"
 
-#. Microphone pass-through
-#. Send captured singing voice to speakers.
-#. name: audio/pass-through
-#. type: bool
-#. value: false
+#. Suggested latency
+#. This is a hint for the audio engine about the desired latency. Set this as low as possible while retaining clear audio playback. Requires restart.
+#. name: audio/latency
+#. type: float
+#. value: 0.075
+#: ../data/config/schema.xml:360
+msgid "Suggested latency"
+msgstr "Llatencia suxerida"
+
+#. Suggested latency
+#. This is a hint for the audio engine about the desired latency. Set this as low as possible while retaining clear audio playback. Requires restart.
+#. name: audio/latency
+#. type: float
+#. value: 0.075
+#: ../data/config/schema.xml:361
+msgid "This is a hint for the audio engine about the desired latency. Set this as low as possible while retaining clear audio playback. Requires restart."
+msgstr "Esto ye una indicación pal motor de soníu tocante a la llatencia deseada. Ponla tan baxa como seya posible mientres el soníu se reproduza bien. Rique reaniciar."
+
+#. Audio Backend
+#. Configure which audio backend to use; not all backends will be supported on all platforms.
+#. name: audio/backend
+#. type: uint
+#. value: 1337
+#: ../data/config/schema.xml:368
+msgid "Audio Backend"
+msgstr "Motor de soníu"
+
+#. Audio Backend
+#. Configure which audio backend to use; not all backends will be supported on all platforms.
+#. name: audio/backend
+#. type: uint
+#. value: 1337
+#: ../data/config/schema.xml:369
+msgid "Configure which audio backend to use; not all backends will be supported on all platforms."
+msgstr "Configura qué motor de soníu usar; non tolos motores tán sofitaos en toles plataformes."
+
+#. Audio/video latency
+#. Affects all modes. Use negative value if your display input lag is greater than the sound card output latency, positive values in the opposite case and zero if they are equal. This should be set so that the notes pass the cursor at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust this while performing.
+#. name: audio/video_delay
+#. type: float
+#. value: 0.06
+#: ../data/config/schema.xml:374
+msgid "Audio/video latency"
+msgstr "Llatencia de soníu/vidéu"
+
+#. Audio/video latency
+#. Affects all modes. Use negative value if your display input lag is greater than the sound card output latency, positive values in the opposite case and zero if they are equal. This should be set so that the notes pass the cursor at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust this while performing.
+#. name: audio/video_delay
+#. type: float
+#. value: 0.06
+#: ../data/config/schema.xml:375
+msgid "Affects all modes. Use negative value if your display input lag is greater than the sound card output latency, positive values in the opposite case and zero if they are equal. This should be set so that the notes pass the cursor at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust this while performing."
+msgstr "Afeuta a tolos moos. Usa un valor negativu si'l retrasu de la pantalla ye mayor que la llatencia de salida de la tarxeta de soníu, valores positivos nel casu contrariu y cero si son iguales. Tien d'axustase pa que les notes pasen pol cursor al empar que se sienta'l soníu. Usa 'Ctrl + ,' o 'Ctrl + .' p'axustalo mientres actúes."
+
+#. Audio round-trip latency
+#. Affects singing only. The time it takes for Performous playback to reach your speakers, fly to the microphone and all the way back until Performous captures and analyzes it. While performing, press Ctrl+S for synth mode and adjust with 'Ctrl + -' or 'Ctrl + ='.
+#. name: audio/round-trip
+#. type: float
+#. value: 0.09
+#: ../data/config/schema.xml:380
+msgid "Audio round-trip latency"
+msgstr "Llatencia de soníu d'ida y vuelta"
+
+#. Audio round-trip latency
+#. Affects singing only. The time it takes for Performous playback to reach your speakers, fly to the microphone and all the way back until Performous captures and analyzes it. While performing, press Ctrl+S for synth mode and adjust with 'Ctrl + -' or 'Ctrl + ='.
+#. name: audio/round-trip
+#. type: float
+#. value: 0.09
+#: ../data/config/schema.xml:381
+msgid "Affects singing only. The time it takes for Performous playback to reach your speakers, fly to the microphone and all the way back until Performous captures and analyzes it. While performing, press Ctrl+S for synth mode and adjust with 'Ctrl + -' or 'Ctrl + ='."
+msgstr "Namái afeuta al cantar. El tiempu que tarda la reproducción de Performous en llegar a los altavoces, volar hasta'l micrófonu y tornar hasta que Performous la captura y l'analiza. Mientres actúes, primi Ctrl+S pal mou sintetizador y axusta con 'Ctrl + -' o 'Ctrl + ='."
+
+#. Audio/controller latency
+#. Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing.
+#. name: audio/controller_delay
+#. type: float
+#. value: 0.08
+#: ../data/config/schema.xml:386
+msgid "Audio/controller latency"
+msgstr "Llatencia de soníu/mandu"
+
+#. Audio/controller latency
+#. Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing.
+#. name: audio/controller_delay
+#. type: float
+#. value: 0.08
 #: ../data/config/schema.xml:387
-msgid "Microphone pass-through"
-msgstr ""
+msgid "Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing."
+msgstr "Namái afeuta a los instrumentos y al baile. La llatencia total del USB (guitarra o alfombra de baile) combinada cola llatencia de salida del soníu. Axústala pa da-y meyor a les notes tocando d'oyíu (ensin mirar la pantalla). Usa 'Ctrl + [' o 'Ctrl + ]' p'axustala mientres actúes."
+
+#. Audio devices
+#. List of audio devices to try.
+#. name: audio/devices
+#. type: string_list
+#. hidden: true
+#: ../data/config/schema.xml:394
+msgid "Audio devices"
+msgstr "Preseos de soníu"
+
+#. Audio devices
+#. List of audio devices to try.
+#. name: audio/devices
+#. type: string_list
+#. hidden: true
+#: ../data/config/schema.xml:395
+msgid "List of audio devices to try."
+msgstr "Llista de preseos de soníu a probar."
+
+#. Menu volume
+#. The volume level of menus, song previews and jukebox mode.
+#. name: audio/preview_volume
+#. type: uint
+#. value: 70
+#: ../data/config/schema.xml:400
+msgid "Menu volume"
+msgstr "Volume de los menús"
+
+#. Menu volume
+#. The volume level of menus, song previews and jukebox mode.
+#. name: audio/preview_volume
+#. type: uint
+#. value: 70
+#: ../data/config/schema.xml:401
+msgid "The volume level of menus, song previews and jukebox mode."
+msgstr "El nivel de volume de los menús, les vistes previes de canciones y el mou jukebox."
+
+#. Music volume
+#. The ingame music volume. Values above 90 are not recommended as distortion may occur.
+#. name: audio/music_volume
+#. type: uint
+#. value: 90
+#: ../data/config/schema.xml:406
+msgid "Music volume"
+msgstr "Volume de la música"
+
+#. Music volume
+#. The ingame music volume. Values above 90 are not recommended as distortion may occur.
+#. name: audio/music_volume
+#. type: uint
+#. value: 90
+#: ../data/config/schema.xml:407
+msgid "The ingame music volume. Values above 90 are not recommended as distortion may occur."
+msgstr "El volume de la música nel xuegu. Nun s'aconseyen valores percima de 90 porque pue haber distorsión."
+
+#. Failure volume
+#. The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!
+#. name: audio/fail_volume
+#. type: uint
+#. value: 90
+#: ../data/config/schema.xml:412
+msgid "Failure volume"
+msgstr "Volume de los fallos"
+
+#. Failure volume
+#. The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!
+#. name: audio/fail_volume
+#. type: uint
+#. value: 90
+#: ../data/config/schema.xml:413
+msgid "The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!"
+msgstr "El volume del soníu de fallu nel xuegu. Nun s'aconseyen valores percima de 90 porque pue haber distorsión. 11 suena más que 10, pero estos lleguen a 100. ¡89 más altu!"
+
+#. Missed note volume (Kids)
+#. Track volume level after missing a note on Kids difficulty for instruments.
+#. name: audio/miss_volume_kids
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:418
+msgid "Missed note volume (Kids)"
+msgstr "Volume de nota fallada (Guaḥes)"
+
+#. Missed note volume (Kids)
+#. Track volume level after missing a note on Kids difficulty for instruments.
+#. name: audio/miss_volume_kids
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:419
+msgid "Track volume level after missing a note on Kids difficulty for instruments."
+msgstr "Nivel de volume de la pista dempués de fallar una nota na dificultá Guaḥes pa instrumentos."
+
+#. Missed note volume (Easy)
+#. Track volume level after missing a note on Easy difficulty for instruments.
+#. name: audio/miss_volume_easy
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:424
+msgid "Missed note volume (Easy)"
+msgstr "Volume de nota fallada (Cenciello)"
+
+#. Missed note volume (Easy)
+#. Track volume level after missing a note on Easy difficulty for instruments.
+#. name: audio/miss_volume_easy
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:425
+msgid "Track volume level after missing a note on Easy difficulty for instruments."
+msgstr "Nivel de volume de la pista dempués de fallar una nota na dificultá Cenciello pa instrumentos."
+
+#. Missed note volume (Medium)
+#. Track volume level after missing a note on Medium difficulty for instruments.
+#. name: audio/miss_volume_medium
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:430
+msgid "Missed note volume (Medium)"
+msgstr "Volume de nota fallada (Medio)"
+
+#. Missed note volume (Medium)
+#. Track volume level after missing a note on Medium difficulty for instruments.
+#. name: audio/miss_volume_medium
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:431
+msgid "Track volume level after missing a note on Medium difficulty for instruments."
+msgstr "Nivel de volume de la pista dempués de fallar una nota na dificultá Medio pa instrumentos."
+
+#. Missed note volume (Hard)
+#. Track volume level after missing a note on Hard difficulty for instruments.
+#. name: audio/miss_volume_hard
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:436
+msgid "Missed note volume (Hard)"
+msgstr "Volume de nota fallada (Difícil)"
+
+#. Missed note volume (Hard)
+#. Track volume level after missing a note on Hard difficulty for instruments.
+#. name: audio/miss_volume_hard
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:437
+msgid "Track volume level after missing a note on Hard difficulty for instruments."
+msgstr "Nivel de volume de la pista dempués de fallar una nota na dificultá Difícil pa instrumentos."
+
+#. Missed note volume (Expert)
+#. Track volume level after missing a note on Expert difficulty for instruments.
+#. name: audio/miss_volume_expert
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:442
+msgid "Missed note volume (Expert)"
+msgstr "Volume de nota fallada (Espertu)"
+
+#. Missed note volume (Expert)
+#. Track volume level after missing a note on Expert difficulty for instruments.
+#. name: audio/miss_volume_expert
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:443
+msgid "Track volume level after missing a note on Expert difficulty for instruments."
+msgstr "Nivel de volume de la pista dempués de fallar una nota na dificultá Espertu pa instrumentos."
 
 #. Microphone pass-through
-#. Send captured singing voice to speakers.
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
 #. name: audio/pass-through
-#. type: bool
-#. value: false
-#: ../data/config/schema.xml:388
-msgid "Send captured singing voice to speakers."
-msgstr ""
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:448
+msgid "On"
+msgstr "Activáu"
+
+#. Microphone pass-through
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
+#. name: audio/pass-through
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:449
+msgid "Singing Only"
+msgstr "Namái al cantar"
+
+#. Microphone pass-through
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
+#. name: audio/pass-through
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:451
+msgid "Microphone pass-through"
+msgstr "Retornu del micrófonu"
+
+#. Microphone pass-through
+#. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
+#. name: audio/pass-through
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:452
+msgid "Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen."
+msgstr "Unvia la voz capturada a los altavoces. Namái al cantar: namái mentres un cantar o na pantalla de práutica, non nos menús nin na pantalla de puntuaciones."
 
 #. Pass-through volume ratio
 #. How much voice is amplified compared to the music.
-#: ../data/config/schema.xml:391
+#: ../data/config/schema.xml:455
 msgid " x"
-msgstr ""
+msgstr " x"
 
 #. Pass-through volume ratio
 #. How much voice is amplified compared to the music.
 #. name: audio/pass-through_ratio
 #. type: float
 #. value: 2.0
-#: ../data/config/schema.xml:393
+#: ../data/config/schema.xml:457
 msgid "Pass-through volume ratio"
-msgstr ""
+msgstr "Proporción de volume del retornu"
 
 #. Pass-through volume ratio
 #. How much voice is amplified compared to the music.
 #. name: audio/pass-through_ratio
 #. type: float
 #. value: 2.0
-#: ../data/config/schema.xml:394
+#: ../data/config/schema.xml:458
 msgid "How much voice is amplified compared to the music."
-msgstr ""
+msgstr "Cuánto s'amplifica la voz en comparanza cola música."
 
 #. Suppress center channel
 #. Suppress audio of center channel (e.g. vocals).
 #. name: audio/suppress_center_channel
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:397
+#: ../data/config/schema.xml:461
 msgid "Suppress center channel"
-msgstr ""
+msgstr "Suprimir la canal central"
 
 #. Suppress center channel
 #. Suppress audio of center channel (e.g. vocals).
 #. name: audio/suppress_center_channel
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:398
+#: ../data/config/schema.xml:462
 msgid "Suppress audio of center channel (e.g. vocals)."
-msgstr ""
+msgstr "Suprimir el soníu de la canal central (p. ex. la voz)."
 
 #. Mute the vocals track
 #. Mute the vocals track if a vocals.ogg is found.
 #. name: audio/mute_vocals_track
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:401
-#, fuzzy
+#: ../data/config/schema.xml:465
 msgid "Mute the vocals track"
-msgstr ""
-"Camudar pista de voz\n"
-"(Tienes de reaniciar)"
+msgstr "Silenciar la pista de voz"
 
 #. Mute the vocals track
 #. Mute the vocals track if a vocals.ogg is found.
 #. name: audio/mute_vocals_track
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:402
+#: ../data/config/schema.xml:466
 msgid "Mute the vocals track if a vocals.ogg is found."
-msgstr ""
+msgstr "Silenciar la pista de voz si s'atopa un vocals.ogg."
+
+#. Normalize loudness of songs
+#. Use "Replay Gain" volume information from each song file to even-out the playback volume.
+#. name: audio/normalize_songs
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:469
+msgid "Normalize loudness of songs"
+msgstr "Normalizar el volume de les canciones"
+
+#. Normalize loudness of songs
+#. Use "Replay Gain" volume information from each song file to even-out the playback volume.
+#. name: audio/normalize_songs
+#. type: bool
+#. value: true
+#: ../data/config/schema.xml:470
+msgid "Use \"Replay Gain\" volume information from each song file to even-out the playback volume."
+msgstr "Usar la información de volume \"Replay Gain\" de cada ficheru de canción pa igualar el volume de reproducción."
 
 #. Song folders
 #. Where to recursively look for songs. DATADIR at the beginning means all Performous data folders.
 #. name: paths/songs
 #. type: string_list
 #. hidden: false
-#: ../data/config/schema.xml:407
+#: ../data/config/schema.xml:475
 msgid "Song folders"
-msgstr ""
+msgstr "Cartafueyos de canciones"
 
 #. Default Song folders
 #. Where to recursively look for songs. DATADIR at the beginning means all Performous data folders.
 #. name: paths/system-songs
 #. type: string_list
-#: ../data/config/schema.xml:429
-msgid ""
-"Where to recursively look for songs. DATADIR at the beginning means all "
-"Performous data folders."
-msgstr ""
+#: ../data/config/schema.xml:497
+msgid "Where to recursively look for songs. DATADIR at the beginning means all Performous data folders."
+msgstr "Ónde guetar canciones de mou recursivu. DATADIR al principiu significa tolos cartafueyos de datos de Performous."
 
 #. Show hidden folders
 #. When true the screen 'Paths' will also show hidden folders.
 #. name: paths/showhiddenfolders
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:411 ../game/screen_paths.cc:76
+#: ../data/config/schema.xml:479
 msgid "Show hidden folders"
-msgstr ""
+msgstr "Amosar los cartafueyos anubríos"
 
 #. Show hidden folders
 #. When true the screen 'Paths' will also show hidden folders.
 #. name: paths/showhiddenfolders
 #. type: bool
 #. value: false
-#: ../data/config/schema.xml:412
+#: ../data/config/schema.xml:480
 msgid "When true the screen 'Paths' will also show hidden folders."
-msgstr ""
+msgstr "Si ta activáu, la pantalla 'Cartafueyos' amuesa tamién los cartafueyos anubríos."
 
 #. Default Song folders
 #. Where to recursively look for songs. DATADIR at the beginning means all Performous data folders.
 #. name: paths/system-songs
 #. type: string_list
-#: ../data/config/schema.xml:428
+#: ../data/config/schema.xml:496
 msgid "Default Song folders"
-msgstr ""
+msgstr "Cartafueyos de canciones predeterminaos"
 
 #. Base folders for data
 #. System defaults are included automatically. Additional paths can be added here.
 #. name: paths/system
 #. type: string_list
-#: ../data/config/schema.xml:432
+#: ../data/config/schema.xml:500
 msgid "Base folders for data"
-msgstr ""
+msgstr "Cartafueyos base pa datos"
 
 #. Base folders for data
 #. System defaults are included automatically. Additional paths can be added here.
 #. name: paths/system
 #. type: string_list
-#: ../data/config/schema.xml:433
-msgid ""
-"System defaults are included automatically. Additional paths can be added "
-"here."
-msgstr ""
+#: ../data/config/schema.xml:501
+msgid "System defaults are included automatically. Additional paths can be added here."
+msgstr "Los predeterminaos del sistema inclúyense automáticamente. Equí puen amestase más cartafueyos."
 
 #. Sort order
 #. Currently active sort order.
@@ -1464,9 +1559,9 @@ msgstr ""
 #. type: uint
 #. value: 0
 #. hidden: true
-#: ../data/config/schema.xml:439 ../game/requesthandler.cc:326
+#: ../data/config/schema.xml:507
 msgid "Sort order"
-msgstr ""
+msgstr "Orde"
 
 #. Sort order
 #. Currently active sort order.
@@ -1474,158 +1569,165 @@ msgstr ""
 #. type: uint
 #. value: 0
 #. hidden: true
-#: ../data/config/schema.xml:440
+#: ../data/config/schema.xml:508
 msgid "Currently active sort order."
-msgstr ""
+msgstr "Orde activu anguaño."
 
 #: ../data/performous.desktop:4
 msgid "Performous"
-msgstr ""
+msgstr "Performous"
 
 #: ../data/performous.desktop:5
 msgid "A karaoke game"
-msgstr ""
+msgstr "Un xuegu de karaoke"
 
 #: ../data/performous.desktop:17
 msgid "game;song;music;dance;karaoke;microphone;sound;singing;"
-msgstr ""
+msgstr "xuegu;canción;música;baile;karaoke;micrófonu;soníu;cantar;"
 
-#: ../game/configitem.cc:176
+#: ../game/configitem.cc:184
 msgid "Enabled"
 msgstr "Activáu"
 
-#: ../game/configitem.cc:181
-#, fuzzy
-#| msgid "%d items"
+#: ../game/configitem.cc:189
 msgid "{:d} items"
-msgstr "%d oxetos"
+msgstr "{:d} elementos"
 
-#: ../game/dancegraph.cc:18
+#. shown in the menu in place of the example date, when a date format has a code like %! that does not exist
+#: ../game/configuration.cc:300
+msgid "Invalid Code"
+msgstr "Códigu inválidu"
+
+#: ../game/configuration.cc:313
+msgid "Unlimited"
+msgstr "Ensin llímite"
+
+#: ../game/dancegraph.cc:19
 msgid "Beginner"
 msgstr "Ñovatu"
 
-#: ../game/dancegraph.cc:18 ../game/guitargraph.cc:14
+#: ../game/dancegraph.cc:19 ../game/guitargraph.cc:17
 msgid "Easy"
 msgstr "Cenciello"
 
-#: ../game/dancegraph.cc:18 ../game/guitargraph.cc:14
+#: ../game/dancegraph.cc:19 ../game/guitargraph.cc:17
 msgid "Medium"
 msgstr "Medio"
 
-#: ../game/dancegraph.cc:18
+#: ../game/dancegraph.cc:19
 msgid "Challenge"
 msgstr "Retu"
 
-#: ../game/dancegraph.cc:53 ../game/dancegraph.cc:61
+#: ../game/dancegraph.cc:38 ../game/dancegraph.cc:46
 msgid "Perfect!"
-msgstr ""
+msgstr "¡Perfectu!"
 
-#: ../game/dancegraph.cc:54
+#: ../game/dancegraph.cc:39
 msgid "Excellent!-"
-msgstr ""
+msgstr "¡Escelente!-"
 
-#: ../game/dancegraph.cc:55
+#: ../game/dancegraph.cc:40
 msgid "Great!-"
-msgstr ""
+msgstr "¡Perbién!-"
 
-#: ../game/dancegraph.cc:56
+#: ../game/dancegraph.cc:41
 msgid " Good!- "
-msgstr ""
+msgstr " ¡Bien!- "
 
-#: ../game/dancegraph.cc:57
+#: ../game/dancegraph.cc:42
 msgid "  OK!-  "
-msgstr ""
+msgstr "  ¡Val!-  "
 
-#: ../game/dancegraph.cc:58
+#: ../game/dancegraph.cc:43
 msgid "Late!-"
-msgstr ""
+msgstr "¡Tarde!-"
 
-#: ../game/dancegraph.cc:59 ../game/dancegraph.cc:67
+#: ../game/dancegraph.cc:44 ../game/dancegraph.cc:52
 msgid "Way off!"
-msgstr ""
+msgstr "¡Mui lloñe!"
 
-#: ../game/dancegraph.cc:62
+#: ../game/dancegraph.cc:47
 msgid "-Excellent!"
-msgstr ""
+msgstr "-¡Escelente!"
 
-#: ../game/dancegraph.cc:63
+#: ../game/dancegraph.cc:48
 msgid "-Great!"
-msgstr ""
+msgstr "-¡Perbién!"
 
-#: ../game/dancegraph.cc:64
+#: ../game/dancegraph.cc:49
 msgid " -Good! "
-msgstr ""
+msgstr " -¡Bien! "
 
-#: ../game/dancegraph.cc:65
+#: ../game/dancegraph.cc:50
 msgid "  -OK!  "
-msgstr ""
+msgstr "  -¡Val!  "
 
-#: ../game/dancegraph.cc:66
+#: ../game/dancegraph.cc:51
 msgid "-Early!"
-msgstr ""
+msgstr "-¡Ceo!"
 
-#: ../game/dancegraph.cc:108 ../game/guitargraph.cc:206
+#: ../game/dancegraph.cc:86 ../game/guitargraph.cc:186
 msgid "Ready!"
 msgstr "¡Preparate!"
 
-#: ../game/dancegraph.cc:108 ../game/guitargraph.cc:206
-#: ../game/screen_intro.cc:176
+#: ../game/dancegraph.cc:86 ../game/guitargraph.cc:186
+#: ../game/screen_intro.cc:190
 msgid "Start performing!"
 msgstr "¡Entamar  actuación!"
 
-#: ../game/dancegraph.cc:119 ../game/guitargraph.cc:195
+#: ../game/dancegraph.cc:97 ../game/guitargraph.cc:175
 msgid "Select track"
 msgstr "Esbillar camción"
 
-#: ../game/dancegraph.cc:135 ../game/guitargraph.cc:175
+#: ../game/dancegraph.cc:113 ../game/guitargraph.cc:142
 msgid "Select difficulty"
 msgstr "Esbillar dificultá"
 
-#: ../game/dancegraph.cc:138 ../game/guitargraph.cc:212
-#: ../game/instrumentgraph.cc:61 ../game/screen_intro.cc:197
-#: ../game/screen_sing.cc:108 ../game/screen_sing.cc:156
+#: ../game/dancegraph.cc:116 ../game/guitargraph.cc:192
+#: ../game/instrumentgraph.cc:66 ../game/screen_intro.cc:217
+#: ../game/screen_sing.cc:113 ../game/screen_sing.cc:174
 msgid "Quit"
 msgstr "Colar"
 
-#: ../game/dancegraph.cc:138 ../game/guitargraph.cc:212
-#: ../game/instrumentgraph.cc:61 ../game/screen_sing.cc:108
-#: ../game/screen_sing.cc:156
+#: ../game/dancegraph.cc:116 ../game/guitargraph.cc:192
+#: ../game/instrumentgraph.cc:66 ../game/screen_sing.cc:113
+#: ../game/screen_sing.cc:174
 msgid "Exit to song browser"
 msgstr "Colar pal restolador canciones"
 
-#: ../game/dancegraph.cc:249
+#: ../game/dancegraph.cc:261
 msgid "STOP!"
 msgstr "¡APARAR!"
 
-#: ../game/dancegraph.cc:323 ../game/guitargraph.cc:466
+#: ../game/dancegraph.cc:265 ../game/guitargraph.cc:408
 msgid "Streak!"
 msgstr "¡Racha!"
 
-#: ../game/guitargraph.cc:14
+#: ../game/guitargraph.cc:17
 msgid "Kids"
 msgstr "Guaḥes"
 
-#: ../game/guitargraph.cc:14
+#: ../game/guitargraph.cc:17
 msgid "Expert"
 msgstr "Espertu"
 
-#: ../game/guitargraph.cc:181 ../game/guitargraph.cc:198
+#: ../game/guitargraph.cc:161 ../game/guitargraph.cc:178
 msgid "Lefty-mode"
 msgstr "Mou izquierdu"
 
-#: ../game/guitargraph.cc:219
+#: ../game/guitargraph.cc:199
 msgid "ON"
 msgstr "ENCESU"
 
-#: ../game/guitargraph.cc:219
+#: ../game/guitargraph.cc:199
 msgid "OFF"
 msgstr "APAGÁU"
 
-#: ../game/guitargraph.cc:220
+#: ../game/guitargraph.cc:200
 msgid "Toggle lefty-mode"
 msgstr "Camudar mou izquierdu"
 
-#: ../game/guitargraph.cc:478
+#: ../game/guitargraph.cc:398
 msgid ""
 "God Mode\n"
 "Activated!"
@@ -1633,111 +1735,123 @@ msgstr ""
 "Mou Dios\n"
 "¡Activáu!"
 
-#: ../game/guitargraph.cc:479
+#: ../game/guitargraph.cc:399
 msgid "Mistakes ignored!"
 msgstr "¡Erros inoraos!"
 
-#: ../game/guitargraph.cc:1142
+#: ../game/guitargraph.cc:828
 msgid "God Mode Ready!"
 msgstr "¡Preparate pal Mou Dios!"
 
-#: ../game/guitargraph.cc:1144
+#: ../game/guitargraph.cc:830
 msgid "Drum Fill!"
 msgstr "Drum Fill!"
 
-#: ../game/guitargraph.cc:1147
+#: ../game/guitargraph.cc:833
 msgid "Solo!"
 msgstr "¡Soledu!"
 
-#: ../game/i18n.cc:147
-msgid "Asturian"
-msgstr ""
-
-#: ../game/i18n.cc:148
-msgid "Danish"
-msgstr ""
-
-#: ../game/i18n.cc:149
-msgid "German"
-msgstr ""
-
-#: ../game/i18n.cc:150
-msgid "English"
-msgstr ""
-
-#: ../game/i18n.cc:151
-msgid "Spanish"
-msgstr ""
-
 #: ../game/i18n.cc:152
-msgid "Persian"
-msgstr ""
+msgid "Asturian"
+msgstr "Asturianu"
 
 #: ../game/i18n.cc:153
-msgid "Finnish"
-msgstr ""
+msgid "Danish"
+msgstr "Danés"
 
 #: ../game/i18n.cc:154
-msgid "French"
-msgstr ""
+msgid "German"
+msgstr "Alemán"
 
 #: ../game/i18n.cc:155
-msgid "Hungarian"
-msgstr ""
+msgid "English"
+msgstr "Inglés"
 
 #: ../game/i18n.cc:156
-msgid "Italian"
-msgstr ""
+msgid "Spanish"
+msgstr "Español"
 
 #: ../game/i18n.cc:157
-msgid "Japanese"
-msgstr ""
+msgid "Persian"
+msgstr "Persa"
 
 #: ../game/i18n.cc:158
-msgid "Dutch"
-msgstr ""
+msgid "Finnish"
+msgstr "Finlandés"
 
 #: ../game/i18n.cc:159
-msgid "Polish"
-msgstr ""
+msgid "French"
+msgstr "Francés"
 
 #: ../game/i18n.cc:160
-msgid "Portuguese"
-msgstr ""
+msgid "Hungarian"
+msgstr "Húngaru"
 
 #: ../game/i18n.cc:161
-msgid "Slovak"
-msgstr ""
+msgid "Italian"
+msgstr "Italianu"
 
 #: ../game/i18n.cc:162
-msgid "Swedish"
-msgstr ""
+msgid "Japanese"
+msgstr "Xaponés"
 
 #: ../game/i18n.cc:163
-msgid "Chinese"
-msgstr ""
+msgid "Dutch"
+msgstr "Neerlandés"
 
-#: ../game/instrumentgraph.cc:58 ../game/screen_sing.cc:151
+#: ../game/i18n.cc:164
+msgid "Polish"
+msgstr "Polacu"
+
+#: ../game/i18n.cc:165
+msgid "Portuguese"
+msgstr "Portugués"
+
+#: ../game/i18n.cc:166
+msgid "Slovak"
+msgstr "Eslovacu"
+
+#: ../game/i18n.cc:167
+msgid "Swedish"
+msgstr "Suecu"
+
+#: ../game/i18n.cc:168
+msgid "Chinese"
+msgstr "Chinu"
+
+#: ../game/instrumentgraph.cc:62 ../game/screen_sing.cc:165
 msgid "Resume"
 msgstr "reentamar"
 
-#: ../game/instrumentgraph.cc:58 ../game/screen_sing.cc:151
+#: ../game/instrumentgraph.cc:62 ../game/screen_sing.cc:165
 msgid "Back to performing!"
 msgstr "¡Tornar de la actuación!"
 
-#: ../game/instrumentgraph.cc:59
+#: ../game/instrumentgraph.cc:63
+msgid "Save for a bug report"
+msgstr "Atroxar pa un informe de fallos"
+
+#: ../game/instrumentgraph.cc:63
+msgid ""
+"Save this game so that it\n"
+"can be attached to a bug report"
+msgstr ""
+"Atroxar esta partida pa que\n"
+"pueda axuntase a un informe de fallos"
+
+#: ../game/instrumentgraph.cc:64
 msgid "Rejoin"
 msgstr "Reaxuntar"
 
-#: ../game/instrumentgraph.cc:59
+#: ../game/instrumentgraph.cc:64
 msgid "Change selections"
 msgstr "Camudar les esbilles"
 
-#: ../game/instrumentgraph.cc:60 ../game/screen_sing.cc:152
+#: ../game/instrumentgraph.cc:65 ../game/screen_sing.cc:166
 msgid "Restart"
 msgstr "Reaniciar"
 
-#: ../game/instrumentgraph.cc:60 ../game/screen_sing.cc:152
+#: ../game/instrumentgraph.cc:65 ../game/screen_sing.cc:166
 msgid ""
 "Start the song\n"
 "from the beginning"
@@ -1745,253 +1859,297 @@ msgstr ""
 "Entamar la canción\n"
 "Dende l'entamu"
 
+#: ../game/instrumentgraph.cc:284
+msgid "Saved for a bug report:"
+msgstr "Atroxáu pa un informe de fallos:"
+
+#: ../game/instrumentgraph.cc:287
+msgid "Could not save the game for a bug report"
+msgstr "Nun pudo atroxase la partida pa un informe de fallos"
+
 #: ../game/layout_singer.cc:75
 msgid "Excellent"
-msgstr ""
+msgstr "Escelente"
 
 #: ../game/layout_singer.cc:76
 msgid "Great"
-msgstr ""
+msgstr "Perbién"
 
 #: ../game/layout_singer.cc:77
 msgid "Good"
-msgstr ""
+msgstr "Bien"
 
 #: ../game/layout_singer.cc:78
 msgid "OK"
-msgstr ""
+msgstr "Val"
 
-#: ../game/main.cc:116
+#: ../game/main.cc:118
 msgid "Loading audio samples..."
 msgstr "Cargando exemplos de sonios..."
 
-#: ../game/main.cc:131
+#: ../game/main.cc:133
 msgid "Creating screens..."
 msgstr "Criando pantalles..."
 
-#: ../game/main.cc:141
-#, fuzzy
-#| msgid "Entering main menu"
-msgid "Entering main menu..."
-msgstr "Entrando al menú d'entamu"
-
 #: ../game/main.cc:143
-#, fuzzy
-#| msgid "Loading complete"
-msgid "Loading complete!"
-msgstr "Carga fecha darreu"
+msgid "Entering main menu..."
+msgstr "Entrando al menú principal..."
 
-#: ../game/main.cc:152
+#: ../game/main.cc:145
+msgid "Loading complete!"
+msgstr "¡Carga fecha!"
+
+#: ../game/main.cc:163
 msgid ""
 "Done Loading!\n"
 " Loaded {0} songs."
 msgstr ""
+"¡Carga fecha!\n"
+" Cargáronse {0} canciones."
 
-#: ../game/main.cc:158
+#: ../game/main.cc:169
 msgid "Screenshot taken!"
 msgstr "¡Semeya coyía!"
 
-#: ../game/main.cc:161
+#: ../game/main.cc:172
 msgid "Screenshot failed!"
 msgstr "¡Semeya fallida!"
 
-#: ../game/requesthandler.cc:316
+#: ../game/relative_date.cc:87
+msgid "just now"
+msgstr "agora mesmo"
+
+#: ../game/relative_date.cc:88
+msgid "today"
+msgstr "güei"
+
+#: ../game/relative_date.cc:89
+msgid "yesterday"
+msgstr "ayeri"
+
+#. {0} is a number of days, 2 to 6 (one day ago is shown as "yesterday")
+#: ../game/relative_date.cc:91
+msgid "{0} day ago"
+msgid_plural "{0} days ago"
+msgstr[0] "hai {0} día"
+msgstr[1] "hai {0} díes"
+
+#. 7 to 13 days ago
+#: ../game/relative_date.cc:93
+msgid "last week"
+msgstr "la selmana pasada"
+
+#. {0} is a number of weeks, 2 to 4
+#: ../game/relative_date.cc:95
+msgid "{0} week ago"
+msgid_plural "{0} weeks ago"
+msgstr[0] "hai {0} selmana"
+msgstr[1] "hai {0} selmanes"
+
+#. more than 31 days ago, in the previous calendar month
+#: ../game/relative_date.cc:97
+msgid "last month"
+msgstr "el mes pasáu"
+
+#: ../game/requesthandler.cc:423
 msgid "Performous web frontend"
-msgstr ""
+msgstr "Interfaz web de Performous"
 
-#: ../game/requesthandler.cc:317
+#: ../game/requesthandler.cc:424
 msgid "View database"
-msgstr ""
+msgstr "Ver la base de datos"
 
-#: ../game/requesthandler.cc:318 ../game/screen_songs.cc:610
+#: ../game/requesthandler.cc:425 ../game/screen_songs.cc:635
 msgid "View playlist"
-msgstr ""
+msgstr "Ver la llista de reproducción"
 
-#: ../game/requesthandler.cc:319
+#: ../game/requesthandler.cc:426
 msgid "Search and add"
-msgstr ""
+msgstr "Guetar y amestar"
 
-#: ../game/requesthandler.cc:320
+#: ../game/requesthandler.cc:427
 msgid "Sort by"
-msgstr ""
+msgstr "Ordenar per"
 
-#: ../game/requesthandler.cc:321
+#: ../game/requesthandler.cc:428
 msgid "Artist"
-msgstr ""
+msgstr "Artista"
 
-#: ../game/requesthandler.cc:322
+#: ../game/requesthandler.cc:429
 msgid "Title"
-msgstr ""
+msgstr "Títulu"
 
-#: ../game/requesthandler.cc:324
+#: ../game/requesthandler.cc:431
 msgid "Edition"
-msgstr ""
+msgstr "Edición"
 
-#: ../game/requesthandler.cc:325
+#: ../game/requesthandler.cc:432
 msgid "Creator"
-msgstr ""
+msgstr "Creador"
 
-#: ../game/requesthandler.cc:328
+#: ../game/requesthandler.cc:435
 msgid "Inverted"
-msgstr ""
+msgstr "Invertíu"
 
-#: ../game/requesthandler.cc:329
+#: ../game/requesthandler.cc:436
 msgid "Update every 10 sec"
-msgstr ""
+msgstr "Anovar cada 10 seg"
 
-#: ../game/requesthandler.cc:330
+#: ../game/requesthandler.cc:437
 msgid "Refresh database"
-msgstr ""
+msgstr "Anovar la base de datos"
 
-#: ../game/requesthandler.cc:331
+#: ../game/requesthandler.cc:438
 msgid "Upcoming songs"
-msgstr ""
+msgstr "Próximes canciones"
 
-#: ../game/requesthandler.cc:332
+#: ../game/requesthandler.cc:439
 msgid "Refresh playlist"
-msgstr ""
+msgstr "Anovar la llista de reproducción"
 
-#: ../game/requesthandler.cc:333
-msgid ""
-"Web interface by Niek Nooijens and Arjan Speiard, for full credits regarding "
-"Performous see /docs/Authors.txt"
-msgstr ""
+#: ../game/requesthandler.cc:440
+msgid "Web interface by Niek Nooijens and Arjan Speiard, for full credits regarding Performous see /docs/Authors.txt"
+msgstr "Interfaz web por Niek Nooijens y Arjan Speiard; pa los créditos completos de Performous mira /docs/Authors.txt"
 
-#: ../game/requesthandler.cc:334
+#: ../game/requesthandler.cc:441
 msgid "Search"
-msgstr ""
+msgstr "Guetar"
 
-#: ../game/requesthandler.cc:335
+#: ../game/requesthandler.cc:442
 msgid "Available songs"
-msgstr ""
+msgstr "Canciones disponibles"
 
-#: ../game/requesthandler.cc:336
+#: ../game/requesthandler.cc:443
 msgid "Search for songs"
-msgstr ""
+msgstr "Guetar canciones"
 
-#: ../game/requesthandler.cc:337
+#: ../game/requesthandler.cc:444
 msgid "Yes"
-msgstr ""
+msgstr "Sí"
 
-#: ../game/requesthandler.cc:338
+#: ../game/requesthandler.cc:445
 msgid "No"
-msgstr ""
+msgstr "Non"
 
-#: ../game/requesthandler.cc:339 ../game/screen_playlist.cc:374
+#: ../game/requesthandler.cc:446 ../game/screen_playlist.cc:365
 msgid "Move up"
-msgstr ""
+msgstr "Xubir"
 
-#: ../game/requesthandler.cc:340 ../game/screen_playlist.cc:382
+#: ../game/requesthandler.cc:447 ../game/screen_playlist.cc:373
 msgid "Move down"
-msgstr ""
+msgstr "Baxar"
 
-#: ../game/requesthandler.cc:341
+#: ../game/requesthandler.cc:448
 msgid "Set position"
-msgstr ""
+msgstr "Afitar la posición"
 
-#: ../game/requesthandler.cc:342
+#: ../game/requesthandler.cc:449
 msgid "Remove song"
-msgstr ""
+msgstr "Desaniciar la canción"
 
-#: ../game/requesthandler.cc:343
+#: ../game/requesthandler.cc:450
 msgid "Desired position of song"
-msgstr ""
+msgstr "Posición deseada de la canción"
 
-#: ../game/requesthandler.cc:344
+#: ../game/requesthandler.cc:451
 msgid "Cancel"
-msgstr ""
+msgstr "Encaboxar"
 
-#: ../game/requesthandler.cc:345
+#: ../game/requesthandler.cc:452
 msgid "Successfully removed song from playlist."
-msgstr ""
+msgstr "La canción desanicióse correutamente de la llista de reproducción."
 
-#: ../game/requesthandler.cc:346
+#: ../game/requesthandler.cc:453
 msgid "Failed removing song from playlist!"
-msgstr ""
+msgstr "¡Nun pudo desaniciase la canción de la llista de reproducción!"
 
-#: ../game/requesthandler.cc:347
+#: ../game/requesthandler.cc:454
 msgid "Successfully changed position of song."
-msgstr ""
+msgstr "La posición de la canción camudóse correutamente."
 
-#: ../game/requesthandler.cc:348
+#: ../game/requesthandler.cc:455
 msgid "Failed changing position of song!"
-msgstr ""
+msgstr "¡Nun pudo camudase la posición de la canción!"
 
-#: ../game/requesthandler.cc:349
+#: ../game/requesthandler.cc:456
 msgid "Successfully moved song up."
-msgstr ""
+msgstr "La canción xubióse correutamente."
 
-#: ../game/requesthandler.cc:350
+#: ../game/requesthandler.cc:457
 msgid "Failed moving song up!"
-msgstr ""
+msgstr "¡Nun pudo xubise la canción!"
 
-#: ../game/requesthandler.cc:351
+#: ../game/requesthandler.cc:458
 msgid "Successfully moved song down."
-msgstr ""
+msgstr "La canción baxóse correutamente."
 
-#: ../game/requesthandler.cc:352
+#: ../game/requesthandler.cc:459
 msgid "Failed moving song down!"
-msgstr ""
+msgstr "¡Nun pudo baxase la canción!"
 
-#: ../game/requesthandler.cc:353
+#: ../game/requesthandler.cc:460
 msgid "Successfully added song to the playlist."
-msgstr ""
+msgstr "La canción amestóse correutamente a la llista de reproducción."
 
-#: ../game/requesthandler.cc:354
+#: ../game/requesthandler.cc:461
 msgid "Failed adding song to the playlist!"
-msgstr ""
+msgstr "¡Nun pudo amestase la canción a la llista de reproducción!"
 
-#: ../game/requesthandler.cc:355
+#: ../game/requesthandler.cc:462
 msgid "No songs found with current filter."
-msgstr ""
+msgstr "Nun s'atopó nenguna canción col filtru actual."
 
-#: ../game/scorewindow.cc:43
+#: ../game/requesthandler.cc:463
+msgid "Has error"
+msgstr "Tien un fallu"
+
+#: ../game/scorewindow.cc:45
 msgid "No player!"
 msgstr "¡Ensín xugador!"
 
-#: ../game/scorewindow.cc:51
+#: ../game/scorewindow.cc:53
 msgid "Hit singer"
 msgstr "Hit cantante"
 
-#: ../game/scorewindow.cc:52
+#: ../game/scorewindow.cc:54
 msgid "Lead singer"
 msgstr "Cantante"
 
-#: ../game/scorewindow.cc:53 ../game/scorewindow.cc:59
-#: ../game/scorewindow.cc:65
+#: ../game/scorewindow.cc:55 ../game/scorewindow.cc:61
+#: ../game/scorewindow.cc:67
 msgid "Rising star"
 msgstr "Medra d'estrella"
 
-#: ../game/scorewindow.cc:54 ../game/scorewindow.cc:60
-#: ../game/scorewindow.cc:66
+#: ../game/scorewindow.cc:56 ../game/scorewindow.cc:62
+#: ../game/scorewindow.cc:68
 msgid "Amateur"
 msgstr "Amateur"
 
-#: ../game/scorewindow.cc:55 ../game/scorewindow.cc:67
+#: ../game/scorewindow.cc:57 ../game/scorewindow.cc:69
 msgid "Tone deaf"
 msgstr "Tapecíu"
 
-#: ../game/scorewindow.cc:57
+#: ../game/scorewindow.cc:59
 msgid "Maniac"
 msgstr "Maniacu"
 
-#: ../game/scorewindow.cc:58
+#: ../game/scorewindow.cc:60
 msgid "Hoofer"
 msgstr "Artista"
 
-#: ../game/scorewindow.cc:61
+#: ../game/scorewindow.cc:63
 msgid "Loser"
 msgstr "Perdedor"
 
-#: ../game/scorewindow.cc:63
+#: ../game/scorewindow.cc:65
 msgid "Virtuoso"
 msgstr "Virtuosu"
 
-#: ../game/scorewindow.cc:64
+#: ../game/scorewindow.cc:66
 msgid "Rocker"
 msgstr "Roqueru"
 
-#: ../game/screen_audiodevices.cc:68
+#: ../game/screen_audiodevices.cc:83
 msgid ""
 "It seems you have some manual configurations\n"
 "incompatible with this user interface.\n"
@@ -2005,35 +2163,27 @@ msgstr ""
 "toles esistentes na configuración del preséu de soníu.\n"
 "Les otres opciones camudaes atroxaranse tamién."
 
-#: ../game/screen_audiodevices.cc:135
+#: ../game/screen_audiodevices.cc:177
 msgid "- Unassigned -"
 msgstr "- Non asignáu -"
 
-#: ../game/screen_audiodevices.cc:156
-msgid ""
-"Use arrow keys to configure. Hit Enter/Start to save and test or Esc/Select "
-"to cancel. Ctrl + R to reset defaults"
-msgstr ""
-"Usa les fleches pa configurar. Primi Enter/Start p'atroxar y prevar o Esc/"
-"Select p'atayar. Ctrl + R pa reaniciar"
+#: ../game/screen_audiodevices.cc:199
+msgid "Use arrow keys to configure. Hit Enter/Start to save and test or Esc/Select to cancel. Ctrl + R to reset defaults"
+msgstr "Usa les fleches pa configurar. Primi Enter/Start p'atroxar y prevar o Esc/Select p'atayar. Ctrl + R pa reaniciar"
 
-#: ../game/screen_audiodevices.cc:161
-msgid ""
-"For advanced device configuration, use command line parameter --audio (use --"
-"audiohelp for details)."
-msgstr ""
-"Pa configuración avanzada de preséu, usa'l parámetru na llinia de comandos --"
-"audio (usa --audiohelp pa detalles)"
+#: ../game/screen_audiodevices.cc:204
+msgid "For advanced device configuration, use command line parameter --audio (use --audiohelp for details)."
+msgstr "Pa configuración avanzada de preséu, usa'l parámetru na llinia de comandos --audio (usa --audiohelp pa detalles)"
 
-#: ../game/screen_audiodevices.cc:205
+#: ../game/screen_audiodevices.cc:257
 msgid "Some devices failed to open!"
 msgstr "¡Dalgunos preseos nun s'abren!"
 
-#: ../game/screen_intro.cc:28
+#: ../game/screen_intro.cc:30
 msgid "No playback devices could be used.\n"
 msgstr "Preséu dalu de playback puen usase\n"
 
-#: ../game/screen_intro.cc:29
+#: ../game/screen_intro.cc:31
 msgid ""
 "\n"
 "Please configure some before playing."
@@ -2041,419 +2191,409 @@ msgstr ""
 "\n"
 "Por favor configura daqué enantes d'entamar."
 
-#: ../game/screen_intro.cc:76 ../game/screen_paths.cc:39
+#: ../game/screen_intro.cc:90 ../game/screen_paths.cc:39
 msgid "Settings saved as system defaults."
 msgstr "Axustes atroxaos como per defeutu del sistema"
 
-#: ../game/screen_intro.cc:76 ../game/screen_paths.cc:39
+#: ../game/screen_intro.cc:90 ../game/screen_paths.cc:39
 msgid "Settings saved."
 msgstr "Axustes atroxaos"
 
-#: ../game/screen_intro.cc:156
+#: ../game/screen_intro.cc:170
 msgid "Ctrl + S to save, Ctrl + R to reset defaults"
 msgstr "Ctrl + S p'atroxar, Ctrl + R pa reaniciar axustes"
 
-#: ../game/screen_intro.cc:176
+#: ../game/screen_intro.cc:190
 msgid "Perform"
 msgstr "Actuar"
 
-#: ../game/screen_intro.cc:177
+#: ../game/screen_intro.cc:191
 msgid "Practice"
 msgstr "Prauticar"
 
-#: ../game/screen_intro.cc:177
-#, fuzzy
-#| msgid "Check your skills or test the microphones"
+#: ../game/screen_intro.cc:191
 msgid "Check your skills or test the microphones."
-msgstr "Compreba les tos habilidades o preba los micrófonos"
+msgstr "Compreba les tos habilidaes o preba los micrófonos."
 
-#: ../game/screen_intro.cc:196
+#: ../game/screen_intro.cc:216
 msgid "Configure"
 msgstr "Configurar"
 
-#: ../game/screen_intro.cc:196
-#, fuzzy
-#| msgid "Configure audio and game options"
+#: ../game/screen_intro.cc:216
 msgid "Configure audio and game options."
-msgstr "Configuar soníu y axustes de xuegu"
+msgstr "Configurar les opciones de soníu y de xuegu."
 
-#: ../game/screen_intro.cc:197
-#, fuzzy
-#| msgid "Leave the game"
+#: ../game/screen_intro.cc:217
 msgid "Leave the game."
-msgstr "Colar del xuegu"
+msgstr "Colar del xuegu."
 
-#: ../game/screen_intro.cc:211
+#: ../game/screen_intro.cc:230
 msgid ""
 "Webserver active!\n"
-" connect to this computer\n"
-"using: "
+"Connect to this computer"
 msgstr ""
+"¡Sirvidor web activu!\n"
+"Conéctate a esti ordenador"
 
 #: ../game/screen_paths.cc:71
 msgid "Hide hidden folders"
-msgstr ""
+msgstr "Anubrir los cartafueyos anubríos"
 
 #: ../game/screen_paths.cc:83
 msgid "Remove this folder"
-msgstr ""
+msgstr "Desaniciar esti cartafueyu"
 
 #: ../game/screen_paths.cc:83
 msgid "Remove current folder from song folders"
-msgstr ""
+msgstr "Desaniciar el cartafueyu actual de los cartafueyos de canciones"
 
 #: ../game/screen_paths.cc:89
 msgid "Add this folder"
-msgstr ""
+msgstr "Amestar esti cartafueyu"
 
 #: ../game/screen_paths.cc:89
 msgid "Add current folder to song folders"
-msgstr ""
+msgstr "Amestar el cartafueyu actual a los cartafueyos de canciones"
 
 #: ../game/screen_paths.cc:97
 msgid ".."
-msgstr ""
+msgstr ".."
 
 #: ../game/screen_paths.cc:97
 msgid "Go to parent folder"
-msgstr ""
+msgstr "Dir al cartafueyu superior"
 
 #: ../game/screen_paths.cc:124
 msgid "Open folder"
-msgstr ""
+msgstr "Abrir el cartafueyu"
 
-#: ../game/screen_players.cc:133
-msgid "No players found!"
-msgstr "¡Xugador dalu!"
+#: ../game/screen_players.cc:149
+msgid "No Players found!"
+msgstr "¡Nun s'atopó nengún xugador!"
 
-#: ../game/screen_players.cc:134
+#: ../game/screen_players.cc:150
 msgid "Enter a name to create a new player."
 msgstr "Pon un nome pa criar un xugador."
 
-#: ../game/screen_players.cc:136
+#: ../game/screen_players.cc:152
 msgid "Press enter to create player!"
 msgstr "¡Primi Intro pa criar xugador!"
 
-#: ../game/screen_players.cc:140
-#, fuzzy
+#: ../game/screen_players.cc:156
 msgid "No players worth mentioning!"
-msgstr "¡Xugador dalu!"
+msgstr "¡Nengún xugador que mereza mentase!"
 
 #. {0} is a colored square standing in for the player (who has not picked a name yet), {1} is the score
-#: ../game/screen_players.cc:144
-#, fuzzy
-#| msgid "You reached %1% points!"
+#: ../game/screen_players.cc:164
 msgid "{0} reached {1} points!"
-msgstr "¡{0} llegó a los {1} puntos!"
+msgstr "¡{0} llegó a {1} puntos!"
 
-#: ../game/screen_players.cc:145
+#: ../game/screen_players.cc:172
 msgid "Change player with arrow keys."
 msgstr "Camudar xugador coles fleches."
 
-#: ../game/screen_players.cc:146
+#: ../game/screen_players.cc:172
 msgid "Name:"
 msgstr "Nome:"
 
-#: ../game/screen_players.cc:149
+#: ../game/screen_players.cc:176
 msgid "Type text to filter or create a new player."
 msgstr "Pon fieltru de testu o criar un nuevu  jugador."
 
-#: ../game/screen_players.cc:149
+#: ../game/screen_players.cc:179
 msgid "Search Text:"
 msgstr "Guetar testu:"
 
-#: ../game/screen_playlist.cc:18 ../game/screen_sing.cc:46
+#: ../game/screen_playlist.cc:17 ../game/screen_sing.cc:53
 msgid "Initializing webcam..."
 msgstr "Aniciando Cámara Web..."
 
-#: ../game/screen_playlist.cc:39
+#: ../game/screen_playlist.cc:35
 msgid "Loading song timestamps..."
-msgstr ""
+msgstr "Cargando les marques de tiempu de les canciones..."
 
-#: ../game/screen_playlist.cc:181 ../game/screen_playlist.cc:349
+#: ../game/screen_playlist.cc:179 ../game/screen_playlist.cc:335
 msgid "Continue"
-msgstr ""
+msgstr "Siguir"
 
-#: ../game/screen_playlist.cc:181
+#: ../game/screen_playlist.cc:179
 msgid "Continue playing"
-msgstr ""
+msgstr "Siguir xugando"
 
-#: ../game/screen_playlist.cc:194
+#: ../game/screen_playlist.cc:193
 msgid "Add songs"
-msgstr ""
+msgstr "Amestar canciones"
+
+#: ../game/screen_playlist.cc:193
+msgid "Open the song browser to add more songs"
+msgstr "Abrir el restolador de canciones p'amestar más canciones"
+
+#: ../game/screen_playlist.cc:194 ../game/screen_songs.cc:630
+msgid "Shuffle"
+msgstr "Barayar"
 
 #: ../game/screen_playlist.cc:194
-msgid "Open the song browser to add more songs"
-msgstr ""
-
-#: ../game/screen_playlist.cc:195 ../game/screen_songs.cc:605
-msgid "Shuffle"
-msgstr ""
-
-#: ../game/screen_playlist.cc:195
 msgid "Randomize the order of the playlist"
-msgstr ""
+msgstr "Poner al debalu l'orde de la llista de reproducción"
 
-#: ../game/screen_playlist.cc:200
+#: ../game/screen_playlist.cc:199
 msgid "Clear and exit"
-msgstr ""
+msgstr "Llimpiar y colar"
 
-#: ../game/screen_playlist.cc:200
+#: ../game/screen_playlist.cc:199
 msgid "Remove all the songs from the list"
-msgstr ""
+msgstr "Desaniciar toles canciones de la llista"
 
-#: ../game/screen_playlist.cc:205 ../game/screen_playlist.cc:388
-#: ../game/screen_songs.cc:616
+#: ../game/screen_playlist.cc:204 ../game/screen_playlist.cc:379
+#: ../game/screen_songs.cc:641
 msgid "Back"
-msgstr ""
+msgstr "Atrás"
 
-#: ../game/screen_playlist.cc:205 ../game/screen_playlist.cc:388
+#: ../game/screen_playlist.cc:204 ../game/screen_playlist.cc:379
 msgid "Back to playlist viewer"
-msgstr ""
+msgstr "Tornar a la llista de reproducción"
 
-#: ../game/screen_playlist.cc:332
+#: ../game/screen_playlist.cc:317
 msgid "Press enter to view song options"
-msgstr ""
+msgstr "Primi Intro pa ver les opciones de la canción"
 
-#: ../game/screen_playlist.cc:341
+#: ../game/screen_playlist.cc:325
 msgid "View more options"
-msgstr ""
+msgstr "Ver más opciones"
 
-#: ../game/screen_playlist.cc:341
-#, fuzzy
+#: ../game/screen_playlist.cc:325
 msgid "View general playlist settings"
-msgstr "Configuara axustes xenerales soníu"
+msgstr "Ver los axustes xenerales de la llista de reproducción"
 
-#: ../game/screen_playlist.cc:349
+#: ../game/screen_playlist.cc:335
 msgid "Play first"
-msgstr ""
+msgstr "Reproducir primero"
 
-#: ../game/screen_playlist.cc:351
+#: ../game/screen_playlist.cc:337
 msgid "Ignore the playlist's order and play this song first"
-msgstr ""
+msgstr "Inorar l'orde de la llista de reproducción y reproducir esta canción primero"
 
-#: ../game/screen_playlist.cc:352
+#: ../game/screen_playlist.cc:338
 msgid "Start the song already!"
-msgstr ""
+msgstr "¡Entama yá la canción!"
 
-#: ../game/screen_playlist.cc:363
+#: ../game/screen_playlist.cc:355
 msgid "Remove"
-msgstr ""
+msgstr "Desaniciar"
 
-#: ../game/screen_playlist.cc:363
+#: ../game/screen_playlist.cc:355
 msgid "Remove this song from the list"
-msgstr ""
+msgstr "Desaniciar esta canción de la llista"
 
-#: ../game/screen_playlist.cc:374
+#: ../game/screen_playlist.cc:365
 msgid "Move this song up the list"
-msgstr ""
+msgstr "Xubir esta canción na llista"
 
-#: ../game/screen_playlist.cc:382
+#: ../game/screen_playlist.cc:373
 msgid "Move this song down the list"
-msgstr ""
+msgstr "Baxar esta canción na llista"
 
-#: ../game/screen_sing.cc:53
+#: ../game/screen_sing.cc:63
 msgid "Loading video..."
 msgstr "Cargando vidéu..."
 
-#: ../game/screen_sing.cc:59
+#: ../game/screen_sing.cc:69
 msgid "Loading song..."
 msgstr "Cargando canción..."
 
-#: ../game/screen_sing.cc:66
+#: ../game/screen_sing.cc:77
 msgid "Song contains broken tracks!"
 msgstr "¡Les canciones tienen pistes rotes!"
 
-#: ../game/screen_sing.cc:71
+#: ../game/screen_sing.cc:82
 msgid "Loading menu..."
 msgstr "Cargando menú..."
 
-#: ../game/screen_sing.cc:81
+#: ../game/screen_sing.cc:92
 msgid "Loading complete"
 msgstr "Carga fecha darreu"
 
-#: ../game/screen_sing.cc:87
-#, fuzzy
+#: ../game/screen_sing.cc:98
 msgid "Start"
-msgstr "Reaniciar"
+msgstr "Entamar"
 
-#: ../game/screen_sing.cc:87
-#, fuzzy
+#: ../game/screen_sing.cc:98
 msgid "Start performing"
-msgstr "¡Entamar  actuación!"
+msgstr "Entamar l'actuación"
 
-#: ../game/screen_sing.cc:90
-#, fuzzy
+#: ../game/screen_sing.cc:101
 msgid "Duet mode"
-msgstr "Mou izquierdu"
-
-#: ../game/screen_sing.cc:91
-msgid "Normal mode"
-msgstr ""
-
-#: ../game/screen_sing.cc:92
-msgid "Switch between duet and regular singing mode"
-msgstr ""
+msgstr "Mou dúu"
 
 #: ../game/screen_sing.cc:102
-#, fuzzy
+msgid "Normal mode"
+msgstr "Mou normal"
+
+#: ../game/screen_sing.cc:103
+msgid "Switch between duet and regular singing mode"
+msgstr "Camudar ente'l mou dúu y el mou de cantar normal"
+
+#: ../game/screen_sing.cc:111
 msgid "Change vocal track"
-msgstr ""
-"Camudar pista de voz\n"
-"(Tienes de reaniciar)"
+msgstr "Camudar la pista de voz"
 
-#: ../game/screen_sing.cc:154
+#: ../game/screen_sing.cc:168
 msgid "Skip"
-msgstr ""
+msgstr "Saltar"
 
-#: ../game/screen_sing.cc:154
+#: ../game/screen_sing.cc:168
 msgid "Skip current song"
-msgstr ""
+msgstr "Saltar la canción actual"
 
-#: ../game/screen_sing.cc:309
+#: ../game/screen_sing.cc:170
+msgid "Abort"
+msgstr "Albortar"
+
+#: ../game/screen_sing.cc:170
+msgid "Exit to song browser and mark song broken"
+msgstr "Colar al restolador de canciones y marcar la canción como rota"
+
+#: ../game/screen_sing.cc:348
 msgid "Press UP to join dance!"
-msgstr ""
+msgstr "¡Primi ARRIBA pa xunite al baile!"
 
-#: ../game/screen_sing.cc:309
+#: ../game/screen_sing.cc:348
 msgid "Step UP to join!"
-msgstr ""
+msgstr "¡Pisa ARRIBA pa xunite!"
 
-#: ../game/screen_sing.cc:314
+#: ../game/screen_sing.cc:353
 msgid "Press 1 to join guitar!"
-msgstr ""
+msgstr "¡Primi 1 pa xunite a la guitarra!"
 
-#: ../game/screen_sing.cc:314
+#: ../game/screen_sing.cc:353
 msgid "Press GREEN to join!"
-msgstr ""
+msgstr "¡Primi VERDE pa xunite!"
 
-#: ../game/screen_sing.cc:319
+#: ../game/screen_sing.cc:358
 msgid "Press SPACE to join drums!"
-msgstr ""
+msgstr "¡Primi ESPACIU pa xunite a la batería!"
 
-#: ../game/screen_sing.cc:319
+#: ../game/screen_sing.cc:358
 msgid "KICK to join!"
-msgstr ""
+msgstr "¡Bombu pa xunite!"
 
-#: ../game/screen_sing.cc:581
+#: ../game/screen_sing.cc:631
 msgid "   ENTER to skip instrumental break"
 msgstr "   INTRO pa saltar rotura instrumental"
 
-#: ../game/screen_sing.cc:586 ../game/screen_sing.cc:607
+#: ../game/screen_sing.cc:636 ../game/screen_sing.cc:657
 msgid "   Autoplay enabled"
-msgstr ""
+msgstr "   Reproducción automática activada"
 
-#: ../game/screen_sing.cc:589 ../game/screen_sing.cc:601
+#: ../game/screen_sing.cc:639 ../game/screen_sing.cc:651
 msgid "   Remember to wait for grading!"
 msgstr "   ¡Remembra asperar pola clasificación!"
 
-#: ../game/screen_sing.cc:591
+#: ../game/screen_sing.cc:641
 msgid "   Prepare for the next song!"
-msgstr ""
+msgstr "   ¡Preparate pa la siguiente canción!"
 
-#: ../game/screen_sing.cc:603
+#: ../game/screen_sing.cc:653
 msgid "   Choose your next song!"
-msgstr ""
+msgstr "   ¡Escueyi la to siguiente canción!"
 
-#: ../game/screen_songs.cc:300
-#, fuzzy
+#: ../game/screen_songs.cc:228
+msgid "Song load status is error. Please check what's wrong with it."
+msgstr "La carga de la canción dio un fallu. Compreba qué-y pasa."
+
+#: ../game/screen_songs.cc:311
 msgid "Sorry, no songs match the search!"
-msgstr "Nun coinciden les canciones na gueta"
+msgstr "¡Sentímoslo, nenguna canción concasa cola gueta!"
 
-#: ../game/screen_songs.cc:303
-#, fuzzy
+#: ../game/screen_songs.cc:314
 msgid "Sorry, no songs match the filter!"
-msgstr "Nun coinciden les canciones na gueta"
+msgstr "¡Sentímoslo, nenguna canción concasa col filtru!"
 
-#: ../game/screen_songs.cc:306
+#: ../game/screen_songs.cc:317
 msgid "No songs found!"
 msgstr "¡Canción dala alcontrada!"
 
-#: ../game/screen_songs.cc:307
-#, fuzzy
+#: ../game/screen_songs.cc:318
 msgid "Visit performous.org for free songs"
-msgstr ""
-"Visita performous.org\n"
-"pa canciones llibres"
+msgstr "Visita performous.org pa canciones llibres"
 
-#: ../game/screen_songs.cc:324
+#: ../game/screen_songs.cc:334
 msgid "<type in to search>"
 msgstr "<Escribe pala gueta>"
 
-#: ../game/screen_songs.cc:324
+#: ../game/screen_songs.cc:334
 msgid "songs"
-msgstr ""
+msgstr "canciones"
 
-#: ../game/screen_songs.cc:324
+#: ../game/screen_songs.cc:334
 msgid "options"
-msgstr ""
+msgstr "opciones"
 
-#: ../game/screen_songs.cc:326
+#: ../game/screen_songs.cc:336
 msgid "sort order: "
-msgstr ""
+msgstr "orde: "
 
-#: ../game/screen_songs.cc:327
+#: ../game/screen_songs.cc:337
 msgid "type filter: "
-msgstr ""
+msgstr "filtru de triba: "
 
-#: ../game/screen_songs.cc:328
-#, fuzzy
+#: ../game/screen_songs.cc:338
 msgid "hiscores"
-msgstr "Rexistru pa %1%\n"
+msgstr "meyores puntuaciones"
 
-#: ../game/screen_songs.cc:328
-#, fuzzy
+#: ../game/screen_songs.cc:338
 msgid "jukebox mode"
-msgstr "Mou izquierdu"
+msgstr "mou jukebox"
 
-#: ../game/screen_songs.cc:331
+#: ../game/screen_songs.cc:341
 msgid "start a playlist with this song!"
-msgstr ""
+msgstr "¡entama una llista de reproducción con esta canción!"
 
-#: ../game/screen_songs.cc:331
+#: ../game/screen_songs.cc:341
 msgid "open the playlist menu"
-msgstr ""
+msgstr "abrir el menú de la llista de reproducción"
 
-#: ../game/screen_songs.cc:599
+#: ../game/screen_songs.cc:624
 msgid "Play"
-msgstr ""
+msgstr "Reproducir"
 
-#: ../game/screen_songs.cc:611
+#: ../game/screen_songs.cc:636
 msgid "Clear playlist"
-msgstr ""
+msgstr "Llimpiar la llista de reproducción"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Guitar"
 msgstr "Guitarra"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Coop guitar"
 msgstr "Guitarra Coop"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Rhythm guitar"
 msgstr "Guitarra rítmica"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Bass"
 msgstr "Baxu"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Drums"
 msgstr "Batería"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Vocals"
 msgstr "Vocales"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Harmonic 1"
 msgstr "Harmónica 1"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Harmonic 2"
 msgstr "Harmónica 2"
 
-#: ../game/song.hh:31
+#: ../game/song.hh:33
 msgid "Harmonic 3"
 msgstr "Harmónica 3"
 
@@ -2461,15 +2601,17 @@ msgstr "Harmónica 3"
 msgid "sorted by artist"
 msgstr "Ordenao per artista"
 
+#: ../game/songorder/creator_song_order.cc:7
+msgid "sorted by creator"
+msgstr "Ordenao per creador"
+
 #: ../game/songorder/edition_song_order.cc:7
 msgid "sorted by edition"
 msgstr "Ordenao per edición"
 
 #: ../game/songorder/file_time_song_order.cc:17
-#, fuzzy
-#| msgid "sorted by edition"
 msgid "sort by file time"
-msgstr "Ordenao per edición"
+msgstr "Ordenar pola data del ficheru"
 
 #: ../game/songorder/genre_song_order.cc:7
 msgid "sorted by genre"
@@ -2480,10 +2622,8 @@ msgid "sorted by language"
 msgstr "Ordenao per llingua"
 
 #: ../game/songorder/most_sung_song_order.cc:6
-#, fuzzy
-#| msgid "sorted by song"
 msgid "sort by most sung"
-msgstr "Ordenao per canción"
+msgstr "Ordenar poles más cantaes"
 
 #: ../game/songorder/name_song_order.cc:7
 msgid "sorted by song"
@@ -2498,44 +2638,40 @@ msgid "random order"
 msgstr "Orde al debalu"
 
 #: ../game/songorder/score_song_order.cc:6
-#, fuzzy
-#| msgid "sorted by song"
 msgid "sorted by score"
-msgstr "Ordenao per canción"
+msgstr "Ordenao per puntuación"
 
-#: ../game/songparser-xml.cc:117
+#: ../game/songparser-xml.cc:155
 msgid "Together"
-msgstr ""
+msgstr "Xuntos"
 
-#: ../game/songs.cc:450
+#: ../game/songs.cc:346
 msgid "show all songs"
-msgstr ""
+msgstr "amosar toles canciones"
 
-#: ../game/songs.cc:451
+#: ../game/songs.cc:347
 msgid "has dance"
-msgstr ""
+msgstr "tien baile"
 
-#: ../game/songs.cc:452
-#, fuzzy
+#: ../game/songs.cc:348
 msgid "has vocals"
-msgstr "Vocales"
+msgstr "tien voz"
 
-#: ../game/songs.cc:453
+#: ../game/songs.cc:349
 msgid "has duet"
-msgstr ""
+msgstr "tien dúu"
 
-#: ../game/songs.cc:454
-#, fuzzy
+#: ../game/songs.cc:350
 msgid "has guitar"
-msgstr "Guitarra rítmica"
+msgstr "tien guitarra"
 
-#: ../game/songs.cc:455
+#: ../game/songs.cc:351
 msgid "drums or keytar"
-msgstr ""
+msgstr "batería o keytar"
 
-#: ../game/songs.cc:456
+#: ../game/songs.cc:352
 msgid "full band"
-msgstr ""
+msgstr "banda completa"
 
 #~ msgid ""
 #~ "This tool is not yet available.\n"
@@ -2553,9 +2689,7 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Windows users can also use ConfigureSongDirectory.bat script."
-#~ msgstr ""
-#~ "LOs usuarios de Windows puen tamién usar ConfigureSongDirectory.bat nel "
-#~ "cartafueyu bin."
+#~ msgstr "LOs usuarios de Windows puen tamién usar ConfigureSongDirectory.bat nel cartafueyu bin."
 
 #, fuzzy
 #~ msgid "Back to song browser"

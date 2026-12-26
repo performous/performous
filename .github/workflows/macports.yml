@@ -62,7 +62,7 @@ jobs:
         boost boost.version=${{ inputs.boost_version }}
         cairo
         cmake
-        cpprestsdk boost.version=${{ inputs.boost_version }}
+        cpp-httplib
         dylibbundler
         ffmpeg7
         fftw-3-single
@@ -107,25 +107,11 @@ jobs:
           echo build_arch $(uname -m) | tee -a /opt/local/etc/macports/macports.conf
           echo boost.version ${{ inputs.boost_version }} | tee -a /opt/local/etc/macports/macports.conf
 
-          sudo mkdir -p /opt/custom_portfiles/www/
-          sudo portindex \
-          /opt/local/var/macports/sources/rsync.macports.org/macports/release/tarballs/ports/
-          sudo cp -Rvf $(dirname $(port file cpprestsdk)) /opt/custom_portfiles/www/
-          sudo mkdir -p /opt/custom_portfiles/www/cpprestsdk/files
-
-          sudo cp -vf ./performous/.github/support-boost-1.87.patch /opt/custom_portfiles/www/cpprestsdk/files/
-
           sudo mkdir -p /opt/custom_portfiles/graphics/
           sudo cp -Rv $(dirname $(port file librsvg)) /opt/custom_portfiles/graphics/
 
           sudo cat <<EOF | sudo tee -a /opt/custom_portfiles/graphics/librsvg/Portfile
           configure.ldflags-append -Wl,-headerpad_max_install_names
-          EOF
-
-          sudo cat <<EOF | sudo tee -a /opt/custom_portfiles/www/cpprestsdk/Portfile
-            patchfiles-append support-boost-1.87.patch
-            configure.args-append -DCPPREST_EXCLUDE_WEBSOCKETS=ON
-            depends_build-delete port:websocketpp
           EOF
 
           sudo cat <<EOF | sudo tee /opt/local/etc/macports/sources.conf
@@ -251,6 +237,11 @@ jobs:
             pcre2 \
             boost.version=${{ inputs.boost_version }}
 
+          # Activating the cached ports may have fetched a pcre2 binary built for the runner's macOS version
+          if ! otool -l /opt/local/lib/libpcre2-8.0.dylib | grep -q "minos ${{ matrix.target }}"; then
+            sudo port -N -n -s upgrade --force pcre2
+          fi
+
           set +e
           sudo rm -rvf /opt/local/var/macports/build
 
@@ -365,7 +356,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          refresh-cache: true
+          # Pull requests can restore master's cache, but a cache they save belongs to the pull request alone. A pull
+          # request that restored a cache therefore saves nothing: a copy of master's (~750 MB per runner) would only
+          # push the repository past its 10 GB Actions cache limit and get other caches evicted, master's included,
+          # after which every build rebuilds all MacPorts dependencies from source (over 3 hours on Intel). A pull
+          # request that found no cache still saves its own, so that its next push does not rebuild them again.
+          refresh-cache: ${{ github.event_name != 'pull_request' }}
           # An exclusion only removes a path matched at the same depth, never its descendants, and a matched directory
           # is archived whole. To leave out the ports tree (var/macports/sources), exclude var/macports and add its
           # children back one level down. The ports tree must stay out: 'port sync' has already written it as root
@@ -400,6 +396,12 @@ jobs:
           cp -v ${PACKAGE_PATH} ${MASTER_PACKAGE_PATH}
           echo "ARTIFACT_PATH=${PACKAGE_PATH}" >> ${GITHUB_ENV}
           echo "MASTER_ARTIFACT_PATH=${MASTER_PACKAGE_PATH}" >> ${GITHUB_ENV}
+          # The debug info of a macOS build lives in the object files of the build folder, so the bundler
+          # gathers it into Performous.app.dSYM. Ship it next to the .dmg, so crashes and backtraces from
+          # this exact build can be symbolicated.
+          DSYM_PATH="${{ github.workspace }}/performous/osx-utils/out/Performous-${{ inputs.package_complete_version }}-$(uname -m).dSYM.zip"
+          ditto -c -k --keepParent "${{ github.workspace }}/performous/osx-utils/out/Performous.app.dSYM" "${DSYM_PATH}"
+          echo "DSYM_PATH=${DSYM_PATH}" >> ${GITHUB_ENV}
           # Multiple matrix entries can share the same architecture (e.g. arm64 at both intel_target and
           # arm_target), so the upload-artifact *name* needs to stay unique across the whole workflow run
           # even though the underlying file on disk keeps its normal name. Only tag non-min builds, so the
@@ -407,9 +409,11 @@ jobs:
           if [[ "${{ matrix.is_min }}" == "true" ]]; then
             echo "ARTIFACT_NAME=$(basename ${PACKAGE_PATH})" >> ${GITHUB_ENV}
             echo "MASTER_ARTIFACT_NAME=$(basename ${MASTER_PACKAGE_PATH})" >> ${GITHUB_ENV}
+            echo "DSYM_NAME=$(basename ${DSYM_PATH})" >> ${GITHUB_ENV}
           else
             echo "ARTIFACT_NAME=$(basename ${PACKAGE_PATH} .dmg)-macos${{ matrix.target }}.dmg" >> ${GITHUB_ENV}
             echo "MASTER_ARTIFACT_NAME=$(basename ${MASTER_PACKAGE_PATH} .dmg)-macos${{ matrix.target }}.dmg" >> ${GITHUB_ENV}
+            echo "DSYM_NAME=$(basename ${DSYM_PATH} .dSYM.zip)-macos${{ matrix.target }}.dSYM.zip" >> ${GITHUB_ENV}
           fi
       - name: Run unittests directly called.
         run: |
@@ -438,6 +442,13 @@ jobs:
           name: ${{ env.MASTER_ARTIFACT_NAME }}
           path: ${{ env.MASTER_ARTIFACT_PATH }}
 
+      - name: Upload debug symbols
+        if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/master' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.DSYM_NAME }}
+          path: ${{ env.DSYM_PATH }}
+
       - name: Upload artifacts to tagged release
         id: upload_assets
         # Only the intel_target builds (widest end-user compatibility) become the official release asset;
@@ -449,7 +460,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           release_id: ${{ inputs.release_id }}
-          file: ${{ env.ARTIFACT_PATH }}
+          file: ${{ env.ARTIFACT_PATH }};${{ env.DSYM_PATH }}
 
       - name: Upload logs
         if: ${{ steps.get-logs.outputs.log_path != null && !cancelled() }}

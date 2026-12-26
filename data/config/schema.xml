@@ -100,6 +100,11 @@ to save the current settings to XML.
 		<short>High-score Minimum</short>
 		<long>The minimum score that is elgible for recording.</long>
 	</entry>
+	<entry name="game/highscore_maximum_stored_scores" type="uint" value="16">
+		<limits min="0" max="256" step="4" />
+		<short>High-scores per song</short>
+		<long>How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score.</long>
+	</entry>
 	<entry name="game/highscore_timeout" type="uint" value="5">
 		<limits min="0" max="30" step="5" />
 		<short>High-score timeout</short>
@@ -113,11 +118,21 @@ to save the current settings to XML.
 		<short>Language</short>
 		<long>Language to show Performous in</long>
 	</entry>
+	<!-- Date and time of each score in the high-score table. The codes are strftime's, as fmt implements them
+	(https://fmt.dev/latest/syntax/#chrono-format-specifications), plus one of Performous's own:
+	  %~  how long ago, in words in the current language: "just now" (under 10 minutes), "today", "yesterday",
+	      "N days ago" (2 to 6), "last week" (7 to 13 days), "N weeks ago" (2 to 4, up to 31 days), "last month"
+	      (the previous calendar month), the month's name for 2 to 11 months back, and the month and year
+	      for 12 months or more, e.g. "October 2026". Days and months are counted by the calendar, in local time.
+	A space in the result starts a new column in the table, except within the words from %~.
+	-->
 	<entry name="game/datetime_format" type="option_list" value="%c">
 		<stringvalue>%H:%M %d.%m.%Y</stringvalue>
 		<stringvalue>%H:%M %m/%d/%Y </stringvalue>
 		<stringvalue>%Y-%m-%d %H:%M</stringvalue>
 		<stringvalue>%c</stringvalue>
+		<stringvalue>%~</stringvalue>
+		<stringvalue>%~ (%Y-%m-%d)</stringvalue>
 		<short>Date time format</short>
 		<long>Define how date time should be displayed.</long>
 	</entry>
@@ -435,9 +450,14 @@ to save the current settings to XML.
 		<short>Missed note volume (Expert)</short>
 		<long>Track volume level after missing a note on Expert difficulty for instruments.</long>
 	</entry>
-	<entry name="audio/pass-through" type="bool" value="false">
+	<entry name="audio/pass-through" type="uint" value="0">
+		<limits>
+			<enum>Off</enum>
+			<enum>On</enum>
+			<enum>Singing Only</enum>
+		</limits>
 		<short>Microphone pass-through</short>
-		<long>Send captured singing voice to speakers.</long>
+		<long>Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.</long>
 	</entry>
 	<entry name="audio/pass-through_ratio" type="float" value="2.0">
 		<ui unit=" x" />

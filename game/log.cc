@@ -97,21 +97,25 @@ struct StderrGrabber {
 	IOStream stream;
 	std::streambuf* backup;
 	std::future<void> logger;
+	/// The descriptor that is redirected. Kept, so that the destructor restores the same one even if
+	/// Platform::stderr_fd changes in between: restoring another one leaves the pipe open, and the
+	/// logger thread then never ends.
+	int const stderr_fd = Platform::stderr_fd;
 #if (BOOST_OS_WINDOWS)
 	int handle_fd;
 #endif
 	StderrGrabber(): backup(std::cerr.rdbuf()) {
 #if (BOOST_OS_WINDOWS)
-	handle_fd = dup(Platform::stderr_fd);
- 	SpdLogger::trace(LogSystem::LOGGER, "stderr fileno={}, stdout fileno={}, handle_fd={}", Platform::stderr_fd, fileno(stdout), handle_fd);
+	handle_fd = dup(stderr_fd);
+ 	SpdLogger::trace(LogSystem::LOGGER, "stderr fileno={}, stdout fileno={}, handle_fd={}", stderr_fd, fileno(stdout), handle_fd);
 	stream.open((HANDLE)_get_osfhandle(handle_fd), boost::iostreams::close_handle);
 #else
-	stream.open(dup(Platform::stderr_fd), boost::iostreams::close_handle);
+	stream.open(dup(stderr_fd), boost::iostreams::close_handle);
 #endif
 		std::cerr.rdbuf(stream.rdbuf());  // Make std::cerr write to our stream (which connects to normal stderr)
 		std::array<int,2> fd;
 		if (pipe(fd.data()) == -1) SpdLogger::notice(LogSystem::STDERR, "`pipe` returned an error: {}", std::strerror(errno));
-		dup2(fd[1], Platform::stderr_fd);  // Close stderr and replace it with a copy of pipe begin
+		dup2(fd[1], stderr_fd);  // Close stderr and replace it with a copy of pipe begin
 		close(fd[1]);  // Close the original pipe begin
 		SpdLogger::info(LogSystem::STDERR, "Standard error output redirected here.");
 		logger = std::async(std::launch::async, [fdpipe = fd[0]] {
@@ -140,10 +144,10 @@ struct StderrGrabber {
 	}
 	~StderrGrabber() {
 #if (BOOST_OS_WINDOWS)
-	dup2(handle_fd, Platform::stderr_fd);
+	dup2(handle_fd, stderr_fd);  // Restore stderr (closes the pipe, terminating the thread)
 #else
 	int handle = stream->handle();
-		dup2(handle, Platform::stderr_fd);  // Restore stderr (closes the pipe, terminating the thread)
+		dup2(handle, stderr_fd);  // Restore stderr (closes the pipe, terminating the thread)
 #endif
 		std::cerr.rdbuf(backup);  // Restore original rdbuf (that writes to normal stderr)
 	}
@@ -179,7 +183,7 @@ LoggerPtr SpdLogger::constructLogger(const LogSystem system) {
 	try {
 		spdlog::register_logger(newLogger);
 	}
-	catch (spdlog::spdlog_ex const& e) {
+	catch (spdlog::spdlog_ex const&) {
 		m_defaultLogger->log(spdlog::level::trace, "Logger for system {} was already registered.", system);
 	}
 	builtLoggers.try_emplace(system, newLogger);
@@ -194,8 +198,8 @@ void SpdLogger::initializeSinks(spdlog::level::level_enum const& consoleLevel) {
 		"{1:*^80}\n",
 			fmt::format(" {} {} starting, {} ", PACKAGE, VERSION, timeFormat(time, "%Y/%m/%d @ %H:%M:%S")),
 			fmt::format(" Logging any events of level {}, or higher. ", spdlog::level::to_string_view(consoleLevel))));
-	spdlog::filename_t filename = PathCache::getLogFilename().u8string();
-	spdlog::filename_t profilerLogFilename = PathCache::getProfilerLogFilename().u8string();
+	spdlog::filename_t filename = toUtf8(PathCache::getLogFilename());
+	spdlog::filename_t profilerLogFilename = toUtf8(PathCache::getProfilerLogFilename());
 	m_sink = std::make_shared<spdlog::sinks::dist_sink_mt>();
 	
 	auto stdout_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
@@ -297,7 +301,7 @@ void SpdLogger::onExit() {
 }
 
 void SpdLogger::finish() {
-	notice(LogSystem::LOGGER, "More details might be available in {}", PathCache::getLogFilename().u8string());
+	notice(LogSystem::LOGGER, "More details might be available in {}", toUtf8(PathCache::getLogFilename()));
 	spdlog::shutdown();
 }
 

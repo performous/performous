@@ -21,9 +21,11 @@ sudo apt-get install git-core cmake build-essential gettext help2man \
    libepoxy-dev libsdl2-dev libcairo2-dev libpango1.0-dev librsvg2-dev \
    libboost-all-dev libavcodec-dev libavformat-dev libswscale-dev libswresample-dev \
    libpng-dev libjpeg-dev libxml++2.6-dev portaudio19-dev \
-   libopencv-dev libportmidi-dev libcpprest-dev nlohmann-json3-dev libfmt-dev \
+   libopencv-dev libportmidi-dev libcpp-httplib-dev nlohmann-json3-dev libfmt-dev \
    libwebp-dev libqrcodegencpp-dev
 ```
+
+Performous needs CMake 3.24 or newer. Ubuntu 22.04 and older ship an older CMake: install a current one from [Kitware's APT repository](https://apt.kitware.com/) (as `docker/Dockerfile.ubuntu` does) or with `pip install cmake`.
 
 Notice: Dependency problems may prevent installation of portaudio19-dev. At least with Ubuntu 13.04 this can be solved by first installing libjack-jackd2-dev, even though that package is not actually needed for Performous.
 
@@ -34,9 +36,6 @@ sudo apt-get build-dep performous
 ```
 
 which installs all the build dependencies for the version in the repositories. It might not be completely accurate for the current git version, but should get you pretty far.
-
-Note: when building the webserver-branch you need CPP-netlib version `0.11.2` which can be downloaded from here: https://github.com/cpp-netlib/cpp-netlib/archive/cpp-netlib-0.11.2-final.zip and unpack the folder named "boost" into /usr/include.
-if done correctly you should have the file: /usr/include/boost/network/protocol/http/server.hpp among some others.
 
 ### Gentoo
 
@@ -67,7 +66,7 @@ sudo dnf install git cmake gcc-c++ gettext cairo-devel librsvg2-devel libsigc++2
 sudo dnf install git cmake gcc-c++ gettext cairo-devel librsvg2-devel libsigc++20-devel \
 glibmm24-devel libxml++-devel boost-devel SDL2-devel libepoxy-devel ffmpeg-devel \
 portaudio-devel help2man lsb-release opencv-devel portmidi-devel libjpeg-turbo-devel \
-pango-devel jsoncpp-devel glm-devel openblas-devel fftw-devel cpprest-devel \
+pango-devel jsoncpp-devel glm-devel openblas-devel fftw-devel cpp-httplib-devel \
 libwebp-devel fmt-devel
 ```
 (You may need to include `--allowerasing` for this to complete successfully)
@@ -96,7 +95,7 @@ echo macosx_deployment_target 15.0 | sudo tee -a /opt/local/etc/macports/macport
 #### 2. Dependencies
 
 ```bash
-sudo port install boost cairo cmake cpprestsdk dylibbundler ffmpeg8 \
+sudo port install boost cairo cmake cpp-httplib dylibbundler ffmpeg8 \
    fftw-3-single libfmt12 fontconfig freetype glm help2man icu libepoxy \
    librsvg libsdl2 libxmlxx5 nlohmann-json opencv4 openssl pango \
    portaudio portmidi
@@ -183,12 +182,12 @@ You'll most likely need to visit the audio configuration first in the in-game co
 MacPorts remains the recommended, CI-verified package manager. Homebrew is community-supported on a best-effort basis for dev builds only.
 
 ```bash
-brew install boost cairo cmake cpprestsdk dylibbundler ffmpeg fftw fmt fontconfig freetype \
+brew install boost cairo cmake cpp-httplib dylibbundler ffmpeg fftw fmt fontconfig freetype \
    glm googletest help2man icu4c libepoxy librsvg libxml++3 nlohmann-json \
    opencv pango portaudio portmidi sdl2
 ```
 
-(`cpprestsdk` is deprecated upstream — its repository is archived — but Homebrew still bottles it; it's only needed for webserver support.)
+(`cpp-httplib` is a single-header HTTP library; only the webserver support needs it.)
 
 Then, from `osx-utils/`, run the bundler script in debug mode with `--prefer-homebrew --debug`. Building the dmg (not using `--debug`) will fail.
 
@@ -296,7 +295,7 @@ Some features can be switched on or off when running cmake, e.g. `cmake -DENABLE
 
 | Option | Values | Default | What it does |
 |---|---|---|---|
-| `ENABLE_WEBSERVER` | `AUTO`, `ON`, `OFF` | `AUTO` | A built-in webserver, so people can search the songs and change the playlist from a phone or another computer on the local network (turn it on in the game's configuration menu). Uses [cpprestsdk](https://github.com/microsoft/cpprestsdk) (Debian/Ubuntu: `libcpprest-dev`). `AUTO` uses it only if it is installed. `ON` requires it: cmake stops with an error if it is not installed. `OFF` builds Performous without the webserver. |
+| `ENABLE_WEBSERVER` | `AUTO`, `ON`, `OFF` | `AUTO` | A built-in webserver, so people can search the songs and change the playlist from a phone or another computer on the local network (turn it on in the game's configuration menu). Uses [cpp-httplib](https://github.com/yhirose/cpp-httplib) (Debian/Ubuntu: `libcpp-httplib-dev`, Fedora: `cpp-httplib-devel`, vcpkg: `cpp-httplib`). `AUTO` uses it only if it is installed. `ON` requires it: cmake stops with an error if it is not installed. `OFF` builds Performous without the webserver. |
 | `ENABLE_QRCODE` | `AUTO`, `ON`, `OFF` | `AUTO` | Shows a QR code of the webserver's address on the main menu (needs the webserver), so a phone can open it by scanning. Uses Nayuki's [qrcodegen](https://www.nayuki.io/page/qr-code-generator-library) library. `AUTO` uses it only if it is installed (Debian/Ubuntu: `libqrcodegencpp-dev`, Fedora: `libqrcodegencpp-devel`, vcpkg: `nayuki-qr-code-generator`). `ON` requires it: if it is not installed, a pinned release is downloaded and its SHA-256 checked. `OFF` builds Performous without QR code support. |
 
 

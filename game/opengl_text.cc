@@ -161,7 +161,7 @@ void SvgTxtThemeSimple::draw(Window& window) {
 
 SvgTxtTheme::SvgTxtTheme(fs::path const& themeFile, float factor): m_align(), m_factor(factor) {
 	parseTheme(themeFile, m_textstyle, m_width, m_height, m_x, m_y, m_align);
-	dimensions.stretch(0.0f, 0.0f).middle(-0.5f + m_x / m_width).center((m_y - 0.5f * m_height) / m_width);
+	dimensions.middle(-0.5f + m_x / m_width).center((m_y - 0.5f * m_height) / m_width);
 }
 
 void SvgTxtTheme::setHighlight(fs::path const& themeFile) {

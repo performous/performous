@@ -46,7 +46,7 @@ private:
 	Songs& m_songs;
 	void createSongListMenu();
 	void createEscMenu();
-	void createSongMenu(unsigned songNumber);
+	void createSongMenu(unsigned songNumber, std::shared_ptr<Song> const& song);
 	void drawMenu();
 	void createMenuFromPlaylist();
 	Texture* loadTextureFromMap(fs::path path);
