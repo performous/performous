@@ -8,11 +8,11 @@
 #include <stdexcept>
 
 
+#include "animvalue.hh"
 #include "platform.hh"
 #include "player.hh"
 #include "unicode.hh"
-#include "animvalue.hh"
-#include "libxml++.hh"
+#include "xml.hh"
 
 /**Exception which will be thrown when loading or
   saving Players fails.*/
@@ -44,8 +44,8 @@ class Players {
   	const Players& operator=(const Players&) = delete;
 	Players() = default;
 
-	void load(xmlpp::NodeSet const& n);
-	void save(xmlpp::Element *players);
+	void load(xml::NodeSet const& n);
+	void save(pugi::xml_node& players);
 
 	void update();
 

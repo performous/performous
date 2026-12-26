@@ -6,9 +6,9 @@
 #include "graphic/lyrics_color_trans.hh"
 #include "graphic/video_driver.hh"
 #include "fontconfig/fontconfig.h"
-#include "libxml++.hh"
 #include "log.hh"
 #include "util.hh"
+#include "xml.hh"
 
 #include <pango/pangocairo.h>
 
@@ -78,24 +78,31 @@ void OpenGLText::draw(Window& window, Dimensions &_dim, TexCoords &_tex) {
 
 namespace {
 	void parseTheme(fs::path const& themeFile, TextStyle &_theme, float &_width, float &_height, float &_x, float &_y, SvgTxtTheme::Align& _align) {
-		xmlpp::Node::PrefixNsMap nsmap;
-		nsmap["svg"] = "http://www.w3.org/2000/svg";
-		xmlpp::DomParser dom(themeFile.string());
+		pugi::xml_document doc;
+		auto const result = xml::loadFile(doc, themeFile);
+		if (!result) {
+			throw std::runtime_error("Unable to parse text theme " + themeFile.string() + ": " + xml::parseError(result));
+		}
+		auto const svgNode = xml::selectNode(doc, "/*[local-name()='svg']");
 		// Parse width attribute
-		auto n = dom.get_document()->get_root_node()->find("/svg:svg/@width",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info width in "+themeFile.string());
-		xmlpp::Attribute& width = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_width = sconv<float>(width.get_value());
+		auto const width = svgNode ? xml::findAttribute(svgNode, "width") : std::nullopt;
+		if (!width) {
+			throw std::runtime_error("Unable to find text theme info width in " + themeFile.string());
+		}
+		_width = sconv<float>(*width);
 		// Parse height attribute
-		n = dom.get_document()->get_root_node()->find("/svg:svg/@height",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info height in "+themeFile.string());
-		xmlpp::Attribute& height = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_height = sconv<float>(height.get_value());
+		auto const height = svgNode ? xml::findAttribute(svgNode, "height") : std::nullopt;
+		if (!height) {
+			throw std::runtime_error("Unable to find text theme info height in " + themeFile.string());
+		}
+		_height = sconv<float>(*height);
 		// Parse text style attribute (CSS rules)
-		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@style",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info style in "+themeFile.string());
-		xmlpp::Attribute& style = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		std::istringstream iss(style.get_value());
+		auto const styleNode = xml::selectNode(doc, "/*[local-name()='svg']//*[local-name()='text'][@style]");
+		auto const style = styleNode ? xml::findAttribute(styleNode, "style") : std::nullopt;
+		if (!style) {
+			throw std::runtime_error("Unable to find text theme info style in " + themeFile.string());
+		}
+		std::istringstream iss(*style);
 		std::string token;
 		while (std::getline(iss, token, ';')) {
 			std::istringstream iss2(token);
@@ -103,39 +110,71 @@ namespace {
 			std::getline(iss2, token, ':');
 			if (token == "font-size") {
 				// Parse as int because https://llvm.org/bugs/show_bug.cgi?id=17782
-				int value;
+				int value = 0;
 				iss2 >> value;
 				_theme.fontsize = static_cast<float>(value);
 			}
-			else if (token == "font-family") std::getline(iss2, _theme.fontfamily);
-			else if (token == "font-style") std::getline(iss2, _theme.fontstyle);
-			else if (token == "font-weight") std::getline(iss2, _theme.fontweight);
-			else if (token == "stroke-width") iss2 >> _theme.stroke_width;
-			else if (token == "stroke-opacity") iss2 >> _theme.stroke_col.a;
-			else if (token == "stroke-linejoin") iss2 >> _theme.stroke_linejoin;
-			else if (token == "stroke-miterlimit") iss2 >> _theme.stroke_miterlimit;
-			else if (token == "stroke-linecap") iss2 >> _theme.stroke_linecap;
-			else if (token == "fill-opacity") iss2 >> _theme.fill_col.a;
-			else if (token == "fill") iss2 >> _theme.fill_col;
-			else if (token == "stroke") iss2 >> _theme.stroke_col;
+			else if (token == "font-family") {
+				std::getline(iss2, _theme.fontfamily);
+			}
+			else if (token == "font-style") {
+				std::getline(iss2, _theme.fontstyle);
+			}
+			else if (token == "font-weight") {
+				std::getline(iss2, _theme.fontweight);
+			}
+			else if (token == "stroke-width") {
+				iss2 >> _theme.stroke_width;
+			}
+			else if (token == "stroke-opacity") {
+				iss2 >> _theme.stroke_col.a;
+			}
+			else if (token == "stroke-linejoin") {
+				iss2 >> _theme.stroke_linejoin;
+			}
+			else if (token == "stroke-miterlimit") {
+				iss2 >> _theme.stroke_miterlimit;
+			}
+			else if (token == "stroke-linecap") {
+				iss2 >> _theme.stroke_linecap;
+			}
+			else if (token == "fill-opacity") {
+				iss2 >> _theme.fill_col.a;
+			}
+			else if (token == "fill") {
+				iss2 >> _theme.fill_col;
+			}
+			else if (token == "stroke") {
+				iss2 >> _theme.stroke_col;
+			}
 			else if (token == "text-anchor") {
 				std::string value;
 				std::getline(iss2, value);
 				_theme.fontalign = value;
-				if (value == "start") _align = SvgTxtTheme::Align::LEFT;
-				else if (value == "middle") _align = SvgTxtTheme::Align::CENTER;
-				else if (value == "end") _align = SvgTxtTheme::Align::RIGHT;
+				if (value == "start") {
+					_align = SvgTxtTheme::Align::LEFT;
+				}
+				else if (value == "middle") {
+					_align = SvgTxtTheme::Align::CENTER;
+				}
+				else if (value == "end") {
+					_align = SvgTxtTheme::Align::RIGHT;
+				}
 			}
 		}
 		// Parse x and y attributes
-		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@x",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info x in "+themeFile.string());
-		xmlpp::Attribute& x = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_x = sconv<float>(x.get_value());
-		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@y",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info y in "+themeFile.string());
-		xmlpp::Attribute& y = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_y = sconv<float>(y.get_value());
+		auto const xNode = xml::selectNode(doc, "/*[local-name()='svg']//*[local-name()='text'][@x]");
+		auto const x = xNode ? xml::findAttribute(xNode, "x") : std::nullopt;
+		if (!x) {
+			throw std::runtime_error("Unable to find text theme info x in " + themeFile.string());
+		}
+		_x = sconv<float>(*x);
+		auto const yNode = xml::selectNode(doc, "/*[local-name()='svg']//*[local-name()='text'][@y]");
+		auto const y = yNode ? xml::findAttribute(yNode, "y") : std::nullopt;
+		if (!y) {
+			throw std::runtime_error("Unable to find text theme info y in " + themeFile.string());
+		}
+		_y = sconv<float>(*y);
 	}
 }
 

@@ -2,8 +2,8 @@
 
 #include "chrono.hh"
 #include "fs.hh"
-#include "libxml++.hh"
 #include "unicode.hh"
+#include "xml.hh"
 
 #include <fmt/format.h>
 #include <SDL_joystick.h>
@@ -151,61 +151,89 @@ namespace input {
 				return;
 			}
 			SpdLogger::info(LogSystem::CONTROLLERS, "Parsing file={}.", file);
-			xmlpp::DomParser domParser(file.string());
+			pugi::xml_document doc;
+			auto const result = xml::loadFile(doc, file);
+			if (!result) {
+				throw std::runtime_error(file.string() + ": " + xml::parseError(result));
+			}
 			try {
-				parseControllers(domParser, "/controllers/joystick/controller", SourceType::JOYSTICK);
-				parseControllers(domParser, "/controllers/midi/controller", SourceType::MIDI);
-			} catch (xmlpp::XMLError& e) {
-				int line = e.elem.get_line();
-				std::string name = e.elem.get_name();
+				parseControllers(doc, "/controllers/joystick/controller", SourceType::JOYSTICK);
+				parseControllers(doc, "/controllers/midi/controller", SourceType::MIDI);
+			}
+			catch (xml::XMLError& e) {
+				auto const line = xml::lineNumber(file, e.elem);
+				std::string const name = xml::name(e.elem);
 				throw std::runtime_error(file.string() + ":" + std::to_string(line) + " element " + name + " " + e.message);
 			}
 		}
 
-		void parseControllers(xmlpp::DomParser const& dom, std::string const& path, SourceType sourceType) {
-			auto n = dom.get_document()->get_root_node()->find(path);
-			for (auto nodeit = n.begin(), end = n.end(); nodeit != end; ++nodeit) {
-				const xmlpp::Element& elem = dynamic_cast<const xmlpp::Element&>(**nodeit);
+		void parseControllers(pugi::xml_document const& doc, std::string const& path, SourceType sourceType) {
+			for (auto const& elem: xml::selectNodes(doc, path)) {
 				ControllerDef def;
-				def.name = xmlpp::getAttribute(elem, "name");
+				def.name = xml::getAttribute(elem, "name");
 				def.sourceType = sourceType;
 				// Device type
 				{
-					std::string type = xmlpp::getAttribute(elem, "type");
-					if (type == "guitar") def.devType = DevType::GUITAR;
-					else if (type == "drumkit") def.devType = DevType::DRUMS;
-					else if (type == "keytar") def.devType = DevType::KEYTAR;
-					else if (type == "piano") def.devType = DevType::PIANO;
-					else if (type == "dancepad") def.devType = DevType::DANCEPAD;
+					std::string const type = xml::getAttribute(elem, "type");
+					if (type == "guitar") {
+						def.devType = DevType::GUITAR;
+					}
+					else if (type == "drumkit") {
+						def.devType = DevType::DRUMS;
+					}
+					else if (type == "keytar") {
+						def.devType = DevType::KEYTAR;
+					}
+					else if (type == "piano") {
+						def.devType = DevType::PIANO;
+					}
+					else if (type == "dancepad") {
+						def.devType = DevType::DANCEPAD;
+					}
 					else {
 						SpdLogger::warn(LogSystem::CONTROLLERS, "Skipping controller in controllers.xml Unknown controller type={}", type);
 						continue;
 					}
 				}
 				// Device description
-				auto ns = elem.find("description/text()");
-				if (ns.size() == 1) def.description = dynamic_cast<const xmlpp::TextNode&>(*ns[0]).get_content();
-				// Read filtering rules
-				ns = elem.find("device");
-				if (ns.size() == 1) {
-					const xmlpp::Element& deviceElem = dynamic_cast<const xmlpp::Element&>(*ns[0]);
-					std::string regex;
-					if (xmlpp::tryGetAttribute(deviceElem, "regex", regex)) { def.deviceRegex = regex; }
-					xmlpp::parse(def.deviceMinMax, deviceElem);
-					double latency;
-					if (xmlpp::tryGetAttribute(deviceElem, "latency", latency)) def.latency = latency;
+				auto const descNodes = xml::selectNodes(elem, "description");
+				if (descNodes.size() == 1) {
+					if (auto const text = xml::getFirstChildText(descNodes[0])) {
+						def.description = *text;
+					}
 				}
-				ns = elem.find("channel");
-				if (ns.size() == 1) xmlpp::parse(def.channelMinMax, dynamic_cast<const xmlpp::Element&>(*ns[0]));
+				// Read filtering rules
+				auto const deviceNodes = xml::selectNodes(elem, "device");
+				if (deviceNodes.size() == 1) {
+					auto const& deviceElem = deviceNodes[0];
+					std::string regex;
+					if (xml::tryGetAttribute(deviceElem, "regex", regex)) {
+						def.deviceRegex = regex;
+					}
+					xml::parse(def.deviceMinMax, deviceElem);
+					double latency = 0.0;
+					if (xml::tryGetAttribute(deviceElem, "latency", latency)) {
+						def.latency = latency;
+					}
+				}
+				auto const channelNodes = xml::selectNodes(elem, "channel");
+				if (channelNodes.size() == 1) {
+					xml::parse(def.channelMinMax, channelNodes[0]);
+				}
 				// Read button mapping
-				ns = elem.find("mapping/*");
-				for (auto nodeit2 = ns.begin(), mappingEnd = ns.end(); nodeit2 != mappingEnd; ++nodeit2) {
-					const xmlpp::Element& mappingElem = dynamic_cast<const xmlpp::Element&>(**nodeit2);
+				for (auto const& mappingElem: xml::selectNodes(elem, "mapping/*")) {
 					HWButton hw;
-					if (!xmlpp::tryGetAttribute(mappingElem, "hw", hw)) throw xmlpp::XMLError(mappingElem, "Mandatory attribute hw is missing or invalid");
+					if (!xml::tryGetAttribute(mappingElem, "hw", hw)) {
+						throw xml::XMLError(mappingElem, "Mandatory attribute hw is missing or invalid");
+					}
 					// Axes and hats use different HWButton ranges internally
-					if (mappingElem.get_name() == "axis") hw = HWButton(hw + hwIsAxis.min);
-					else if (mappingElem.get_name() == "hat") hw = HWButton(hw + hwIsHat.min);
+					std::string const elemName = xml::name(mappingElem);
+					if (elemName == "axis") {
+						hw = HWButton(hw + hwIsAxis.min);
+					}
+					else if (elemName == "hat") {
+						hw = HWButton(hw + hwIsHat.min);
+					}
 					// Parse the mapping for this HWButton
 					ButtonMap& m = def.mapping[hw];
 					m.map = parseButton(mappingElem, "map", def);
@@ -222,9 +250,9 @@ namespace input {
 			}
 		}
 		/// Read a button attribute from XML element
-		Button parseButton(xmlpp::Element const& elem, std::string const& attr, ControllerDef const& def) {
+		Button parseButton(pugi::xml_node const& elem, std::string const& attr, ControllerDef const& def) {
 			std::string action;
-			xmlpp::tryGetAttribute(elem, attr, action);
+			xml::tryGetAttribute(elem, attr, action);
 			return findButton(def.devType, action);
 		}
 		/// Find button by name, either of given type or of generic type
