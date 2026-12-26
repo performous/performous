@@ -16,11 +16,26 @@ on:
 jobs:
   # Create the Windows installer
   Windows_MSVC_Packages:
-    name: Create Windows installer with MSVC
-    runs-on: windows-latest
+    name: Create Windows installer with MSVC (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         shell: powershell
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+            triplet: x64-windows-release
+            cache-key: win64-vcpkg
+            preset: windows-x64-debinfo
+            artifact-suffix: msvc
+          - arch: arm64
+            runner: windows-11-arm
+            triplet: arm64-windows-release
+            cache-key: win-arm64-vcpkg
+            preset: windows-arm64-debinfo
+            artifact-suffix: msvc-arm64
     steps:
       - name: Checkout Git
         id: checkout_git
@@ -31,6 +46,8 @@ jobs:
 
       - name: Setup our dev environment
         uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
 
       - name: Setup ninja cmake generator
         uses: abdes/gha-setup-ninja@master
@@ -170,9 +187,9 @@ jobs:
             \"zstd[core]\"
             \"spdlog[core,fmt]\"
             \"libwebp[core]\""
-          triplet: x64-windows-release
+          triplet: ${{ matrix.triplet }}
           extra-args: '--clean-after-build --overlay-triplets="${{ github.workspace }}\performous\cmake\triplets"'
-          cache-key: win64-vcpkg
+          cache-key: ${{ matrix.cache-key }}
           debug: true
           # Pinned to a microsoft/vcpkg master commit. Bumped past the point where
           # the cpprestsdk port was deindexed (2026-06-02, #52130), which the main
@@ -267,29 +284,29 @@ jobs:
           set VCPKG_BINARY_SOURCES="files,${{ github.workspace }}\vcpkg_cache,read"
           cd ${{ github.workspace }}/performous
           echo $PERFORMOUS_VERSION
-          cmake --preset "windows-x64-debinfo" -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-release -DVCPKG_OVERLAY_TRIPLETS="${{ github.workspace }}\performous\cmake\triplets"
-          cmake --build --preset "windows-x64-debinfo"
+          cmake --preset "${{ matrix.preset }}" -DCMAKE_TOOLCHAIN_FILE="${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DVCPKG_OVERLAY_TRIPLETS="${{ github.workspace }}\performous\cmake\triplets"
+          cmake --build --preset "${{ matrix.preset }}"
       - name: Run unittests directly called.
         run: |
-          cd "performous/build/windows-x64-debinfo/testing"
+          cd "performous/build/${{ matrix.preset }}/testing"
           ./performous_test.exe --gtest_filter=UnitTest*
       - name: Run unittests by ctest.
         run: |
-          cd "performous/build/windows-x64-debinfo"
+          cd "performous/build/${{ matrix.preset }}"
           ninja testing/test
       - name: Create Installer
         id: package_performous_x64
         run: |
-          cd performous/build/windows-x64-debinfo
-          cpack -G NSIS64 windows-x64-debinfo
-          $MASTER_ARTIFACT_FILENAME = "Performous-master[${{ inputs.package_complete_version }}]-msvc.exe"
-          $ARTIFACT_FILENAME = "Performous-${{ inputs.package_complete_version }}-msvc.exe"
+          cd performous/build/${{ matrix.preset }}
+          cpack -G NSIS64 ${{ matrix.preset }}
+          $MASTER_ARTIFACT_FILENAME = "Performous-master[${{ inputs.package_complete_version }}]-${{ matrix.artifact-suffix }}.exe"
+          $ARTIFACT_FILENAME = "Performous-${{ inputs.package_complete_version }}-${{ matrix.artifact-suffix }}.exe"
           Copy-Item $(Get-ChildItem -Filter '*win64.exe').Name $MASTER_ARTIFACT_FILENAME
           Rename-Item $(Get-ChildItem -Filter '*win64.exe').Name -NewName $ARTIFACT_FILENAME
           chcp 65001 #set code page to utf-8
-          echo ("ARTIFACT_PATH=${{ github.workspace }}/performous/build/windows-x64-debinfo/$ARTIFACT_FILENAME") >> $env:GITHUB_ENV
+          echo ("ARTIFACT_PATH=${{ github.workspace }}/performous/build/${{ matrix.preset }}/$ARTIFACT_FILENAME") >> $env:GITHUB_ENV
           echo ("ARTIFACT_FILENAME=$ARTIFACT_FILENAME") >> $env:GITHUB_ENV
-          echo ("MASTER_ARTIFACT_PATH=${{ github.workspace }}/performous/build/windows-x64-debinfo/$MASTER_ARTIFACT_FILENAME") >> $env:GITHUB_ENV
+          echo ("MASTER_ARTIFACT_PATH=${{ github.workspace }}/performous/build/${{ matrix.preset }}/$MASTER_ARTIFACT_FILENAME") >> $env:GITHUB_ENV
           echo ("MASTER_ARTIFACT_FILENAME=$MASTER_ARTIFACT_FILENAME") >> $env:GITHUB_ENV
 
       - name: Upload artifacts
