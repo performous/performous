@@ -549,6 +549,46 @@ msgstr ""
 "Elige si la escala musical es fija o varía según el contenido de la canción "
 "actual."
 
+#. Song browser view
+#. Choose how the covers are displayed when selecting a song. Press F3 in the song browser to switch.
+#. name: game/song_view
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:163
+msgid "Classic"
+msgstr "Clásica"
+
+#. Song browser view
+#. Choose how the covers are displayed when selecting a song. Press F3 in the song browser to switch.
+#. name: game/song_view
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:164
+msgid "Grid"
+msgstr "Cuadrícula"
+
+#. Song browser view
+#. Choose how the covers are displayed when selecting a song. Press F3 in the song browser to switch.
+#. name: game/song_view
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:166
+msgid "Song browser view"
+msgstr "Vista de la lista de canciones"
+
+#. Song browser view
+#. Choose how the covers are displayed when selecting a song. Press F3 in the song browser to switch.
+#. name: game/song_view
+#. type: uint
+#. value: 0
+#: ../data/config/schema.xml:167
+msgid ""
+"Choose how the covers are displayed when selecting a song. Press F3 in the "
+"song browser to switch."
+msgstr ""
+"Elige cómo se muestran las portadas al seleccionar una canción. Presiona F3 "
+"en la lista de canciones para cambiar."
+
 #. Keyboard as guitar
 #. Enable keyboard as guitar (Frets on Fire mode).
 #. name: game/keyboard_guitar
@@ -2454,6 +2494,18 @@ msgstr "¡comenzar una playlist con esta canción!"
 #: ../game/screen_songs.cc:331
 msgid "open the playlist menu"
 msgstr "abrir el menú de playlist"
+
+#: ../game/screen_songs.cc:370
+msgid "classic view"
+msgstr "vista clásica"
+
+#: ../game/screen_songs.cc:387
+msgid "next option"
+msgstr "siguiente opción"
+
+#: ../game/screen_songs.cc:510
+msgid "search:"
+msgstr "búsqueda:"
 
 #: ../game/screen_songs.cc:599
 msgid "Play"
