@@ -28,6 +28,16 @@ public:
 	SvgTxtTheme has_hiscore;
 	/// hiscores display
 	SvgTxtTheme hiscores;
+	/// song title in the panel of the grid view
+	SvgTxtTheme grid_title;
+	/// song artist in the panel of the grid view
+	SvgTxtTheme grid_artist;
+	/// hiscores in the panel of the grid view
+	SvgTxtTheme grid_hiscores;
+	/// song count, search, filter and sort order in the panel of the grid view
+	SvgTxtTheme grid_status;
+	/// help and options below the grid
+	SvgTxtTheme grid_help;
 };
 
 /// theme for practice screen

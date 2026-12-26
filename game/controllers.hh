@@ -23,7 +23,7 @@ namespace input {
 	/// Generalized mapping of navigation actions
 	enum class NavButton {
 		NONE /* No NavEvent emitted */, SOME /* Major gameplay button with no direct nav function, used for joining instruments */,
-		START, CANCEL, PAUSE,
+		START, CANCEL, PAUSE, OPTIONS /* Select the next option of the current screen */,
 		REPEAT = 0x80 /* Anything after this is auto-repeating */,
 		UP, DOWN, LEFT, RIGHT, MOREUP, MOREDOWN, VOLUME_UP, VOLUME_DOWN, HOME, END
 	};

@@ -51,6 +51,12 @@ Randomize songs (sort them again)
 \fBCtrl+R\fR
 Refresh song list (reload from disk)
 .TP
+\fBF3\fR
+Switch between the classic view and the grid view, where the arrow keys move between the covers
+.TP
+\fBF2\fR
+Select the next option of the grid view (sort order, type filter, hiscores, playlist)
+.TP
 \fBF4\fR
 Enter jukebox mode (play songs entirely, hide song browser, allow seeking with Up/Down)
 
