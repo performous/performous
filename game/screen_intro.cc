@@ -122,7 +122,7 @@ void ScreenIntro::draw_menu_options() {
 			theme->back_h.draw(window);
 			// Draw the text, dim if option not available
 			{
-				ColorTrans c(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
+				ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
 				theme->option_selected.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.065f);
 				theme->option_selected.draw(window, _(opt.getName()));
 			}
@@ -138,7 +138,7 @@ void ScreenIntro::draw_menu_options() {
 		} else {
 			std::string title = _(opt.getName());
 			SvgTxtTheme& txt = getTextObject(title);
-			ColorTrans c(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
+			ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
 			txt.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.065f);
 			txt.draw(window, title);
 			wcounter = std::max(wcounter, txt.w() + 2.0f * sel_margin); // Calculate the widest entry

@@ -55,8 +55,8 @@ else if constexpr(BOOST_OS_UNIX != 0) { return HostOS::OS_UNIX; }
 }
 
 std::uint16_t Platform::shortcutModifier(bool eitherSide) {
-	if (currentOS() == HostOS::OS_MAC) { return eitherSide ? KMOD_GUI : KMOD_LGUI; }
-	else { return eitherSide ? KMOD_CTRL : KMOD_LCTRL; }
+	if (currentOS() == HostOS::OS_MAC) { return static_cast<std::uint16_t>(eitherSide ? KMOD_GUI : KMOD_LGUI); }
+	else { return static_cast<std::uint16_t>(eitherSide ? KMOD_CTRL : KMOD_LCTRL); }
 }
 
 Platform::Platform() {
@@ -92,9 +92,9 @@ Platform::Platform() {
 	fs::path pangoLibDir(resDirPath / "lib");
 	fs::path pangoSysConfDir(resDirPath / "etc");
 	setenv("LANG", defaultLang.c_str(), 1);
-	setenv("FONTCONFIG_PATH", fcPath.u8string().c_str(), 1);
-	setenv("PANGO_LIBDIR", pangoLibDir.u8string().c_str(), 1);
-	setenv("PANGO_SYSCONFDIR", pangoSysConfDir.u8string().c_str(), 1);
+	setenv("FONTCONFIG_PATH", toUtf8(fcPath).c_str(), 1);
+	setenv("PANGO_LIBDIR", toUtf8(pangoLibDir).c_str(), 1);
+	setenv("PANGO_SYSCONFDIR", toUtf8(pangoSysConfDir).c_str(), 1);
 	setenv("GDK_PIXBUF_MODULE_FILE", "", 1);
 #endif
 }
@@ -124,7 +124,7 @@ std::unique_ptr<HANDLE, decltype(&CloseHandle)> Platform::stdOutHandle{nullptr, 
 int Platform::stderr_fd;
 
 void Platform::initWindowsConsole() {
-	if (AttachConsole(ATTACH_PARENT_PROCESS) == 0 && (fileno(stdout) == -2 || fileno(stderr) == -2)) {
+	if (AttachConsole(ATTACH_PARENT_PROCESS) == 0 && (_fileno(stdout) == -2 || _fileno(stderr) == -2)) {
 		auto ptr = stdErrStream.get();
 		freopen_s(&ptr, "NUL", "w", stderr);
 	}
@@ -147,7 +147,7 @@ void Platform::initWindowsConsole() {
 			std::wcout.clear();
 		}
 	}
-	stderr_fd = fileno(stderr);
+	stderr_fd = _fileno(stderr);
 }
 
 extern "C" {

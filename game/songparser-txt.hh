@@ -20,6 +20,13 @@ private:
 	void txtParse(Song&);
 	bool txtParseField(Song&, std::string const& line);
 	bool txtParseNote(Song&, std::string line);
+	void txtParseBPM(Song&, std::string const& line);
+	void txtParsePlayer(Song&, std::string const& line);
+	Note txtReadNote(Song&, std::string const& line, unsigned& ts);
+	void txtReadSungNote(Song&, std::istringstream&, Note&, unsigned& ts);
+	void txtReadSleep(Song&, std::istringstream&, Note&, unsigned& ts);
+	void txtAddNote(Song&, Note&, unsigned ts);
+	bool txtSkipOverlapping(Song&, Notes const&, Note const&);
 	void txtResetState(Song&);
 	bool getline(std::string& line);
 

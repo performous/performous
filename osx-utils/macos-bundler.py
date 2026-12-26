@@ -3,7 +3,7 @@
 from dmgbuild.core import build_dmg
 from docopt import docopt
 
-from os import cpu_count, uname
+from os import cpu_count, uname, environ
 from re import match, search, findall
 from typing import Optional
 from pathlib import Path
@@ -27,6 +27,7 @@ openssl_root = ""
 brew_prefix: Path = None
 script_prefix: Path = None
 performous_source_dir = None
+performous_werror = False
 
 include_feature_args = ["--enable-webcam", "--enable-midi", "--enable-webserver", "--build-tests"]
 include_feature_opts = ["AUTO", "ON", "OFF" ]
@@ -53,6 +54,11 @@ def file_exists(command):
 	if str_to_path(command).is_file() != True:
 		raise FileExistsError("Can't find specified file: " + str(command))
 	return True
+
+def set_sysroot():
+	p = subprocess.run(args = ["xcrun", "--sdk", "macosx", "--show-sdk-path"], encoding="utf-8", capture_output=True, check=True)
+	sdkroot = p.stdout.strip()
+	environ["SDKROOT"] = sdkroot
 
 def check_installed(name : str) -> Optional[Path]:
 	p = subprocess.run(args = ["/usr/bin/which", name], encoding="utf-8", capture_output=True)
@@ -268,6 +274,31 @@ def dedupe_rpaths():
 			# so nothing dylibbundler relied on gets silently dropped here.
 			subprocess.run(["codesign", "--force", "--deep", "--preserve-metadata=entitlements,requirements,flags,runtime", "--sign", "-", str(target)], check=True)
 
+def generate_dsym():
+	# On macOS the linker leaves the DWARF debug info in the object files of the build folder:
+	# the executable only points at them. Once the .app leaves the build machine those object
+	# files are gone, so a RelWithDebInfo build ships without file names, line numbers or
+	# variables. dsymutil gathers that debug info into a .dSYM bundle that can travel with it.
+	exe = performous_out_dir / "Performous.app/Contents/MacOS/Performous"
+	dsym = performous_out_dir / "Performous.app.dSYM"
+	print(f"--- Generating debug symbols at: {dsym}")
+	shutil.rmtree(str(dsym), ignore_errors=True)
+	subprocess.run(["dsymutil", str(exe), "-o", str(dsym)], check=True)
+
+	exe_uuids = subprocess.run(["dwarfdump", "--uuid", str(exe)], capture_output=True, text=True, check=True).stdout
+	dsym_uuids = subprocess.run(["dwarfdump", "--uuid", str(dsym)], capture_output=True, text=True, check=True).stdout
+	print(dsym_uuids.strip())
+	if sorted(findall(r"UUID: (\S+)", exe_uuids)) != sorted(findall(r"UUID: (\S+)", dsym_uuids)):
+		raise RuntimeError(f"dSYM generation failed: the UUIDs of {dsym} do not match those of {exe}:\n{exe_uuids}\n{dsym_uuids}")
+
+	# dsymutil only warns when it can't find the object files, and still writes an empty dSYM.
+	dwarf_file = dsym / "Contents/Resources/DWARF/Performous"
+	sections = subprocess.run(["otool", "-l", str(dwarf_file)], capture_output=True, text=True, check=True).stdout
+	debug_info = search(r"sectname __debug_info\n\s+segname __DWARF\n\s+addr \S+\n\s+size (0x[0-9a-fA-F]+)", sections)
+	if debug_info is None or int(debug_info.group(1), 16) == 0:
+		raise RuntimeError(f"dSYM generation failed: {dwarf_file} holds no debug info. Was the build made without -g?")
+	print(f"--- dSYM holds {int(debug_info.group(1), 16)} bytes of debug info.")
+
 def bundle_libs():
 	global performous_out_dir
 	print("Copying dependencies and fixing linkage inside Performous.app...")
@@ -443,7 +474,7 @@ if __name__ == "__main__":
 
 	if arguments["--debug"] != True:
 		release_type = "RelWithDebInfo"
-
+		performous_werror = True
 		if check_installed("dylibbundler") is None:
 			raise FileNotFoundError("dylibbundler needs to be installed in order to create a release application bundle.")
 
@@ -470,10 +501,12 @@ if __name__ == "__main__":
 		print("--- Removing stale .dmg from a previous run: " + str(stale_dmg))
 		stale_dmg.unlink()
 
+	set_sysroot()
 	file_exists(arguments["--cc"])
 	file_exists(arguments["--cxx"])
 
 	print("--- Performous source: " + str(performous_source_dir))
+	print("--- macOS SDK: " + environ["SDKROOT"])
 	print("--- Performous build folder: " + str(performous_build_dir))
 	print("--- Performous output folder: " + str(performous_out_dir) + "\n")
 
@@ -505,6 +538,7 @@ if __name__ == "__main__":
 		-DENABLE_WEBSERVER:STRING="{arguments['--enable-webserver'].upper()}" \
 		-DBUILD_TESTS:STRING="{arguments['--build-tests'].upper()}" \
 		-DFETCHCONTENT_QUIET:BOOL=ON \
+		-DPERFORMOUS_WERROR:BOOL={str(performous_werror).upper()} \
 		-DCMAKE_POLICY_DEFAULT_CMP0126=NEW \
 		-DCMAKE_PREFIX_PATH:STRING="{prefix}" \
 		-DCMAKE_BUILD_TYPE:STRING={release_type} \
@@ -532,6 +566,7 @@ if __name__ == "__main__":
 	else:
 		execute(f"make -C {performous_build_dir} -j {arguments['--jobs']} install VERBOSE=1")
 		if arguments["--debug"] != True:
+			generate_dsym()
 			bundle_libs()
 
 			if arguments["--verify-bundle"] == True:

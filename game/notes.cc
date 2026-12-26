@@ -2,11 +2,28 @@
 
 #include "configuration.hh"
 #include "util.hh"
+#include <algorithm>
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
 
-Note::Note(): begin(getNaN()), end(getNaN()), phase(getNaN()), power(getNaN()), type(Note::Type::NORMAL), note(), notePrev() {}
+NoteStars& NoteStars::operator=(NoteStars const& other) {
+	if (this == &other) return *this;
+	std::size_t count = other.size();
+	for (std::size_t i = 0; i < count; ++i) m_colors[i] = other.m_colors[i];
+	m_count.store(count, std::memory_order_release);
+	return *this;
+}
+
+bool NoteStars::add(Color const& color) {
+	std::size_t count = m_count.load(std::memory_order_relaxed); // Only this thread changes it
+	if (count == CAPACITY) return false;
+	m_colors[count] = color; // Written before the count makes it visible to readers
+	m_count.store(count + 1, std::memory_order_release);
+	return true;
+}
+
+Note::Note(): begin(getNaN()), end(getNaN()), phase(getNaN()), power(static_cast<float>(getNaN())), type(Note::Type::NORMAL), note(), notePrev() {}
 
 double Note::diff(double note, double n) { return remainder(n - note, 12.0); }
 double Note::maxScore() const { return scoreMultiplier() * (end - begin); }
@@ -70,13 +87,13 @@ double thresholdForNonzeroScore() {
 	}
 }
 
-float Note::powerFactor(double note) const {
-	return powerFactor(note, thresholdForFullScore(), thresholdForNonzeroScore());
+float Note::powerFactor(double pitch) const {
+	return powerFactor(pitch, thresholdForFullScore(), thresholdForNonzeroScore());
 }
 
-float Note::powerFactor(double note, double thresholdFull, double thresholdNonzero) const {
+float Note::powerFactor(double pitch, double thresholdFull, double thresholdNonzero) const {
 	if (type == Note::Type::FREESTYLE) return 1.0;
-	double error = std::abs(diff(note));
+	double error = std::abs(diff(pitch));
 	return static_cast<float>(clamp((thresholdNonzero - error)/(thresholdNonzero - thresholdFull), 0.0, 1.0));
 }
 
@@ -88,8 +105,23 @@ VocalTrack::VocalTrack(std::string name) : name(name) {reload();}
 
 void VocalTrack::reload() {
 	notes.clear();
+	lineBegins.clear();
 	m_scoreFactor = 0.0;
 	noteMin = std::numeric_limits<float>::max();
 	noteMax = std::numeric_limits<float>::min();
 	beginTime = endTime = getNaN();
+}
+
+void VocalTrack::findLineBegins() {
+	lineBegins.clear();
+	bool lineStart = true;
+	for (auto const& note: notes) {
+		if (lineStart) lineBegins.push_back(note.begin);
+		lineStart = (note.type == Note::Type::SLEEP);
+	}
+}
+
+double VocalTrack::nextLineBegin(double from) const {
+	auto it = std::find_if(lineBegins.begin(), lineBegins.end(), [from](double begin) { return begin >= from; });
+	return it == lineBegins.end() ? getNaN() : *it;
 }

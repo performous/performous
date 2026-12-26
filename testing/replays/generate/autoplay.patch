@@ -226,7 +226,7 @@ index 364d5728..c138e678 100644
  			gm.dialog(fmt::format(_("Done Loading!\n Loaded {0} songs."), songs.loadedSongs()));
  			songs.displayedAlert = true;
 diff --git a/game/screen_sing.cc b/game/screen_sing.cc
-index 35d65cc7..190660a1 100644
+index dff3c5a7..062d3f9a 100644
 --- a/game/screen_sing.cc
 +++ b/game/screen_sing.cc
 @@ -1,4 +1,5 @@
@@ -235,7 +235,7 @@ index 35d65cc7..190660a1 100644
  
  #include "backgrounds.hh"
  #include "dancegraph.hh"
-@@ -534,6 +535,25 @@ namespace {
+@@ -522,6 +523,25 @@ namespace {
  }
  
  void ScreenSing::prepare() {

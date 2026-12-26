@@ -1,7 +1,7 @@
 include(LibFindMacros)
 include(LibFetchMacros)
 
-set(Ced_GIT_VERSION "master")
+set(Ced_GIT_VERSION "28f46c18c60b851773b0ff61f3ce416fb09adcf3")
 
 if(SELF_BUILT_CED STREQUAL "ALWAYS")
 	message(STATUS "ced forced to build from source")
@@ -19,7 +19,7 @@ elseif(SELF_BUILT_CED STREQUAL "NEVER")
 	set(Ced_INCLUDE_DIRS ${CED_INCLUDE_DIRS})
 elseif(SELF_BUILT_CED STREQUAL "AUTO")
 	find_package(PkgConfig REQUIRED)
-	pkg_check_modules(CED IMPORTED_TARGET GLOBAL CED)
+	pkg_check_modules(CED QUIET IMPORTED_TARGET GLOBAL ced)
 	if(NOT CED_FOUND)
 		message(STATUS "ced build from source because not found on system")
 		libfetch_git_pkg(Ced

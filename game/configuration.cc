@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <future>
 #include <iomanip>
@@ -168,6 +169,7 @@ template <typename T, typename V> V ConfigItemXMLLoader::clampToRange(ConfigItem
 
 void ConfigItemXMLLoader::update(ConfigItem& item, xmlpp::Element& elem, unsigned mode) {
 	try {
+		bool fromBool = false;  // Saved as bool by an older version, now a uint enum (false = 0, true = 1)
 		if (mode == 0) {
 			item.setName(xmlpp::getAttribute(elem, "name"));
 			item.setType(xmlpp::getAttribute(elem, "type"));
@@ -184,6 +186,11 @@ void ConfigItemXMLLoader::update(ConfigItem& item, xmlpp::Element& elem, unsigne
 			if (item.getType() == "uint" && type == "int") {
 				type = "uint"; // Convert old config values.
 				SpdLogger::info(LogSystem::CONFIG, "Converting config value: {} to type uint.", item.getName());
+			}
+			else if (item.getType() == "uint" && type == "bool") {
+				type = "uint"; // Convert old config values.
+				fromBool = true;
+				SpdLogger::info(LogSystem::CONFIG, "Converting config value: {} from type bool to type uint.", item.getName());
 			}
 			if (!type.empty() && type != item.getType())
 				throw std::runtime_error("Entry type mismatch: " + item.getName() + ": schema type = " + item.getType() + ", config type = " + type);
@@ -204,6 +211,14 @@ void ConfigItemXMLLoader::update(ConfigItem& item, xmlpp::Element& elem, unsigne
 				item.setValue(clampToRange<int>(item, parseInt(value_string), mode));
 		} else if (item.getType() == "uint") {
 			std::string value_string = xmlpp::getAttribute(elem, "value");
+			if (fromBool) {
+				if (value_string == "true")
+					value_string = "1";
+				else if (value_string == "false")
+					value_string = "0";
+				else
+					throw std::runtime_error("Invalid boolean value '" + value_string + "'");
+			}
 			// Enum handling
 			if (mode == 0) {
 				auto n2 = elem.find("limits/enum");
@@ -242,6 +257,14 @@ void ConfigItemXMLLoader::update(ConfigItem& item, xmlpp::Element& elem, unsigne
 			for (auto it2 = n2.begin(), end2 = n2.end(); it2 != end2; ++it2) {
 				value.push_back(getText(dynamic_cast<xmlpp::Element const&>(**it2)));
 			}
+			// A saved option list is the list as it was when saved, the selected option first. Add the options the schema
+			// has gained since, so that they can be chosen too. Options the schema no longer has are kept: they may be the
+			// player's own, added to the file by hand.
+			if (item.getType() == "option_list" && mode > 0) {
+				for (auto const& option: std::get<ConfigItem::OptionList>(item.value())) {
+					if (std::find(value.begin(), value.end(), option) == value.end()) value.push_back(option);
+				}
+			}
 			item.setValue(value);
 		}
 		else if (!item.getType().empty())
@@ -261,11 +284,33 @@ fs::path systemConfFile;
 fs::path userConfFile;
 
 namespace {
+	/// The date format as the menu shows it: the codes, then an example of the result for a time three days ago,
+	/// e.g. "%~ (%Y-%m-%d) → 3 days ago (2026-12-16)". A format that cannot be used shows "Invalid Code" instead of the example.
+	std::string getValue_datetime_format(ConfigItem const& item) {
+		auto const& format = std::get<ConfigItem::OptionList>(item.value()).at(item.getSelection());
+		auto const now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
+		// On the quarter hour, so that the seconds in e.g. "%c" do not tick while the menu is open
+		auto const time = now - now % std::chrono::minutes(15) - std::chrono::hours(3 * 24);
+		std::string example;
+		try {
+			example = timeFormat(time, format);
+		} catch (std::exception const&) {
+			// The player's own format, added to the config file by hand: fmt does not know one of its codes
+			// TRANSLATORS: shown in the menu in place of the example date, when a date format has a code like %! that does not exist
+			example = _("Invalid Code");
+		}
+		// Escaped bytes of UTF-8 must be used here for compatibility with Windows (MSVC, mingw)
+		return format + " \xe2\x86\x92 " + example;  // →
+	}
 	std::string getValue_language(ConfigItem const& item) {
 		unsigned short autoLanguageType = 1337;
 		unsigned short val = LanguageToLanguageId(item.getEnumName()); // In the case of the language, val is the real value while m_value is the enum case for its cosmetic name.
 		std::string languageName = (val != autoLanguageType) ? item.getEnumName() : "Auto";
 		return languageName;
+	}
+	std::string getValue_highscore_maximum_stored_scores(ConfigItem const& item) {
+		auto const value = item.ui();
+		return value == 0 ? _("Unlimited") : std::to_string(value);
 	}
 	std::string getValue_audio_backend(ConfigItem const& item) {
 		if (item.getName() != "audio/backend")
@@ -459,10 +504,10 @@ void readConfigXML(fs::path const& file, unsigned mode) {
 				}
 				catch (xmlpp::XMLError&) {}
 				if (!hidden) {
-					for (auto& elem : configMenu) {
-						const auto prefix = elem.name + '/';
+					for (auto& menuEntry : configMenu) {
+						const auto prefix = menuEntry.name + '/';
 						if (name.substr(0, prefix.size()) == prefix) {
-							elem.items.push_back(name);
+							menuEntry.items.push_back(name);
 							break;
 						}
 					}
@@ -471,6 +516,10 @@ void readConfigXML(fs::path const& file, unsigned mode) {
 					item.setGetValueFunction(getValue_language);
 				else if (item.getName() == "audio/backend")
 					item.setGetValueFunction(getValue_audio_backend);
+				else if (item.getName() == "game/highscore_maximum_stored_scores")
+					item.setGetValueFunction(getValue_highscore_maximum_stored_scores);
+				else if (item.getName() == "game/datetime_format")
+					item.setGetValueFunction(getValue_datetime_format);
 			}
 			else {
 				if (it == config.end()) {

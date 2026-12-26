@@ -404,7 +404,6 @@ void Window::render(Game &game, std::function<void (void)> drawFunc) {
 				}
 			}
 		}
-		auto& window = game.getWindow();
 		// Render FBO with 1:1 pixels, properly filtered/positioned for 3d
 		ColorTrans c(window, colorMatrix);
 		Dimensions dim = Dimensions(getFBO().width() / getFBO().height()).fixedWidth(1.0f);

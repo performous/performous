@@ -64,8 +64,8 @@ class MidiStream {
 				value = static_cast<T>(value | (ms.f.get() << (8 * i)));
 			return value;
 		}
-		std::string read_bytes(std::uint32_t size) { consume(size); return ms.read_bytes(size); }
-		void ignore(std::streamoff size) { consume(size); ms.f.ignore(size); }
+		std::string read_bytes(std::uint32_t count) { consume(count); return ms.read_bytes(count); }
+		void ignore(std::streamoff count) { consume(count); ms.f.ignore(count); }
 		void seek_back(std::streamoff offset = 1);
 	  private:
 		void consume(std::streamoff bytes);

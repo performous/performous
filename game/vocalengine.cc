@@ -30,7 +30,7 @@ bool VocalEngine::update(std::optional<Sung> sung) {
 	while (m_scoreIt != m_vocal.notes.end()) {
 		if (endTime < m_scoreIt->begin) break;  // The note begins later than on this timestep
 		// If tone was detected, calculate score
-		m_scoreIt->power *= static_cast<float>(std::pow(0.05, m_scoreIt->clampDuration(beginTime, endTime)));  // Fade glow
+		m_scoreIt->power = m_scoreIt->power * static_cast<float>(std::pow(0.05, m_scoreIt->clampDuration(beginTime, endTime)));  // Fade glow
 		if (sung) {
 			double note = MusicalScale(m_vocal.scale).setFreq(sung->freq).getNote();
 			// Add score
@@ -39,7 +39,7 @@ bool VocalEngine::update(std::optional<Sung> sung) {
 			m_noteScore += score_addition;
 			m_lineScore += score_addition;
 			// Add power if already on the note
-			m_scoreIt->power = std::max(m_scoreIt->power, m_scoreIt->powerFactor(note, settings.thresholdFull, settings.thresholdNonzero));
+			m_scoreIt->power = std::max(m_scoreIt->power.get(), m_scoreIt->powerFactor(note, settings.thresholdFull, settings.thresholdNonzero));
 		}
 		// If a row of lyrics ends, calculate how well it went
 		if (m_scoreIt->type == Note::Type::SLEEP) {
@@ -51,7 +51,7 @@ bool VocalEngine::update(std::optional<Sung> sung) {
 		// Check if we got a star
 		if ((m_scoreIt->type == Note::Type::NORMAL || m_scoreIt->type == Note::Type::SLIDE || m_scoreIt->type == Note::Type::GOLDEN || m_scoreIt->type == Note::Type::GOLDENRAP)
 		  && (m_noteScore / m_vocal.m_scoreFactor / m_scoreIt->maxScore() > 0.8)) {
-			m_scoreIt->stars.push_back(m_color);
+			m_scoreIt->stars.add(m_color);
 		}
 		m_noteScore = 0; // Reset noteScore as we are moving on to the next one
 		m_scoreIt->power = 0.0; // Remove glow

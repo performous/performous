@@ -18,9 +18,9 @@ namespace {
 	static const float xoff = 0.45f; // Offset from middle where to place first column
 
 	std::vector<std::string> getMicrophoneColorNames(std::string const& prepend) {
-		auto const config = getMicrophoneConfig();
+		auto const micConfig = getMicrophoneConfig();
 		auto result = std::vector<std::string>{ prepend };
-		for (auto const& [key, value] : config) {
+		for (auto const& [key, value] : micConfig) {
 			result.emplace_back(key);
 		}
 		return result;

@@ -24,7 +24,7 @@ void Players::load(xmlpp::NodeSet const& n) {
 		if (!n2.empty()) // optional picture element
 		{
 			auto tn = xmlpp::get_first_child_text(dynamic_cast<xmlpp::Element&>(**n2.begin()));
-			picture = tn->get_content();
+			if (tn) picture = tn->get_content(); // <picture/> is no picture
 		}
 
 		std::string name = trim(a_name->get_value());

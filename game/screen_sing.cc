@@ -44,6 +44,10 @@ ScreenSing::ScreenSing(Game &game, std::string const& name, Audio& audio, Databa
 
 void ScreenSing::enter() {
 	keyPressed = false;
+	if (!m_song) {  // e.g. the playlist was emptied from a phone just before
+		getGame().activateScreen("Songs");
+		return;
+	}
 	m_DuetTimeout.setValue(10);
 	// Initialize webcam
 	getGame().loading(_("Initializing webcam..."), 0.1f);
@@ -67,6 +71,7 @@ void ScreenSing::enter() {
 	catch (SongParserException& e) {
 		SpdLogger::warning(LogSystem::SINGING, "Aborting Song: {}", e.what());
 		getGame().activateScreen("Songs");
+		return;
 	}
 	// Notify about broken tracks
 	if (!m_song->b0rked.empty()) getGame().dialog(_("Song contains broken tracks!") + std::string("\n\n") + m_song->b0rked);
@@ -97,19 +102,13 @@ void ScreenSing::prepareVoicesMenu(unsigned moveSelectionTo) {
 			m_duet.addEnum(_("Normal mode"));
 			m_menu.add(MenuOption("", _("Switch between duet and regular singing mode"))).changer(m_duet,"song/duet");
 		}
-		// Add vocal track selector for each player
-		for (size_t player = 0; player < players(); ++player) {
+		// Add vocal track selector for each player (only the first one in normal mode)
+		auto const defaults = SingSessionSetup::defaultTracks(players(), tracks.size(), duetMode());
+		for (size_t player = 0; player < defaults.size(); ++player) {
 			ConfigItem& vocalTrack = m_vocalTracks[player];
 			for (auto const& track: tracks) vocalTrack.addEnum(track.second.name);
-			if (tracks.size() > 1) {
-				if (player % 2) vocalTrack.selectEnum(m_song->getVocalTrack(SongParserUtil::DUET_P2).name);  // Every other player gets the second track
-				else vocalTrack.selectEnum(m_song->getVocalTrack(TrackName::VOCAL_LEAD).name);
-			}
+			if (defaults[player]) vocalTrack.selectEnum(m_song->getVocalTrack(*defaults[player]).name);
 			m_menu.add(MenuOption("", _("Change vocal track"))).changer(vocalTrack);
-			if (m_duet.ui() == 1) {
-				vocalTrack.selectEnum(m_song->getVocalTrack(SongParserUtil::DUET_BOTH).name);
-				break; // If duet mode is disabled, the vocal track selection for players beyond the first is ignored anyway.
-			}
 		}
 		m_menu.add(MenuOption(_("Quit"), _("Exit to song browser"))).screen("Songs");
 		m_menu.select(moveSelectionTo);
@@ -117,20 +116,24 @@ void ScreenSing::prepareVoicesMenu(unsigned moveSelectionTo) {
 		if (tracks.size() <= 1) setupVocals();  // No duet menu
 }
 
+SingSessionSetup::Mode ScreenSing::duetMode() const {
+	return m_duet.ui() == 0 ? SingSessionSetup::Mode::DUET : SingSessionSetup::Mode::NORMAL;
+}
+
 void ScreenSing::setupVocals() {
+	std::vector<unsigned> selections;
+	selections.reserve(players());
+	for (size_t player = 0; player < players(); ++player) selections.push_back(m_vocalTracks[player].ui());
+	auto const session = SingSessionSetup::plan(selections, duetMode(), m_song->hasDuet());
 	if (!m_song->vocalTracks.empty()) {
 		m_layout_singer.clear();
 		Engine::VocalTrackPtrs selectedTracks;
+		selectedTracks.reserve(session.playerTracks.size());
 		auto& analyzers = m_audio.analyzers();
-		//size_t players = (analyzers.empty() ? 1 : analyzers.size());  // Always at least 1; should be number of mics
+		for (unsigned track: session.playerTracks) selectedTracks.push_back(&m_song->getVocalTrack(track));
 		std::vector<VocalTrack*> shownTracks;  // Tracks to be included in layout_singer (preserve player order, merge duplicates)
-		for (size_t player = 0; player < players(); ++player) {
-			VocalTrack* vocal = &m_song->getVocalTrack(m_vocalTracks[(m_duet.ui() == 0u ? player : 0u)].ui());
-			selectedTracks.push_back(vocal);
-			if (std::find(shownTracks.begin(), shownTracks.end(), vocal) == shownTracks.end()) {
-				shownTracks.push_back(vocal);
-			}
-		}
+		shownTracks.reserve(session.shownTracks.size());
+		for (unsigned track: session.shownTracks) shownTracks.push_back(&m_song->getVocalTrack(track));
 
 		std::string shownTracksStr;
 		for (size_t i = 0; i < shownTracks.size(); ++i) {
@@ -149,13 +152,9 @@ void ScreenSing::setupVocals() {
 		if (!analyzers.empty()) m_engine = std::make_unique<Engine>(m_audio, selectedTracks, m_database);
 	}
 	createPauseMenu();
-	bool sameVoice = true;
-	for (size_t player = 0; player < players(); ++player) {
-		ConfigItem& vocalTrack = m_vocalTracks[player];
-		if (player == 0) { m_selectedVocal = vocalTrack.ui(); }
-		if (vocalTrack.ui() != m_selectedVocal) { sameVoice = false; break; }
-	}
-	m_singingDuet = (m_song->hasDuet() && m_duet.ui() == 0 && players() > 1 && sameVoice != true);
+	m_selectedVocal = session.selectedVocal;
+	m_singingDuet = session.singingDuet;
+	m_audio.setSinging(true);
 	m_audio.pause(false);
 }
 
@@ -203,9 +202,10 @@ void ScreenSing::exit() {
 	m_cam.reset();
 	m_video.reset();
 	m_background.reset();
-	m_song->dropNotes();
+	if (m_song) m_song->dropNotes();
 	m_menuTheme.reset();
 	theme.reset();
+	m_audio.setSinging(false);
 	m_exitFadingOut = false;
 	m_audio.fadeout(getGame(), 0);
 	if (m_audio.isPaused()) m_audio.togglePause();
@@ -362,7 +362,7 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 			else if (type == input::DevType::DANCEPAD)
 				m_instruments.push_back(std::make_unique<DanceGraph>(getGame(), m_audio, *m_song, dev));
 			else if (type != input::DevType::GENERIC)
-				m_instruments.push_back(std::make_unique<GuitarGraph>(getGame(), m_audio, *m_song, dev, m_instruments.size()));
+				m_instruments.push_back(std::make_unique<GuitarGraph>(getGame(), m_audio, *m_song, dev, static_cast<int>(m_instruments.size())));
 		}
 	}
 
@@ -403,18 +403,17 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 		// Open score dialog early
 		if (status == Song::Status::FINISHED) {
 			if (m_engine) m_engine->kill(); // Kill the engine thread
+			m_audio.setSinging(false);
 			m_score_window = std::make_unique<ScoreWindow>(getGame(), m_instruments, m_database); // Song finished, but no score window -> show it
 		}
 		// Skip instrumental breaks
 		else if (status == Song::Status::INSTRUMENTAL_BREAK) {
 			if (time < 0) m_audio.seek(0.0);
 			else {
-				// TODO: Instead of calculating here, calculate instrumental breaks right after song loading and store in Song data structures
-				double diff = getNaN();
-				for (size_t i = 0; i < m_layout_singer.size(); ++i) {
-					double d = m_layout_singer[i]->lyrics_begin() - 3.0 - time;
-					if (!(d > diff)) diff = d;  // Store smallest d in diff (notice NaN handling)
-				}
+				std::vector<VocalTrack const*> tracks;
+				tracks.reserve(m_layout_singer.size());
+				for (auto const& layout: m_layout_singer) tracks.push_back(&layout->vocalTrack());
+				double diff = SingSessionSetup::instrumentalBreakSkip(tracks, time);
 				if (diff > 0.0) m_audio.seek(diff);
 			}
 		}
@@ -580,6 +579,8 @@ void ScreenSing::draw() {
 		ar = m_background->dimensions.ar();
 		if (ar > arMax || (m_video && ar > arMin)) fillBG(window);  // Fill white background to avoid black borders
 		m_background->draw(window);
+		// Black out the background image behind the video (fading with it), so it does not show in letterbox gaps
+		if (m_video) m_video->renderBackdrop(window);
 		// Webcam
 		if (m_cam && config["graphic/webcam"].b())
 			m_cam->render();
@@ -685,6 +686,7 @@ void ScreenSing::draw() {
 			// Time to create the score window
 			m_quitTimer.setValue(config["game/results_timeout"].ui());
 			if (m_engine) m_engine->kill(); // kill the engine thread (to avoid consuming memory)
+			m_audio.setSinging(false);
 			m_score_window = std::make_unique<ScoreWindow>(getGame(), m_instruments, m_database);
 		}
 	}

@@ -9,7 +9,6 @@
 #include <stdexcept>
 
 const unsigned Hiscore::MaximumScorePoints = 10000;
-const unsigned Hiscore::MaximumStoredScores = 16;
 
 bool Hiscore::reachedHiscore(unsigned score, SongId songid, unsigned short level, std::string const& track) const {
 	if (score > MaximumScorePoints) {
@@ -19,13 +18,17 @@ bool Hiscore::reachedHiscore(unsigned score, SongId songid, unsigned short level
 		return false; // come on, did you even try to sing?
 	}
 
+	auto const maximumStoredScores = config["game/highscore_maximum_stored_scores"].ui();
+	if (maximumStoredScores == 0) {
+		return true; // no limit: every score above the minimum is kept
+	}
 	unsigned position = 0;
 	for (auto const& elem: m_hiscore) {
 		if (elem.songid != songid) continue;
 		if (elem.track != track) continue;
 		if (elem.level != level) continue;
 		if (score > elem.score) return true;
-		if (++position >= MaximumStoredScores) return false;
+		if (++position >= maximumStoredScores) return false;
 	}
 	return true; // nothing found for that song -> true
 }
@@ -49,10 +52,24 @@ Hiscore::HiscoreVector Hiscore::queryHiscore(std::optional<PlayerId> playerid, s
 		if (songid && songid.value() != h.songid) continue;
 		if (currentLevel() != h.level) continue;
 		if (!track.empty() && track != h.track) continue;
-		if (max && --max.value() == 0) break;
+		if (max && hv.size() >= *max) break;
 		hv.push_back(h);
 	}
 	return hv;
+}
+
+void Hiscore::moveScores(SongId from, SongId to) {
+	hiscore_t moved;
+	for (auto it = m_hiscore.begin(); it != m_hiscore.end();) {
+		if (it->songid != from) {
+			++it;
+			continue;
+		}
+		auto node = m_hiscore.extract(it++);
+		node.value().songid = to;
+		moved.insert(std::move(node));
+	}
+	m_hiscore.merge(moved);
 }
 
 bool Hiscore::hasHiscore(const SongId& songid) const {
@@ -114,7 +131,11 @@ void Hiscore::load(xmlpp::NodeSet const& nodes) {
 			unixtime = std::chrono::seconds(stou(a_time->get_value()));
 		}
 
-		addHiscore({score, playerid, songid, level, a_track ? a_track->get_value() : "vocals", unixtime});
+		if (score > MaximumScorePoints) {
+			throw std::runtime_error("Invalid score value, maximum is " + std::to_string(MaximumScorePoints) + " but got " + std::to_string(score));
+		}
+		// Keep every saved score, even one below a minimum that was raised since: addHiscore() would drop it for good
+		m_hiscore.insert({score, playerid, songid, level, a_track ? a_track->get_value() : "vocals", unixtime});
 	}
 }
 

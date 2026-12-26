@@ -128,11 +128,11 @@ void Texture::load(Bitmap const& bitmap, bool isText) {
 	glBindTexture(type(), id());
 
 	// When texture area is small, bilinear filter the closest mipmap
-	glTexParameterf(type(), GL_TEXTURE_MIN_FILTER, isText ? GL_LINEAR : GL_LINEAR_MIPMAP_NEAREST);
+	glTexParameteri(type(), GL_TEXTURE_MIN_FILTER, isText ? GL_LINEAR : GL_LINEAR_MIPMAP_NEAREST);
 	// When texture area is large, bilinear filter the original
-	glTexParameterf(type(), GL_TEXTURE_MAG_FILTER, isText ? GL_NEAREST : GL_LINEAR);
-	if (!isText) glTexParameterf(type(), GL_TEXTURE_MAX_LEVEL, 4);
-	glerror.check("glTexParameterf");
+	glTexParameteri(type(), GL_TEXTURE_MAG_FILTER, isText ? GL_NEAREST : GL_LINEAR);
+	if (!isText) glTexParameteri(type(), GL_TEXTURE_MAX_LEVEL, 4);
+	glerror.check("glTexParameteri");
 
 	// Anisotropy is potential trouble maker
 	if (epoxy_has_gl_extension("GL_EXT_texture_filter_anisotropic")) {

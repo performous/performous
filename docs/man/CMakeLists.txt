@@ -18,23 +18,3 @@ if(HELP2MAN AND GZIP)
 else(HELP2MAN AND GZIP)
 	message("WARNING: One of the following is missing: help2man, gzip; performous man page will not be generated")
 endif(HELP2MAN AND GZIP)
-if(ENABLE_TOOLS AND GZIP)
-	set(TOOLS 
-		"ss_pak_extract" "ss_extract" "ss_cover_conv"
-		"ss_adpcm_decode" "ss_ipu_conv" "ss_chc_decode"
-		"gh_fsb_decrypt" "gh_xen_decrypt")
-	set(MAN_SECTION "1")
-	foreach(TOOL ${TOOLS})
-		set(TOOL_MANFILE ${CMAKE_CURRENT_SOURCE_DIR}/${TOOL}.${MAN_SECTION})
-		set(TOOL_MANFILE_GZ ${CMAKE_CURRENT_BINARY_DIR}/${TOOL}.${MAN_SECTION}.gz)
-		add_custom_command(
-			OUTPUT ${TOOL_MANFILE_GZ}
-			COMMAND ${GZIP} -c ${TOOL_MANFILE} > ${TOOL_MANFILE_GZ}
-			MAIN_DEPENDENCY ${TOOL_MANFILE}
-			COMMENT "Building ${TOOL} man page"
-			VERBATIM
-		)
-		add_custom_target(${TOOL}.${MAN_SECTION} ALL DEPENDS ${TOOL_MANFILE_GZ})
-		install(FILES ${TOOL_MANFILE_GZ} DESTINATION share/man/man${MAN_SECTION})
-	endforeach(TOOL)
-endif(ENABLE_TOOLS AND GZIP)

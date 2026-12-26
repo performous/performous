@@ -4,6 +4,7 @@
 #include "configuration.hh"
 #include "libda/portaudio.hpp"
 #include "log.hh"
+#include "previewbeats.hh"
 #include "screen_songs.hh"
 #include "game.hh"
 #include "analyzer.hh"
@@ -129,7 +130,7 @@ Seconds AudioClock::pos() const {
 }
 
 Music::Music(Game& game, Audio::Files const& files, unsigned int sr, bool preview)
-: srate(sr), m_preview(preview), m_game(game) {
+: srate(sr), m_preview(preview), m_files(files), m_game(game) {
 	for (auto const& tf /* trackname-filename pair */: files) {
 		if (tf.second.empty()) continue; // Skip tracks with no filenames; FIXME: Why do we even have those here, shouldn't they be eliminated earlier?
 		tracks.emplace(tf.first, std::make_unique<Track>(tf.second, sr));
@@ -213,41 +214,18 @@ bool Music::prepare() {
 	for (auto& kv: tracks) {
 		auto& audioBuffer = kv.second->audioBuffer;
 		if (audioBuffer.prepare(m_pos)) {
-			if (kv.first == "background" && m_preview && m_pos > 0) {
-				auto previewSamples = audioBuffer.makePreviewBuffer();
-				fvec_t* previewBeats = ScreenSongs::previewBeatsBuffer.get();
-				intptr_t readptr = 0;
-				fvec_t* tempoSamplePtr = new_fvec(Audio::aubio_hop_size);
-				std::lock_guard<std::recursive_mutex> l(Audio::aubio_mutex);
-				ScreenSongs* sSongs = dynamic_cast<ScreenSongs*>(m_game.getScreen("Songs"));
-				if (!sSongs->getSongs().currentPtr()) return false;
-				double pstart = sSongs->getSongs().currentPtr()->getPreviewStart();
-				pstart = (std::isnan(pstart) ? 0.0 : pstart);
-				double first_period = 0.0, first_beat = 0.0;
-				std::vector<double> extra_beats;
-				Song::Beats& beats = sSongs->getSongs().currentPtr()->beats;
-				if (!sSongs->getSongs().currentPtr()->hasControllers()) {
-				while ((readptr + Audio::aubio_hop_size) <= previewSamples->length) {
-					tempoSamplePtr->data = &previewSamples->data[readptr];
-					aubio_tempo_do(Audio::aubioTempo.get(),tempoSamplePtr,previewBeats);
-					if (previewBeats->data[0] != 0) {
-						double beatSecs = aubio_tempo_get_last_s(Audio::aubioTempo.get());
-							if (beats.empty()) { // Store time and period of first detected beat.
-								first_beat = beatSecs;
-								first_period = aubio_tempo_get_period_s(Audio::aubioTempo.get());
-							}
-						beats.push_back(beatSecs + pstart);
+			// prepare() runs again while other tracks buffer: find the beats once
+			if (kv.first == "background" && m_preview && m_pos > 0 && !m_previewBeatsFound) {
+				m_previewBeatsFound = true;
+				if (auto* songs = dynamic_cast<ScreenSongs*>(m_game.getScreen("Songs"))) {
+					auto previewSamples = audioBuffer.makePreviewBuffer();
+					double const previewStart = static_cast<double>(m_pos) / srate / 2.0;  // See seek()
+					Song::Beats beats;
+					{
+						std::lock_guard<std::recursive_mutex> l(Audio::aubio_mutex);
+						beats = detectPreviewBeats(*Audio::aubioTempo, *previewSamples, Audio::aubio_hop_size, previewStart);
 					}
-					readptr += Audio::aubio_hop_size;
-				}
-					if (!beats.empty()) {
-						double newBeat = first_beat - first_period;
-						while (newBeat > 0.02) {
-							extra_beats.push_back(newBeat + pstart);
-							newBeat -= first_period;
-						}
-						beats.insert(beats.begin(),extra_beats.rbegin(),extra_beats.rend());
-					}
+					songs->previewBeats().set(m_files, std::move(beats));
 				}
 			}
 		continue;  // Buffering done
@@ -258,10 +236,10 @@ bool Music::prepare() {
 	return ready;
 }
 
-void Music::trackFade(std::string const& name, double fadeLevel) {
+void Music::trackFade(std::string const& name, double level) {
 	auto it = tracks.find(name);
 	if (it == tracks.end()) return;
-	it->second->fadeLevel = fadeLevel;
+	it->second->fadeLevel = level;
 }
 
 void Music::trackPitchBend(std::string const& name, double pitchFactor) {
@@ -352,6 +330,7 @@ struct Output {
 	std::unordered_map<std::string, std::unique_ptr<Sample>> samples;
 	std::vector<Command> commands;
 	std::atomic<bool> paused{ false };
+	std::atomic<bool> singing{ false };  // A song is being sung or practiced (for audio/pass-through "Singing Only")
 	Output(): paused(false) {}
 
 	void callbackUpdate() {
@@ -402,8 +381,10 @@ struct Output {
 			}
 			else { ++i; }
 		}
-		// Mix in microphones (if pass-through is enabled)
-		if (mics.size() > 0 && config["audio/pass-through"].b()) {
+		// Mix in microphones (if pass-through is on, or limited to singing and a song is being sung)
+		// Not reached while paused, so the pause menu is silent too
+		auto const passThrough = static_cast<PassThroughMode>(config["audio/pass-through"].ui());
+		if (mics.size() > 0 && (passThrough == PassThroughMode::On || (passThrough == PassThroughMode::SingingOnly && singing))) {
 			// Decrease music volume
 			float amp = 1.0f / config["audio/pass-through_ratio"].f();
 			if (amp != 1.0f) 
@@ -649,7 +630,7 @@ void Audio::unloadSample(std::string const& streamId) {
 
 void Audio::playMusic(Game& game, Audio::Files const& filenames, bool preview, double fadeTime, double startPos) {
 	Output& o = self->output;
-	auto m = std::make_unique<Music>(game, filenames, getSR(), preview);
+	auto m = std::make_unique<Music>(game, filenames, static_cast<unsigned>(getSR()), preview);
 	m->seek(startPos);
 	m->fadeRate = 1.0 / getSR() / fadeTime;
 	// Format debug message
@@ -732,6 +713,7 @@ void Audio::seekPos(double pos) {
 
 void Audio::pause(bool state) { self->output.paused = state; }
 bool Audio::isPaused() const { return self->output.paused; }
+void Audio::setSinging(bool singing) { self->output.singing = singing; }
 
 void Audio::streamFade(std::string track, double fadeLevel) {
 	Output& o = self->output;
@@ -751,7 +733,7 @@ void Audio::toggleSynth(Notes const& notes) {
 	Output& o = self->output;
 	std::lock_guard<std::mutex> l(o.synth_mutex);
 	if (o.synth.get()) o.synth.reset();
-	else o.synth = std::make_unique<Synth>(notes, getSR());
+	else o.synth = std::make_unique<Synth>(notes, static_cast<unsigned>(getSR()));
 }
 
 void Audio::toggleCenterChannelSuppressor() {

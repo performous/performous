@@ -63,7 +63,7 @@ class LayoutSinger {
 	void reset();
 	void draw(Window&, double time, PositionMode position = LayoutSinger::PositionMode::FULL);
 	void drawScore(Window&, PositionMode position);
-	double lyrics_begin() const;
+	VocalTrack const& vocalTrack() const { return m_vocal; }
 	void hideLyrics(bool hide = true) { m_hideLyrics = hide; }
 
   private:
