@@ -3,6 +3,7 @@
 #include "configuration.hh"
 #include "i18n.hh"
 #include "log.hh"
+#include "util.hh"
 
 #include <optional>
 #include <regex>
@@ -107,7 +108,7 @@ std::string UnicodeUtil::convertToUTF8 (std::string_view str, std::string _filen
 
 std::string UnicodeUtil::convertToUTF8FromEncoding(std::string_view str, std::string const& encoding) {
 	if (removeUTF8BOM(str)) {
-		return std::string(str);
+		return isText(str, 1024) ? std::string(str) : convertToUTF8(str);
 	}
 	if (encoding.empty()) {
 		return convertToUTF8(str);
@@ -115,7 +116,7 @@ std::string UnicodeUtil::convertToUTF8FromEncoding(std::string_view str, std::st
 	Encoding const enc = EncodingNameAliasToEncoding(encoding.c_str());
 	std::string const mimeEncodingName = (enc != UNKNOWN_ENCODING) ? std::string(MimeEncodingName(enc)) : encoding;
 	if (mimeEncodingName == "UTF-8") {
-		return std::string(str);
+		return isText(str, 1024) ? std::string(str) : convertToUTF8(str);
 	}
 	icu::UnicodeString const ustring = UnicodeUtil::getConverter(mimeEncodingName).convertToUTF16(str);
 	std::string ret;

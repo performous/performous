@@ -165,3 +165,38 @@ TEST(UnitTest_XmlSongParser, very_long_encoding_attribute_throws_without_stack_o
 	Song song = makeEmptySong();
 	EXPECT_THROW(XmlSongParser(xml).parse(song), SongParserException);
 }
+
+TEST(UnitTest_XmlSongParser, undeclared_encoding_is_utf8) {
+	std::string const xml =
+		"<?xml version=\"1.0\"?>\n"
+		"<!-- Artist: Mot\xC3\xB6rhead -->\n"
+		"<!-- Title: Song -->\n"
+		"<MELODY Tempo=\"120\" Resolution=\"Semiquaver\">\n"
+		"<SENTENCE>\n"
+		"<NOTE MidiNote=\"60\" Duration=\"4\" Lyric=\"la\"/>\n"
+		"</SENTENCE>\n"
+		"</MELODY>\n";
+	Song song = makeEmptySong();
+	ASSERT_NO_FATAL_FAILURE(parseFull(xml, song));
+	EXPECT_EQ(song.artist, "Mot\xC3\xB6rhead");
+}
+
+TEST(UnitTest_XmlSongParser, declared_utf8_with_latin1_bytes_is_repaired) {
+	// Declares UTF-8, but actually contains Latin-1 bytes both in the header and past byte 100 in the lyrics
+	std::string const xml =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<!--Artist: Mot\xF6rhead-->\n"
+		"<!--Title: Caf\xE9-->\n"
+		"<MELODY xmlns=\"http://www.singstargame.com\" Version=\"1\" Tempo=\"120\" Resolution=\"Semiquaver\">\n"
+		"  <SENTENCE>\n"
+		"    <NOTE MidiNote=\"60\" Duration=\"4\" Lyric=\"Ol\xE9\"/>\n"
+		"  </SENTENCE>\n"
+		"</MELODY>\n";
+	Song song = makeEmptySong();
+	ASSERT_NO_FATAL_FAILURE(parseFull(xml, song));
+	EXPECT_EQ(song.artist, "Mot\xC3\xB6rhead");
+	EXPECT_EQ(song.title, "Caf\xC3\xA9");
+	auto const& notes = song.vocalTracks.at("Player1").notes;
+	ASSERT_EQ(notes.size(), 1u);
+	EXPECT_EQ(notes[0].syllable, "Ol\xC3\xA9 ");
+}

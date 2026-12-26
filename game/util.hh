@@ -6,6 +6,7 @@
 #include <limits>
 #include <locale>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -98,7 +99,7 @@ std::string timeFormat(std::chrono::seconds const& unixtime, std::string const& 
 std::vector<std::string> splitAtRelativeDateCode(std::string const& format);
 std::string replaceFirst(std::string const& s, std::string const& from, std::string const& toB);
 
-bool isText(std::string const& s, size_t bytesToCheck = 32);
+bool isText(std::string_view s, std::size_t bytesToCheck = 32);
 
 /** Templated conversion from strongly typed enums to the underlying type. **/
 template <typename E>

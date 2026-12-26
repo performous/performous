@@ -73,7 +73,11 @@ namespace {
 			load(_ss.str());
 		}
 		void load(std::string const& buf) {
-			auto const encoding = declaredXmlEncoding(buf);
+			auto encoding = declaredXmlEncoding(buf);
+			// XML is UTF-8 unless it declares otherwise: guess only if the file is not valid UTF-8
+			if (!encoding && isText(buf, 1024)) {
+				encoding = "UTF-8";
+			}
 			std::string const utf8 = encoding
 				? UnicodeUtil::convertToUTF8FromEncoding(buf, *encoding)
 				: UnicodeUtil::convertToUTF8(buf);

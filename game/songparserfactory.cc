@@ -33,7 +33,7 @@ std::unique_ptr<ISongParser> SongParserFactory::create(Song& song) const {
 		throw SongParserException(song, "Does not look like a song file (binary)");
 	}
 
-	if (XmlSongParser::check(raw.str())) {
+	if (XmlSongParser::check(utf8)) {
 		song.type = Song::Type::XML; // XmlSongParser handles the encoding declared in the XML header.
 		return std::make_unique<XmlSongParser>(raw.str());
 	}

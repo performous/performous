@@ -121,6 +121,42 @@ TEST(UnitTest_SongParserFactory, detects_xml) {
     EXPECT_NE(nullptr, dynamic_cast<XmlSongParser*>(parser.get()));
 }
 
+TEST(UnitTest_SongParserFactory, detects_and_parses_xml_with_utf8_bom) {
+    std::string const xml =
+        "\xEF\xBB\xBF<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<!--Artist: Mot\xC3\xB6rhead-->\n"
+        "<!--Title: Caf\xC3\xA9-->\n"
+        "<MELODY Tempo=\"120\" Resolution=\"Semiquaver\">\n"
+        "  <SENTENCE>\n"
+        "    <NOTE MidiNote=\"60\" Duration=\"4\" Lyric=\"Ol\xC3\xA9\"/>\n"
+        "  </SENTENCE>\n"
+        "</MELODY>\n";
+    Song song = makeSong("notes_bom.xml", xml);
+    auto parser = SongParserFactory().create(song);
+    ASSERT_EQ(Song::Type::XML, song.type);
+    parser->parse(song);
+    EXPECT_EQ("Mot\xC3\xB6rhead", song.artist);
+    EXPECT_EQ("Caf\xC3\xA9", song.title);
+}
+
+TEST(UnitTest_SongParserFactory, parses_iso_8859_1_xml_without_double_encoding) {
+    std::string const xml =
+        "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n"
+        "<!--Artist: Mot\xF6rhead-->\n"
+        "<!--Title: Caf\xE9-->\n"
+        "<MELODY Tempo=\"120\" Resolution=\"Semiquaver\">\n"
+        "  <SENTENCE>\n"
+        "    <NOTE MidiNote=\"60\" Duration=\"4\" Lyric=\"Ol\xE9\"/>\n"
+        "  </SENTENCE>\n"
+        "</MELODY>\n";
+    Song song = makeSong("notes_latin1.xml", xml);
+    auto parser = SongParserFactory().create(song);
+    ASSERT_EQ(Song::Type::XML, song.type);
+    parser->parse(song);
+    EXPECT_EQ("Mot\xC3\xB6rhead", song.artist);
+    EXPECT_EQ("Caf\xC3\xA9", song.title);
+}
+
 // SM songs look extremely similar to TXT songs structurally; the factory must sniff SM first
 // or every SM song in the wild would silently get mis-parsed as TXT.
 TEST(UnitTest_SongParserFactory, prefers_sm_over_txt_for_ambiguous_content) {
