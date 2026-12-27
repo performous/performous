@@ -17,6 +17,7 @@
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 #include <openssl/rand.h>
+#include <openssl/ssl.h>
 #include <openssl/x509v3.h>
 
 #include <algorithm>
@@ -27,10 +28,12 @@
 #include <cmath>
 #include <cstdint>
 #include <ctime>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <random>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <thread>
@@ -60,6 +63,24 @@ namespace {
 	/// The certificate is made again when it has fewer days than this left
 	constexpr long kCertDays = 397;  // The most that browsers allow a certificate
 	constexpr long kRenewDays = 30;
+	constexpr char kCertName[] = "Performous microphones";
+	/// What a phone sends is small: longer messages and requests are refused
+	constexpr std::size_t kMaxMessage = 16 * 1024;
+	/// A phone's id (the page's have about 22 characters), and how many to remember
+	constexpr std::size_t kMaxPhoneId = 64, kMaxPhones = 64;
+	/// A phone says hello, with the code, as soon as it is connected: within this long, or it is disconnected
+	constexpr std::int64_t kHelloUs = 4'000'000;
+	/// A phone that no one has sung into for this long gives up its microphone, if another phone finds none free
+	constexpr std::int64_t kIdleUs = 300'000'000;
+	/// Connections that have not joined with the code: how many one address may have at once, and how long one may take
+	/// when others are waiting
+	constexpr std::size_t kMaxNewcomers = 12;
+	constexpr std::int64_t kNewcomerUs = 15'000'000;
+	/// The server's threads: one for each phone, and more than one address may take for the rest. Connections beyond
+	/// those wait in a queue; beyond that they are closed, so that they cannot use up the game's file handles.
+	constexpr std::size_t kMaxThreads = kMaxSlots + 32, kMaxQueued = 64;
+	/// How many lines a minute those who have not joined may add to the log
+	constexpr int kMaxStrangerLines = 30;
 
 	std::int64_t nowUs() {
 		using namespace std::chrono;
@@ -110,6 +131,16 @@ namespace {
 		unsigned char diff = 0;
 		for (std::size_t i = 0; i < a.size(); ++i) diff |= static_cast<unsigned char>(a[i] ^ b[i]);
 		return diff == 0;
+	}
+
+	/// Text from the network, for the log: control characters become spaces, so that it stays on one line
+	std::string printable(std::string text) {
+		for (std::size_t i = 0; i < text.size(); ++i) {
+			auto const c = static_cast<unsigned char>(text[i]);
+			if (c < 0x20 || c == 0x7F) text[i] = ' ';
+			else if (c == 0xC2 && i + 1 < text.size() && (static_cast<unsigned char>(text[i + 1]) & 0xE0) == 0x80) text[i] = text[i + 1] = ' ';  // U+0080 to U+009F
+		}
+		return text;
 	}
 
 	/// A phone's name, for the log: control characters removed, at most 40 bytes, ending in a whole UTF-8 character
@@ -261,12 +292,16 @@ namespace {
 		std::string cert, key;
 	};
 
-	/// Whether it is a certificate that is still good for kRenewDays
-	bool lasting(std::string const& certPem) {
+	/// Whether it is a certificate that is still good for kRenewDays, and not one that Performous made when its own were
+	/// certificate authorities: a phone that was told to trust one of those would trust it for every website
+	bool usable(std::string const& certPem) {
 		std::unique_ptr<BIO, decltype(&BIO_free)> bio(BIO_new_mem_buf(certPem.data(), static_cast<int>(certPem.size())), BIO_free);
 		std::unique_ptr<X509, decltype(&X509_free)> cert(PEM_read_bio_X509(bio.get(), nullptr, nullptr, nullptr), X509_free);
 		std::time_t renew = std::time(nullptr) + kRenewDays * 24 * 3600;
-		return cert && X509_cmp_time(X509_get0_notAfter(cert.get()), &renew) > 0;
+		if (!cert || X509_cmp_time(X509_get0_notAfter(cert.get()), &renew) <= 0) return false;
+		char name[sizeof kCertName] = {};
+		X509_NAME_get_text_by_NID(X509_get_subject_name(cert.get()), NID_commonName, name, sizeof name);
+		return std::string(name) != kCertName || X509_check_ca(cert.get()) == 0;
 	}
 
 	/// A new self-signed certificate for these names (subjectAltName: "IP:192.168.1.2,DNS:name.local")
@@ -284,14 +319,14 @@ namespace {
 		check(X509_gmtime_adj(X509_getm_notBefore(cert.get()), -24 * 3600) && X509_gmtime_adj(X509_getm_notAfter(cert.get()), kCertDays * 24 * 3600), "dates");
 		check(X509_set_pubkey(cert.get(), key.get()), "public key");
 		X509_NAME* name = X509_get_subject_name(cert.get());
-		check(X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<unsigned char const*>("Performous microphones"), -1, -1, 0)
+		check(X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<unsigned char const*>(kCertName), -1, -1, 0)
 		  && X509_set_issuer_name(cert.get(), name), "name");
-		// What openssl req -x509 makes, which browsers have been seen to accept once the user agrees
+		// Not a certificate authority (CA:FALSE), so that its key can never vouch for another website
 		X509V3_CTX ctx;
 		X509V3_set_ctx_nodb(&ctx);
 		X509V3_set_ctx(&ctx, cert.get(), cert.get(), nullptr, nullptr, 0);
 		for (auto const& [nid, value]: {std::pair<int, std::string>{NID_subject_key_identifier, "hash"}, {NID_authority_key_identifier, "keyid:always"},
-		  {NID_basic_constraints, "critical,CA:TRUE"}, {NID_subject_alt_name, names}}) {
+		  {NID_basic_constraints, "critical,CA:FALSE"}, {NID_subject_alt_name, names}}) {
 			X509_EXTENSION* ext = X509V3_EXT_conf_nid(nullptr, &ctx, nid, value.c_str());
 			bool const added = ext && X509_add_ext(cert.get(), ext, -1);
 			X509_EXTENSION_free(ext);
@@ -314,7 +349,7 @@ namespace {
 	Pem certificate(std::string const& names) {
 		fs::path const dir = keptDir();
 		Pem pem{readText(dir / "cert.pem"), readText(dir / "key.pem")};
-		if (readText(dir / "names.txt") == names && !pem.key.empty() && lasting(pem.cert)) return pem;
+		if (readText(dir / "names.txt") == names && !pem.key.empty() && usable(pem.cert)) return pem;
 		SpdLogger::info(LogSystem::WEBSERVER, "Web microphones: making a certificate for {}", names);
 		pem = makeCertificate(names);
 		try {
@@ -331,6 +366,108 @@ namespace {
 	}
 
 	// ---------- The server ----------
+
+	/// The connections that have not joined with the code: pages being loaded, and strangers. Each takes up one of the
+	/// server's threads, so one address may only have kMaxNewcomers of them. They are counted from the start of the TLS
+	/// handshake, the first that cpp-httplib lets us see of them, until they join or end.
+	class Newcomers {
+	  public:
+		/// Counts the connections of a server, which must not outlive this
+		void watch(SSL_CTX* ctx) {
+			SSL_CTX_set_ex_data(ctx, serverIndex(), this);
+			SSL_CTX_set_info_callback(ctx, [](SSL const* ssl, int where, int) {
+				if (!(where & SSL_CB_HANDSHAKE_START) || SSL_get_ex_data(ssl, connectionIndex())) return;
+				auto* const self = static_cast<Newcomers*>(SSL_CTX_get_ex_data(SSL_get_SSL_CTX(ssl), serverIndex()));
+				SSL_set_ex_data(const_cast<SSL*>(ssl), connectionIndex(), self);
+				self->add(ssl);
+			});
+		}
+		/// It has joined with the code, so it no longer counts
+		void joined(SSL const* ssl) { remove(ssl); }
+		/// Disconnects those that have taken too long
+		void endOverdue() {
+			std::lock_guard<std::mutex> l(m_mutex);
+			for (auto const& [ssl, c]: m_connections) if (nowUs() - c.since > kNewcomerUs) end(c.socket);
+		}
+
+	  private:
+		struct Connection {
+			socket_t socket;
+			std::uint32_t address;
+			std::int64_t since;
+		};
+		static int serverIndex() {
+			static int const index = SSL_CTX_get_ex_new_index(0, nullptr, nullptr, nullptr, nullptr);
+			return index;
+		}
+		static int connectionIndex() {
+			// Its last argument is called when a connection is freed, which is before its socket is closed
+			static int const index = SSL_get_ex_new_index(0, nullptr, nullptr, nullptr, [](void* ssl, void* self, CRYPTO_EX_DATA*, int, long, void*) {
+				if (self) static_cast<Newcomers*>(self)->remove(static_cast<SSL const*>(ssl));
+			});
+			return index;
+		}
+		/// The thread that has the connection then finds it closed, and lets it go
+		static void end(socket_t socket) {
+#ifdef _WIN32
+			::shutdown(socket, SD_BOTH);
+#else
+			::shutdown(socket, SHUT_RDWR);
+#endif
+		}
+		void add(SSL const* ssl) {
+			auto const socket = static_cast<socket_t>(SSL_get_fd(ssl));
+			sockaddr_in peer{};  // The server listens on IPv4
+			socklen_t size = sizeof peer;
+			if (getpeername(socket, reinterpret_cast<sockaddr*>(&peer), &size) != 0) return end(socket);
+			std::uint32_t const address = peer.sin_addr.s_addr;
+			std::lock_guard<std::mutex> l(m_mutex);
+			auto const same = std::count_if(m_connections.begin(), m_connections.end(), [address](auto const& c) { return c.second.address == address; });
+			if (static_cast<std::size_t>(same) >= kMaxNewcomers) return end(socket);
+			m_connections[ssl] = Connection{socket, address, nowUs()};
+		}
+		void remove(SSL const* ssl) {
+			std::lock_guard<std::mutex> l(m_mutex);
+			m_connections.erase(ssl);
+		}
+
+		std::mutex m_mutex;
+		std::map<SSL const*, Connection> m_connections;
+	};
+
+	/// The server's threads. Each new connection first ends the newcomers that have taken too long, which makes room.
+	class Threads: public httplib::TaskQueue {
+	  public:
+		explicit Threads(Newcomers& newcomers): m_newcomers(newcomers) {}
+		bool enqueue(std::function<void()> connection) override {
+			m_newcomers.endOverdue();
+			return m_pool.enqueue(std::move(connection));
+		}
+		void shutdown() override { m_pool.shutdown(); }
+
+	  private:
+		Newcomers& m_newcomers;
+		httplib::ThreadPool m_pool{4, kMaxThreads, kMaxQueued};
+	};
+
+	/// Limits what those who have not joined add to the log, so that they cannot push everything else out of it
+	class StrangerLog {
+	  public:
+		/// Whether another line may be logged
+		bool allow() {
+			std::lock_guard<std::mutex> l(m_mutex);
+			auto const now = nowUs();
+			if (now - m_since > 60'000'000) { m_since = now; m_lines = 0; }
+			if (++m_lines == kMaxStrangerLines + 1)
+				SpdLogger::notice(LogSystem::WEBSERVER, "Web microphones: too many messages from pages that have not joined: leaving out the rest of this minute's");
+			return m_lines <= kMaxStrangerLines;
+		}
+
+	  private:
+		std::mutex m_mutex;
+		std::int64_t m_since = nowUs();
+		int m_lines = 0;
+	};
 
 	/// The page and the phones' connections, on HTTPS. Each phone holds one of the slots while connected.
 	class Server {
@@ -359,6 +496,8 @@ namespace {
 			m_colours = std::move(colours);
 			m_reserved = std::move(reserved);
 		}
+		/// Whether a song is being sung or practised: until it is over, no phone has to give up its slot
+		void setSinging(bool singing) { m_singing = singing; }
 		/// The colour of each slot's phone; nothing for a slot without one
 		std::vector<std::optional<std::uint32_t>> connected() {
 			std::lock_guard<std::mutex> l(m_mutex);
@@ -381,16 +520,17 @@ namespace {
 			auto http = std::make_unique<httplib::SSLServer>(httplib::SSLServer::PemMemory{pem.cert.data(), pem.cert.size(),
 			  pem.key.data(), pem.key.size(), nullptr, 0, nullptr});
 			if (!http->is_valid()) throw std::runtime_error("the HTTPS server did not accept its certificate");
-			// A thread for each phone's connection, and some for the page
-			http->new_task_queue = [] { return new httplib::ThreadPool(4, kMaxSlots + 8); };
+			m_newcomers.watch(static_cast<SSL_CTX*>(http->tls_context()));
+			http->new_task_queue = [this] { return new Threads(m_newcomers); };
+			http->set_payload_max_length(kMaxMessage);
 			// Each WebSocket frame goes out in two writes (header, payload): without this, the second waits for the
 			// phone's delayed acknowledgement of the first, up to 40 ms
 			http->set_tcp_nodelay(true);
 			http->Get("/", [](httplib::Request const&, httplib::Response& res) { serve(res, "mic.html", "text/html; charset=utf-8"); });
 			http->Get("/mic-worklet.js", [](httplib::Request const&, httplib::Response& res) { serve(res, "mic-worklet.js", "text/javascript"); });
 			// Problems that the page finds before it has a connection
-			http->Post("/report", [](httplib::Request const& req, httplib::Response& res) {
-				SpdLogger::info(LogSystem::WEBSERVER, "Web microphone page at {}: {}", req.remote_addr, req.body.substr(0, 2000));
+			http->Post("/report", [this](httplib::Request const& req, httplib::Response& res) {
+				if (m_strangerLog.allow()) SpdLogger::info(LogSystem::WEBSERVER, "Web microphone page at {}: {}", req.remote_addr, printable(req.body.substr(0, 2000)));
 				res.status = 204;
 			});
 			// The colours the page offers, and the one this phone would be given: {"code":C,"phone":ID} ->
@@ -415,6 +555,7 @@ namespace {
 			std::optional<std::uint32_t> colour;  ///< What it shows in; nothing until it has been chosen
 			double freq = 0.0, db = -200.0;
 			std::int64_t heardUs = 0;  ///< When that pitch came
+			std::int64_t sangUs = 0;   ///< When a note last came, or the phone joined
 		};
 
 		static void serve(httplib::Response& res, std::string const& name, char const* type) {
@@ -428,13 +569,22 @@ namespace {
 		}
 
 		/// A slot for a phone: the one it already holds (it has connected again, and the old connection has not yet
-		/// timed out), else the one it last had if that is free, else the first free one.
+		/// timed out), else the one it last had if that is free, else the first free one, else that of the phone that
+		/// has been idle the longest (idleSlot()), which is then disconnected.
 		std::optional<std::size_t> take(std::string const& phone, std::uint64_t connection) {
 			std::lock_guard<std::mutex> l(m_mutex);
 			auto const found = slotFor(phone);
 			if (!found) return std::nullopt;
+			if (Slot const& s = m_slots[*found]; s.owner != 0 && (phone.empty() || s.phone != phone)) m_gaveWay.insert(s.owner);
 			m_slots[*found] = Slot{connection, phone, std::nullopt};
-			if (!phone.empty()) m_lastSlot[phone] = *found;
+			m_slots[*found].sangUs = nowUs();
+			if (phone.empty()) return found;
+			if (m_lastSlot.size() >= kMaxPhones && !m_lastSlot.contains(phone)) {  // Forget those that are not here now
+				std::erase_if(m_lastSlot, [this](auto const& last) {
+					return std::none_of(m_slots.begin(), m_slots.end(), [&last](Slot const& s) { return s.owner != 0 && s.phone == last.first; });
+				});
+			}
+			m_lastSlot[phone] = *found;
 			return found;
 		}
 		/// The slot that take() would give a phone (m_mutex held)
@@ -445,7 +595,16 @@ namespace {
 			if (auto it = m_lastSlot.find(phone); !found && it != m_lastSlot.end() && it->second < m_colours.size() && m_slots[it->second].owner == 0)
 				found = it->second;
 			for (std::size_t slot = 0; slot < m_colours.size() && !found; ++slot) if (m_slots[slot].owner == 0) found = slot;
-			return found;
+			return found ? found : idleSlot();
+		}
+		/// When every slot is taken: the one that no one has sung into for longest, if that is more than kIdleUs, and
+		/// not during a song (m_mutex held)
+		std::optional<std::size_t> idleSlot() const {
+			if (m_singing || m_colours.empty()) return std::nullopt;
+			auto const end = m_slots.begin() + static_cast<std::ptrdiff_t>(m_colours.size());
+			auto const idlest = std::min_element(m_slots.begin(), end, [](Slot const& a, Slot const& b) { return a.sangUs < b.sangUs; });
+			if (nowUs() - idlest->sangUs <= kIdleUs) return std::nullopt;
+			return static_cast<std::size_t>(idlest - m_slots.begin());
 		}
 		/// The colours of every slot's phone but one's, and the reserved ones (m_mutex held)
 		std::vector<std::uint32_t> takenBesides(std::size_t slot) const {
@@ -481,6 +640,12 @@ namespace {
 		void release(std::size_t slot, std::uint64_t connection) {
 			std::lock_guard<std::mutex> l(m_mutex);
 			if (m_slots[slot].owner == connection) m_slots[slot] = Slot{};
+			m_gaveWay.erase(connection);
+		}
+		/// Whether the connection lost its slot to another phone, because it was idle
+		bool gaveWay(std::uint64_t connection) {
+			std::lock_guard<std::mutex> l(m_mutex);
+			return m_gaveWay.contains(connection);
 		}
 		void setPitch(std::size_t slot, std::uint64_t connection, double freq, double db) {
 			std::lock_guard<std::mutex> l(m_mutex);
@@ -489,6 +654,7 @@ namespace {
 			s.freq = freq;
 			s.db = db;
 			s.heardUs = nowUs();
+			if (freq > 0.0) s.sangUs = s.heardUs;
 		}
 		std::size_t slotCount() {
 			std::lock_guard<std::mutex> l(m_mutex);
@@ -520,7 +686,7 @@ namespace {
 		///   {"t":"hello","code":C,"name":N,"phone":ID,"colour":"#rrggbb"}, first (colour optional: the slot's own without);
 		///     it is answered {"t":"welcome","slot":S,"slots":N,"colour":"#rrggbb"}, the colour given (the one asked for, or
 		///     the nearest distinct from the other microphones'), or {"t":"error","msg":M,"final":B} (final: do not try
-		///     again), and then closed
+		///     again), and then closed. The same error, with "idle":true, can come later, if another phone needed its slot
 		///   {"t":"colour","colour":"#rrggbb"}, to change colour; answered {"t":"colour","colour":"#rrggbb"}, the colour given.
 		///     Performous shows it once no one is singing.
 		///   {"t":"pong","id":I,"t1":T} to each {"t":"ping","id":I,"t1":T}, which come every 500 ms
@@ -534,7 +700,8 @@ namespace {
 			ws.set_read_timeout(0, 100'000);
 			std::optional<std::size_t> slot;
 			std::string name, message;
-			std::int64_t heard = nowUs(), nextPing = heard, nextStats = heard + kStatsUs, rttUs = -1;
+			std::int64_t const start = nowUs();
+			std::int64_t heard = start, nextPing = heard, nextStats = heard + kStatsUs, rttUs = -1;
 			std::uint32_t pings = 0, nextFrame = 0;
 			std::size_t frames = 0, lost = 0;
 			float lastFreq = 0.0f;
@@ -545,7 +712,8 @@ namespace {
 			while (!m_stopping && ws.is_open()) {
 				auto const result = ws.read(message);
 				auto const now = nowUs();
-				if (result == ReadResult::Fail) break;
+				if (result == ReadResult::Fail || message.size() > kMaxMessage) break;
+				if (!slot && now - start > kHelloUs) break;
 				if (result == ReadResult::Text || result == ReadResult::Binary) heard = now;
 				if (result == ReadResult::Text) {
 					auto const m = nlohmann::json::parse(message, nullptr, false);
@@ -553,16 +721,17 @@ namespace {
 					auto text = [&](char const* key) { return m.contains(key) && m[key].is_string() ? m[key].get<std::string>() : std::string(); };
 					if (type == "hello" && !slot) {
 						if (!sameCode(text("code"), m_code)) {
-							SpdLogger::notice(LogSystem::WEBSERVER, "Web microphone at {}: wrong code", peer);
+							if (m_strangerLog.allow()) SpdLogger::notice(LogSystem::WEBSERVER, "Web microphone at {}: wrong code", peer);
 							refuse("Wrong code: open the address that Performous shows, or scan its code", true);
 							break;
 						}
 						name = cleanName(text("name"));
-						slot = take(text("phone"), connection);
+						slot = take(text("phone").substr(0, kMaxPhoneId), connection);
 						if (!slot) {
 							refuse(fmt::format("All {} microphones are in use", slotCount()), false);
 							break;
 						}
+						m_newcomers.joined(static_cast<SSL const*>(ws.request().ssl));
 						auto const wanted = parseColour(text("colour"));
 						auto const given = colour(*slot, connection, wanted);
 						if (!given) continue;  // Its slot has gone already: refused below
@@ -578,14 +747,15 @@ namespace {
 							SpdLogger::info(LogSystem::AUDIO, "Network Player \"{}\": colour {}{}", name, formatColour(*given),
 							  *wanted != *given ? fmt::format(" (asked for {})", formatColour(*wanted)) : "");
 						}
-					} else if (type == "pong" && m.contains("t1") && m["t1"].is_number()) {
-						rttUs = now - m["t1"].get<std::int64_t>();
+					} else if (type == "pong" && m.contains("t1") && m["t1"].is_number_integer()) {
+						// Sent since this connection started, or it is none of ours
+						if (auto const sent = m["t1"].get<std::int64_t>(); sent >= start && sent <= now) rttUs = now - sent;
 					} else if (type == "state" && slot) {
 						bool const muted = m.contains("muted") && m["muted"].is_boolean() && m["muted"].get<bool>();
 						SpdLogger::info(LogSystem::AUDIO, "Network Player \"{}\": microphone {}", name, muted ? "muted" : "on");
 						if (muted) setPitch(*slot, connection, 0.0, -200.0);
 					} else if (type == "log" && slot) {
-						SpdLogger::debug(LogSystem::WEBSERVER, "Web microphone {} page: {}", *slot + 1, text("msg").substr(0, 500));
+						SpdLogger::debug(LogSystem::WEBSERVER, "Web microphone {} page: {}", *slot + 1, printable(text("msg").substr(0, 500)));
 					}
 				} else if (result == ReadResult::Binary && slot) {
 					auto const* b = reinterpret_cast<unsigned char const*>(message.data());
@@ -609,6 +779,12 @@ namespace {
 					break;
 				}
 				if (!slot) continue;
+				if (gaveWay(connection)) {
+					SpdLogger::notice(LogSystem::AUDIO, "Network Player \"{}\" was idle, and gave web microphone {} to another phone", name, *slot + 1);
+					ws.send(nlohmann::json{{"t", "error"}, {"msg", "No one was singing into this phone, so another one was given its microphone"}, {"final", true}, {"idle", true}}.dump());
+					ws.close();
+					break;
+				}
 				if (!owns(*slot, connection)) {
 					// Its slot was removed (fewer microphones now), or the same phone connected again
 					refuse("This microphone has gone from Performous", false);
@@ -634,15 +810,19 @@ namespace {
 			if (ws.is_open()) ws.close();
 		}
 
+		Newcomers m_newcomers;  ///< Outlives m_http, which reports its connections to it
+		StrangerLog m_strangerLog;
 		std::unique_ptr<httplib::SSLServer> m_http;
 		std::string const m_code;
 		int m_port = 0;
 		std::thread m_thread;
 		std::atomic<bool> m_stopping{false};
+		std::atomic<bool> m_singing{false};
 		std::atomic<std::uint64_t> m_connections{0};
 		std::mutex m_colourMutex;  ///< Held while giving a phone its colour: see colour()
 		std::mutex m_mutex;  ///< Guards what follows
 		std::array<Slot, kMaxSlots> m_slots;
+		std::set<std::uint64_t> m_gaveWay;  ///< Connections whose slot went to another phone, until they have been told
 		std::vector<std::uint32_t> m_colours;  ///< Of each slot that there is now, for a phone that asks for none
 		std::vector<std::uint32_t> m_reserved;  ///< The wired microphones' colours, and grey
 		std::map<std::string, std::size_t> m_lastSlot;  ///< The slot each phone had last, so that it keeps its colour
@@ -788,7 +968,9 @@ void updateMicrophones(Audio& audio) {
 
 void updateColours(Audio& audio) {
 	State& s = state();
-	if (!s.server || audio.isSinging()) return;
+	if (!s.server) return;
+	s.server->setSinging(audio.isSinging());
+	if (audio.isSinging()) return;
 	auto connected = s.server->connected();
 	if (connected == s.connected) return;
 	// After an audio restart ours are missing until the main menu: it adds them, in the right colours
