@@ -41,7 +41,8 @@
   #track { stroke: var(--ink); stroke-width: 4; fill: var(--off); transition: fill .2s; }
   #knob { fill: var(--panel); stroke: var(--ink); stroke-width: 4; transition: transform .18s cubic-bezier(.3, 1.4, .6, 1); }
   #mic.on #knob { transform: translateY(-24px); }
-  #mic.live #track { fill: var(--ok); }
+  /* Live: the colour Performous shows this microphone in (--mine, set on welcome), so that the singer knows it */
+  #mic.live #track { fill: var(--mine, var(--ok)); }
   #mic.connecting #track { fill: var(--wait); animation: pulse 1.2s ease-in-out infinite; }
   #mic.error #track { fill: var(--bad); }
   @keyframes pulse { 50% { opacity: .45; } }
@@ -56,6 +57,7 @@
     box-shadow: 0 3px 0 var(--ink); transition: transform .06s, box-shadow .06s;
   }
   .pill:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  .pill:disabled { opacity: .45; cursor: default; transform: none; box-shadow: 0 3px 0 var(--ink); }
   .badge { display: inline-block; min-width: 1em; margin-right: 5px; font-weight: 800; }
   .ok > .badge, .badge.ok { color: var(--ok); }
   .bad > .badge, .badge.bad { color: var(--bad); }
@@ -93,9 +95,19 @@
   input { font: inherit; color: inherit; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: 6px 10px; }
   #swatch { width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 50%; background: var(--off); }
   .small { color: var(--dim); font-size: 13px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 8px; margin: 4px 0 12px; }
+  .swatches button {
+    width: 100%; aspect-ratio: 1; padding: 0; border: 2px solid var(--ink); border-radius: 50%; cursor: pointer;
+    box-shadow: none;
+  }
+  .swatches button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .swatches button:focus-visible { outline: 3px dashed var(--ink); outline-offset: 3px; }
+  #colourNote:empty { display: none; }
+  .row.end { justify-content: flex-end; margin: 0; }
+  #setupName { width: 100%; }
   #bigNote { font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
   #level { height: 10px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 6px 0 10px; }
-  #level div { height: 100%; width: 0; background: var(--ok); }
+  #level div { height: 100%; width: 0; background: var(--mine, var(--ok)); }
   #trace { width: 100%; height: 150px; border: 2px solid var(--ink); border-radius: 12px; display: block; }
   #log { font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
   #early, noscript p { margin: 8px 0 0; text-align: center; font-size: 14px; }
@@ -209,7 +221,29 @@
       <span id="swatch" aria-hidden="true"></span>
       <span class="small" id="welcome"></span>
     </div>
+    <div role="group" aria-label="Colour" id="sessionColours" hidden>
+      <div class="small">Colour</div>
+      <div class="swatches" id="session-bright"></div>
+      <div class="swatches" id="session-pastel"></div>
+    </div>
+    <p class="small" id="colourNote"></p>
     <ul class="checks" id="session"><li class="small" id="notStarted">Not started: turn the microphone on.</li></ul>
+  </div>
+</div>
+
+<!-- The first time this browser opens the page: who is singing. However it is closed, it keeps the name and colour shown. -->
+<div class="sheet" id="setupSheet" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="panel">
+    <header><h2 id="setupTitle">Who's singing?</h2></header>
+    <div class="row">
+      <input id="setupName" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="nickname" enterkeyhint="done">
+    </div>
+    <div role="group" aria-label="Colour" id="setupColours" hidden>
+      <div class="small">Your colour in Performous. It picked one for you: tap another to change it.</div>
+      <div class="swatches" id="setup-bright"></div>
+      <div class="swatches" id="setup-pastel"></div>
+    </div>
+    <div class="row end"><button class="pill" id="setupDone">Done</button></div>
   </div>
 </div>
 
@@ -252,14 +286,16 @@ function showLog() { $('log').textContent = logLines.join('\n'); }
 
 let openSheet = null;
 function open(id) {
-  close();
+  close(true);
   openSheet = $(id);
   openSheet.classList.add('open');
   if (id === 'logSheet') showLog();
-  openSheet.querySelector('.close').focus();
+  (openSheet.querySelector('.close') || openSheet.querySelector('input'))?.focus();
 }
-function close() {
+// The first-time prompt, closed any way, keeps what it shows (finishSetup closes it with force)
+function close(force = false) {
   if (!openSheet) return;
+  if (openSheet.id === 'setupSheet' && !force) { finishSetup(); return; }
   openSheet.classList.remove('open');
   openSheet = null;
 }
@@ -361,18 +397,121 @@ postReport(report);
 // The address Performous shows ends in #CODE; after it, &autostart and &mutetest are for testing (see the end)
 const hashParts = location.hash.slice(1).split('&');
 const code = /^[0-9A-Za-z]+$/.test(hashParts[0]) ? hashParts[0].toUpperCase() : '';
-// This page's own id, so that it gets its microphone (and colour) back when it connects again. One per tab (and kept
-// when the tab reloads): two tabs are two microphones, rather than taking one from each other. The name is kept for all.
+let colour = '';  // The colour Performous gave this microphone, "#rrggbb"; '' while not connected
+let place = '';   // "2 of 4": its microphone in Performous, while connected
+// This page's own id, so that it gets its microphone back when it connects again. One per tab (and kept when the tab
+// reloads): two tabs are two microphones, rather than taking one from each other. The name and colour are kept for all.
 const kept = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch {} return null; };
 const phoneId = kept(sessionStorage, 'webmike.phone') || Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
 kept(sessionStorage, 'webmike.phone', phoneId);
-$('name').value = kept(localStorage, 'webmike.name') || $('name').value;
+// Until a name is chosen, one of these (Performous does not show the names yet)
+const whimsicalNames = [
+  'Ethelred the Unready', 'Ivar the Boneless', 'Harald Bluetooth', 'Sweyn Forkbeard', 'Eric Bloodaxe',
+  'Thorfinn Skull-Splitter', 'Magnus Barefoot', 'Halfdan the Black', 'Olaf the Peaceful', 'Harold Harefoot',
+  'Edmund Ironside', 'Hereward the Wake', 'John Lackland', 'Robert Curthose', 'William Rufus', 'Wilfred the Hairy',
+  'Charles the Bald', 'Charles the Fat', 'Charles the Simple', 'Pepin the Short', 'Louis the Fat',
+  'Louis the Stammerer', 'Henry the Fowler', 'Fulk the Black', 'Geoffrey Greymantle', 'Sancho the Fat',
+  'Alfonso the Battler', 'John the Fearless', 'Philip the Good', 'Bertha Broadfoot', 'Joan the Mad',
+  'Boudica', 'Aethelflaed of Mercia', 'Eleanor of Aquitaine', 'Matilda of Tuscany', 'Olga of Kiev', 'Zenobia',
+  'Hildegard of Bingen', 'Christine de Pizan', 'Hypatia', 'Guido of Arezzo', 'Blondel de Nesle',
+  'Taillefer the Minstrel', 'Farinelli', 'Pliny the Elder', 'Bede the Venerable', 'Alcuin of York',
+  'Simeon Stylites', 'Diogenes of Sinope',
+];
+$('name').value = kept(localStorage, 'webmike.name') || whimsicalNames[Math.floor(Math.random() * whimsicalNames.length)];
 $('name').addEventListener('change', () => kept(localStorage, 'webmike.name', $('name').value));
+
+// The colours offered, from Performous (/suggest, with the code): {bright: [[name, "#rrggbb"], ...], pastel: [...]}.
+// Performous gives the colour chosen, or the nearest one distinct from the other microphones'. The choice is kept in
+// this browser, as the name is.
+const isColour = (c) => /^#[0-9a-f]{6}$/.test(c || '');
+let chosen = isColour(kept(localStorage, 'webmike.colour')) ? kept(localStorage, 'webmike.colour') : '';
+let palette = null;
+let setupColour = '';  // Picked in the first-time prompt; Performous's suggestion at first
+const colourName = (c) => Object.values(palette || {}).flat().find(([, hex]) => hex === c)?.[0] || c;
+
+// Swatches in #<prefix>bright and #<prefix>pastel, which call pick(colour)
+function swatches(prefix, pick) {
+  for (const [group, list] of Object.entries(palette)) {
+    $(prefix + group).replaceChildren(...list.map(([name, hex]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.style.background = hex;
+      b.dataset.colour = hex;
+      b.title = name;
+      b.setAttribute('aria-label', name);
+      b.addEventListener('click', () => pick(hex));
+      return b;
+    }));
+  }
+}
+function mark(prefix, hex) {
+  for (const b of document.querySelectorAll(`#${prefix}bright button, #${prefix}pastel button`)) b.setAttribute('aria-pressed', String(b.dataset.colour === hex));
+}
+
+async function loadPalette() {
+  if (palette || !code) return;
+  let m;
+  try {
+    const r = await fetch('/suggest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, phone: phoneId }) });
+    if (!r.ok) throw new Error(r.status === 403 ? 'wrong code' : `HTTP ${r.status}`);
+    m = await r.json();
+  } catch (e) {
+    log(`no colours from Performous: ${e.message}`, false);
+    return;
+  }
+  palette = { bright: m.bright || [], pastel: m.pastel || [] };
+  const suggested = isColour(m.colour) ? m.colour : '';
+  // Only if every colour of the palette was too near another microphone's: then the suggestion is none of them
+  if (suggested && !Object.values(palette).flat().some(([, hex]) => hex === suggested)) palette.bright.unshift(['Suggested', suggested]);
+  log(`colours from Performous: ${suggested ? 'suggests ' + suggested : 'no microphone free'}`, false);
+  swatches('session-', choose);
+  swatches('setup-', (hex) => { setupColour = hex; mark('setup-', hex); });
+  setupColour ||= chosen || suggested;
+  mark('setup-', setupColour);
+  $('sessionColours').hidden = $('setupColours').hidden = false;
+  showColour();
+}
+
+// The first time: a name (one picked at random to start with, which they can keep or replace), and a colour
+$('setupName').value = $('name').value;
+$('setupName').addEventListener('focus', () => $('setupName').select());  // Typing replaces it
+$('setupName').addEventListener('keydown', (e) => { if (e.key === 'Enter') finishSetup(); });
+$('setupDone').addEventListener('click', () => finishSetup());
+function finishSetup() {
+  const name = $('setupName').value.trim() || $('name').value;
+  $('name').value = name;
+  kept(localStorage, 'webmike.name', name);
+  if (setupColour) choose(setupColour);
+  close(true);
+  log(`first time: ${name}, ${setupColour || 'no colour'}`, false);
+}
+if (code && !kept(localStorage, 'webmike.name')) open('setupSheet');
+loadPalette();
+
+function choose(hex) {
+  chosen = hex;
+  kept(localStorage, 'webmike.colour', hex);
+  showColour();
+  if (linkUp) ws.send(JSON.stringify({ t: 'colour', colour: hex }));
+}
+// The colour Performous gave (nothing while not connected): on the switch while live, the swatch and the pitch trace
+function given(c) {
+  colour = isColour(c) ? c : '';
+  if (colour) document.documentElement.style.setProperty('--mine', colour);
+  else document.documentElement.style.removeProperty('--mine');
+  $('swatch').style.background = colour;
+  showColour();
+}
+function showColour() {
+  mark('session-', chosen);
+  $('colourNote').textContent = colour && chosen && colour !== chosen
+    ? `${colourName(chosen)} is too like another microphone's colour, so Performous gave this one the nearest that is not.` : '';
+}
 
 let ctx, stream, wakeLock, watchdog, reconnectTimer;
 let on = false, started = false, starting = false;
 let refusal = null, refused = false;  // Performous's error when it turned this phone away; final: do not try again
-let lastPing = 0, seq = 0, lastFrame = 0, stallReported = false, level = 0, note = '', colour = '';
+let lastPing = 0, seq = 0, lastFrame = 0, stallReported = false, level = 0, note = '';
 let pending = [];           // frames not sent yet, {us, hz, db}
 const trace = [];           // {ms, hz}, the last 6 s
 const steps = {};
@@ -520,7 +659,7 @@ function connect() {
   sock.binaryType = 'arraybuffer';
   sock.onopen = () => {
     step('Connection to Performous', 'ok', url);
-    sock.send(JSON.stringify({ t: 'hello', code, name: $('name').value, phone: phoneId }));
+    sock.send(JSON.stringify({ t: 'hello', code, name: $('name').value, phone: phoneId, colour: chosen || undefined }));
     lastPing = performance.now();
     clearInterval(watchdog);
     watchdog = setInterval(tick, 500);
@@ -533,7 +672,8 @@ function connect() {
     ws = null;
     const was = linkUp;
     linkUp = false;
-    $('swatch').style.background = '';
+    given('');
+    place = '';
     $('welcome').textContent = '';
     if (!refusal) step('Connection to Performous', 'bad', was ? 'the connection was lost' : 'could not connect to Performous');
     if (steps['Microphone in Performous'].dataset.state !== 'bad') step('Microphone in Performous', 'wait');
@@ -570,12 +710,17 @@ function onMessage(m) {
     ws.send(JSON.stringify({ t: 'pong', id: m.id, t1: m.t1 }));
   } else if (m.t === 'welcome') {
     linkUp = true;
-    colour = m.colour;
-    log(`welcome: microphone ${m.slot} of ${m.slots}, ${m.colour}`, false);
-    $('swatch').style.background = m.colour;
+    log(`welcome: microphone ${m.slot} of ${m.slots}, ${m.colour}${chosen ? ', asked for ' + chosen : ''}`, false);
+    given(m.colour);
+    loadPalette();
     $('welcome').textContent = `Microphone ${m.slot} of ${m.slots}`;
-    step('Microphone in Performous', 'ok', `${m.slot} of ${m.slots}, shown in ${m.colour}`);
+    place = `${m.slot} of ${m.slots}`;
+    step('Microphone in Performous', 'ok', `${place}, shown in ${m.colour}`);
     sendState();
+  } else if (m.t === 'colour') {
+    log(`colour ${m.colour}, asked for ${chosen}`, false);
+    given(m.colour);
+    if (place) step('Microphone in Performous', 'ok', `${place}, shown in ${m.colour}`);
   } else if (m.t === 'error') {
     log('Performous: ' + m.msg, false);
     refusal = m;

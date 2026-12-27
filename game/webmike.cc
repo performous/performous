@@ -134,28 +134,111 @@ namespace {
 		return byte(colour.r) << 16 | byte(colour.g) << 8 | byte(colour.b);
 	}
 
-	/// How different two colours look: the "redmean" approximation, squared
-	double distance(std::uint32_t a, std::uint32_t b) {
-		auto channel = [](std::uint32_t c, int shift) { return static_cast<double>((c >> shift) & 0xFF); };
-		double const r = 0.5 * (channel(a, 16) + channel(b, 16));
-		double const dr = channel(a, 16) - channel(b, 16), dg = channel(a, 8) - channel(b, 8), db = channel(a, 0) - channel(b, 0);
-		return (2.0 + r / 256.0) * dr * dr + 4.0 * dg * dg + (2.0 + (255.0 - r) / 256.0) * db * db;
+	/// "#rrggbb" as 0xRRGGBB; nothing if it is not one
+	std::optional<std::uint32_t> parseColour(std::string const& text) {
+		if (text.size() != 7 || text[0] != '#' || text.find_first_not_of("0123456789abcdefABCDEF", 1) != std::string::npos) return std::nullopt;
+		return static_cast<std::uint32_t>(std::stoul(text.substr(1), nullptr, 16));
 	}
 
-	/// A colour for each of n slots, each as far as can be from the others, from grey and from the reserved ones
-	/// (the wired microphones')
-	std::vector<std::uint32_t> pickColours(std::size_t n, std::vector<std::uint32_t> reserved) {
-		std::vector<std::uint32_t> candidates;
-		for (int hue = 0; hue < 360; hue += 15) {
-			for (auto [s, v]: {std::pair{1.0, 1.0}, {0.55, 1.0}, {1.0, 0.6}}) {
-				double const h = hue / 60.0, c = v * s, x = c * (1.0 - std::abs(std::fmod(h, 2.0) - 1.0)), m = v - c;
-				std::array<double, 3> rgb = h < 1 ? std::array{c, x, 0.0} : h < 2 ? std::array{x, c, 0.0} : h < 3 ? std::array{0.0, c, x}
-				  : h < 4 ? std::array{0.0, x, c} : h < 5 ? std::array{x, 0.0, c} : std::array{c, 0.0, x};
-				std::uint32_t colour = 0;
-				for (double ch: rgb) colour = colour << 8 | static_cast<std::uint32_t>(std::lround((ch + m) * 255.0));
-				candidates.push_back(colour);
+	// Colours are compared in OKLab (Björn Ottosson's perceptual colour space), as Net Mike does: there the distance
+	// between two colours follows how different they look, from about 0.02 (just noticeable) to 1 (black and white)
+	using Lab = std::array<double, 3>;
+	Lab oklab(std::uint32_t rgb) {
+		auto linear = [](std::uint32_t c) { double const v = c / 255.0; return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+		double const r = linear(rgb >> 16 & 0xFF), g = linear(rgb >> 8 & 0xFF), b = linear(rgb & 0xFF);
+		double const l = std::cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+		double const m = std::cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+		double const s = std::cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+		return {0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+		  0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s};
+	}
+	double distance(Lab const& a, Lab const& b) { return std::hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+	double distance(std::uint32_t a, std::uint32_t b) { return distance(oklab(a), oklab(b)); }
+
+	/// How far apart two microphones' colours must be (red and crimson, 0.077, are too close; the page's bright
+	/// colours are all at least this far apart)
+	constexpr double kMinDistance = 0.1;
+
+	/// The colour a phone asked for, if it is far enough from every colour in taken; else the nearest one that is, on a
+	/// grid of every fifth sRGB level. "Nearest" counts a change of hue three times as much as one of lightness or
+	/// saturation, so that red beside red becomes a darker red rather than an orange. If none is far enough from them
+	/// all (there are too many), the one farthest from its nearest.
+	std::uint32_t distinctColour(std::uint32_t wanted, std::vector<std::uint32_t> const& taken) {
+		std::vector<Lab> others;
+		for (auto rgb: taken) others.push_back(oklab(rgb));
+		auto nearestOther = [&](Lab const& lab) {
+			double nearest = 1e9;
+			for (auto const& other: others) nearest = std::min(nearest, distance(lab, other));
+			return nearest;
+		};
+		Lab const target = oklab(wanted);
+		if (nearestOther(target) >= kMinDistance) return wanted;
+		auto stray = [&target](Lab const& to) {
+			double const dL = to[0] - target[0], dC = std::hypot(to[1], to[2]) - std::hypot(target[1], target[2]);
+			double const da = to[1] - target[1], db = to[2] - target[2];
+			double const dH2 = std::max(0.0, da * da + db * db - dC * dC);  // The rest of the a,b difference is hue
+			return dL * dL + dC * dC + 9.0 * dH2;
+		};
+		std::uint32_t best = wanted, farthest = wanted;
+		double bestStray = 1e9, farthestNearest = nearestOther(target);
+		for (std::uint32_t r = 0; r <= 255; r += 5) {
+			for (std::uint32_t g = 0; g <= 255; g += 5) {
+				for (std::uint32_t b = 0; b <= 255; b += 5) {
+					std::uint32_t const rgb = r << 16 | g << 8 | b;
+					Lab const lab = oklab(rgb);
+					double const nearest = nearestOther(lab);
+					if (nearest >= kMinDistance) {
+						if (double const d = stray(lab); d < bestStray) { bestStray = d; best = rgb; }
+					} else if (nearest > farthestNearest) { farthestNearest = nearest; farthest = rgb; }
+				}
 			}
 		}
+		return bestStray < 1e9 ? best : farthest;
+	}
+
+	/// The colours the page offers, which the slots' own come from too. The bright ones are each at least kMinDistance
+	/// from the others (full saturation, hues picked in steps of that), so that any two of them are given as chosen;
+	/// the pastel ones (40 % saturation) are closer, though plainly different side by side.
+	struct NamedColour {
+		char const* name;
+		std::uint32_t rgb;
+	};
+	constexpr NamedColour kBright[] = {
+		{"Red", 0xff0000}, {"Red orange", 0xff6600}, {"Orange", 0xff9900}, {"Amber", 0xffc800}, {"Yellow", 0xfff200},
+		{"Lime", 0xaeff00}, {"Green", 0x00ff84}, {"Aquamarine", 0x00ffd4}, {"Cyan", 0x00e5ff}, {"Sky blue", 0x00bfff},
+		{"Azure", 0x0099ff}, {"Blue", 0x006fff}, {"Deep blue", 0x003cff}, {"Indigo", 0x6200ff}, {"Violet", 0x9500ff},
+		{"Purple", 0xc800ff}, {"Magenta", 0xfb00ff}, {"Hot pink", 0xff00bb}, {"Rose", 0xff0077},
+	};
+	constexpr NamedColour kPastel[] = {
+		{"Pastel red", 0xff9999}, {"Peach", 0xffb299}, {"Apricot", 0xffca99}, {"Butter", 0xffe299}, {"Lemon", 0xfffa99},
+		{"Pastel lime", 0xcfff99}, {"Mint", 0x99ffb6}, {"Pastel aqua", 0x99ffe4}, {"Pastel cyan", 0x99f1ff},
+		{"Baby blue", 0x99daff}, {"Cornflower", 0x99c2ff}, {"Periwinkle", 0x99aaff}, {"Lavender", 0xbd99ff},
+		{"Lilac", 0xe499ff}, {"Pastel pink", 0xff99e2},
+	};
+	std::vector<std::uint32_t> palette() {
+		std::vector<std::uint32_t> all;
+		for (auto const& c: kBright) all.push_back(c.rgb);
+		for (auto const& c: kPastel) all.push_back(c.rgb);
+		return all;
+	}
+
+	/// The colour to suggest to a phone whose slot's own is base: that, if it is distinct from every colour in taken;
+	/// else the colour of the palette nearest to it that is; else the nearest colour that is (distinctColour()).
+	std::uint32_t suggestColour(std::uint32_t base, std::vector<std::uint32_t> const& taken) {
+		auto distinct = [&taken](std::uint32_t rgb) {
+			return std::all_of(taken.begin(), taken.end(), [rgb](std::uint32_t other) { return distance(rgb, other) >= kMinDistance; });
+		};
+		if (distinct(base)) return base;
+		std::optional<std::uint32_t> best;
+		for (auto rgb: palette())
+			if (distinct(rgb) && (!best || distance(rgb, base) < distance(*best, base))) best = rgb;
+		return best ? *best : distinctColour(base, taken);
+	}
+
+	/// A colour for each of n slots, for a phone that asks for none: from the palette, each as far as can be from the
+	/// others, from grey and from the reserved ones (the wired microphones')
+	std::vector<std::uint32_t> pickColours(std::size_t n, std::vector<std::uint32_t> reserved) {
+		std::vector<std::uint32_t> const candidates = palette();
 		reserved.push_back(kNoPhoneColour);
 		std::vector<std::uint32_t> picked;
 		while (picked.size() < n) {
@@ -269,16 +352,19 @@ namespace {
 		}
 		int port() const { return m_port; }
 
-		/// How many slots, and the colour of each, for the phones. A phone in a slot that goes is disconnected.
-		void setSlots(std::vector<std::string> colours) {
+		/// How many slots, and the colour of each for a phone that asks for none; and the colours that no phone may
+		/// come close to (the wired microphones' and grey). A phone in a slot that goes is disconnected.
+		void setSlots(std::vector<std::uint32_t> colours, std::vector<std::uint32_t> reserved) {
 			std::lock_guard<std::mutex> l(m_mutex);
 			m_colours = std::move(colours);
+			m_reserved = std::move(reserved);
 		}
-		/// Whether each slot has a phone
-		std::vector<bool> connected() {
+		/// The colour of each slot's phone; nothing for a slot without one
+		std::vector<std::optional<std::uint32_t>> connected() {
 			std::lock_guard<std::mutex> l(m_mutex);
-			std::vector<bool> result;
-			for (std::size_t slot = 0; slot < m_colours.size(); ++slot) result.push_back(m_slots[slot].owner != 0);
+			std::vector<std::optional<std::uint32_t>> result;
+			for (std::size_t slot = 0; slot < m_colours.size(); ++slot)
+				result.push_back(m_slots[slot].owner != 0 ? m_slots[slot].colour : std::nullopt);
 			return result;
 		}
 		/// The pitch that a slot's phone sent last, if it is recent
@@ -307,6 +393,18 @@ namespace {
 				SpdLogger::info(LogSystem::WEBSERVER, "Web microphone page at {}: {}", req.remote_addr, req.body.substr(0, 2000));
 				res.status = 204;
 			});
+			// The colours the page offers, and the one this phone would be given: {"code":C,"phone":ID} ->
+			// {"bright":[[name,"#rrggbb"],...],"pastel":[...],"colour":"#rrggbb"}, without colour while every slot is taken
+			http->Post("/suggest", [this](httplib::Request const& req, httplib::Response& res) {
+				auto const m = nlohmann::json::parse(req.body, nullptr, false);
+				auto text = [&m](char const* key) { return m.is_object() && m.contains(key) && m[key].is_string() ? m[key].get<std::string>() : std::string(); };
+				if (!sameCode(text("code"), m_code)) {
+					res.status = 403;
+					return;
+				}
+				res.set_content(suggestion(text("phone")).dump(), "application/json");
+				res.set_header("Cache-Control", "no-store");
+			});
 			http->WebSocket("/mic", [this](httplib::Request const&, httplib::ws::WebSocket& ws) { handle(ws); });
 			return http;
 		}
@@ -314,6 +412,7 @@ namespace {
 		struct Slot {
 			std::uint64_t owner = 0;  ///< The connection that holds it; 0 for none
 			std::string phone;        ///< The phone's own id, which it keeps
+			std::optional<std::uint32_t> colour;  ///< What it shows in; nothing until it has been chosen
 			double freq = 0.0, db = -200.0;
 			std::int64_t heardUs = 0;  ///< When that pitch came
 		};
@@ -332,16 +431,48 @@ namespace {
 		/// timed out), else the one it last had if that is free, else the first free one.
 		std::optional<std::size_t> take(std::string const& phone, std::uint64_t connection) {
 			std::lock_guard<std::mutex> l(m_mutex);
+			auto const found = slotFor(phone);
+			if (!found) return std::nullopt;
+			m_slots[*found] = Slot{connection, phone, std::nullopt};
+			if (!phone.empty()) m_lastSlot[phone] = *found;
+			return found;
+		}
+		/// The slot that take() would give a phone (m_mutex held)
+		std::optional<std::size_t> slotFor(std::string const& phone) const {
 			std::optional<std::size_t> found;
 			for (std::size_t slot = 0; slot < m_colours.size() && !found && !phone.empty(); ++slot)
 				if (m_slots[slot].owner != 0 && m_slots[slot].phone == phone) found = slot;
 			if (auto it = m_lastSlot.find(phone); !found && it != m_lastSlot.end() && it->second < m_colours.size() && m_slots[it->second].owner == 0)
 				found = it->second;
 			for (std::size_t slot = 0; slot < m_colours.size() && !found; ++slot) if (m_slots[slot].owner == 0) found = slot;
-			if (!found) return std::nullopt;
-			m_slots[*found] = Slot{connection, phone};
-			if (!phone.empty()) m_lastSlot[phone] = *found;
 			return found;
+		}
+		/// The colours of every slot's phone but one's, and the reserved ones (m_mutex held)
+		std::vector<std::uint32_t> takenBesides(std::size_t slot) const {
+			std::vector<std::uint32_t> taken = m_reserved;
+			for (std::size_t other = 0; other < m_colours.size(); ++other)
+				if (other != slot && m_slots[other].owner != 0 && m_slots[other].colour) taken.push_back(*m_slots[other].colour);
+			return taken;
+		}
+		/// What /suggest answers
+		nlohmann::json suggestion(std::string const& phone) {
+			std::optional<std::uint32_t> base;
+			std::vector<std::uint32_t> taken;
+			{
+				std::lock_guard<std::mutex> l(m_mutex);
+				if (auto const slot = slotFor(phone)) {
+					base = m_colours[*slot];
+					taken = takenBesides(*slot);
+				}
+			}
+			auto list = [](auto const& colours) {
+				auto result = nlohmann::json::array();
+				for (auto const& c: colours) result.push_back({c.name, formatColour(c.rgb)});
+				return result;
+			};
+			nlohmann::json result{{"bright", list(kBright)}, {"pastel", list(kPastel)}};
+			if (base) result["colour"] = formatColour(suggestColour(*base, taken));
+			return result;
 		}
 		bool owns(std::size_t slot, std::uint64_t connection) {
 			std::lock_guard<std::mutex> l(m_mutex);
@@ -359,14 +490,39 @@ namespace {
 			s.db = db;
 			s.heardUs = nowUs();
 		}
-		std::pair<std::size_t, std::string> slotInfo(std::size_t slot) {
+		std::size_t slotCount() {
 			std::lock_guard<std::mutex> l(m_mutex);
-			return {m_colours.size(), slot < m_colours.size() ? m_colours[slot] : std::string()};
+			return m_colours.size();
+		}
+		/// Gives a slot's phone the colour it asked for, or the nearest that is distinct from the other microphones'
+		/// (none asked for: the one suggestColour() offers); nothing if the phone no longer holds the slot.
+		/// m_colourMutex keeps two phones from being given the same colour at once, while m_mutex is held only briefly:
+		/// the search takes some 25 ms, and tone() must not wait for it.
+		std::optional<std::uint32_t> colour(std::size_t slot, std::uint64_t connection, std::optional<std::uint32_t> wanted) {
+			std::lock_guard<std::mutex> c(m_colourMutex);
+			std::vector<std::uint32_t> taken;
+			std::uint32_t own = 0;
+			{
+				std::lock_guard<std::mutex> l(m_mutex);
+				if (slot >= m_colours.size() || m_slots[slot].owner != connection) return std::nullopt;
+				own = m_colours[slot];
+				taken = takenBesides(slot);
+			}
+			// None asked for: what /suggest offered
+			std::uint32_t const given = wanted ? distinctColour(*wanted & 0xFFFFFF, taken) : suggestColour(own, taken);
+			std::lock_guard<std::mutex> l(m_mutex);
+			if (slot >= m_colours.size() || m_slots[slot].owner != connection) return std::nullopt;
+			m_slots[slot].colour = given;
+			return given;
 		}
 
 		/// One phone's connection, from its hello until it goes. It sends text (JSON) messages:
-		///   {"t":"hello","code":C,"name":N,"phone":ID}, first; it is answered {"t":"welcome","slot":S,"slots":N,"colour":"#rrggbb"}
-		///     or {"t":"error","msg":M,"final":B} (final: do not try again), and then closed
+		///   {"t":"hello","code":C,"name":N,"phone":ID,"colour":"#rrggbb"}, first (colour optional: the slot's own without);
+		///     it is answered {"t":"welcome","slot":S,"slots":N,"colour":"#rrggbb"}, the colour given (the one asked for, or
+		///     the nearest distinct from the other microphones'), or {"t":"error","msg":M,"final":B} (final: do not try
+		///     again), and then closed
+		///   {"t":"colour","colour":"#rrggbb"}, to change colour; answered {"t":"colour","colour":"#rrggbb"}, the colour given.
+		///     Performous shows it once no one is singing.
 		///   {"t":"pong","id":I,"t1":T} to each {"t":"ping","id":I,"t1":T}, which come every 500 ms
 		///   {"t":"state","muted":B}, {"t":"log","msg":M}
 		/// and binary pitch packets: u8 1, u8 1, u16 n, u32 first frame's number, then n frames of i64 capture time (µs),
@@ -403,13 +559,25 @@ namespace {
 						}
 						name = cleanName(text("name"));
 						slot = take(text("phone"), connection);
-						auto const [slots, colour] = slotInfo(slot.value_or(0));
 						if (!slot) {
-							refuse(fmt::format("All {} microphones are in use", slots), false);
+							refuse(fmt::format("All {} microphones are in use", slotCount()), false);
 							break;
 						}
-						ws.send(nlohmann::json{{"t", "welcome"}, {"slot", *slot + 1}, {"slots", slots}, {"colour", colour}}.dump());
-						SpdLogger::notice(LogSystem::AUDIO, "Network Player \"{}\" joined the game (web microphone {}, {}, at {})", name, *slot + 1, colour, peer);
+						auto const wanted = parseColour(text("colour"));
+						auto const given = colour(*slot, connection, wanted);
+						if (!given) continue;  // Its slot has gone already: refused below
+						std::string const shown = formatColour(*given);
+						ws.send(nlohmann::json{{"t", "welcome"}, {"slot", *slot + 1}, {"slots", slotCount()}, {"colour", shown}}.dump());
+						SpdLogger::notice(LogSystem::AUDIO, "Network Player \"{}\" joined the game (web microphone {}, {}{}, at {})", name, *slot + 1,
+						  shown, wanted && *wanted != *given ? fmt::format(", asked for {}", formatColour(*wanted)) : "", peer);
+					} else if (type == "colour" && slot) {
+						auto const wanted = parseColour(text("colour"));
+						if (!wanted) continue;
+						if (auto const given = colour(*slot, connection, wanted)) {
+							ws.send(nlohmann::json{{"t", "colour"}, {"colour", formatColour(*given)}}.dump());
+							SpdLogger::info(LogSystem::AUDIO, "Network Player \"{}\": colour {}{}", name, formatColour(*given),
+							  *wanted != *given ? fmt::format(" (asked for {})", formatColour(*wanted)) : "");
+						}
 					} else if (type == "pong" && m.contains("t1") && m["t1"].is_number()) {
 						rttUs = now - m["t1"].get<std::int64_t>();
 					} else if (type == "state" && slot) {
@@ -472,9 +640,11 @@ namespace {
 		std::thread m_thread;
 		std::atomic<bool> m_stopping{false};
 		std::atomic<std::uint64_t> m_connections{0};
+		std::mutex m_colourMutex;  ///< Held while giving a phone its colour: see colour()
 		std::mutex m_mutex;  ///< Guards what follows
 		std::array<Slot, kMaxSlots> m_slots;
-		std::vector<std::string> m_colours;  ///< Of each slot that there is now
+		std::vector<std::uint32_t> m_colours;  ///< Of each slot that there is now, for a phone that asks for none
+		std::vector<std::uint32_t> m_reserved;  ///< The wired microphones' colours, and grey
 		std::map<std::string, std::size_t> m_lastSlot;  ///< The slot each phone had last, so that it keeps its colour
 	};
 
@@ -490,8 +660,8 @@ namespace {
 		std::string code;             ///< pairingCode()
 		std::string address;          ///< This computer's on the network, when the server started
 		std::vector<std::uint32_t> reserved;  ///< The wired microphones' colours, when the slots got theirs
-		std::vector<std::uint32_t> colours;   ///< Each slot's
-		std::vector<bool> connected;  ///< Which slots had a phone when the microphones last got their colours
+		std::vector<std::uint32_t> colours;   ///< Each slot's, for a phone that asks for none
+		std::vector<std::optional<std::uint32_t>> connected;  ///< Each slot's phone's colour, when the microphones last got theirs
 		std::optional<std::size_t> announced;  ///< The number of network players last logged as accepted
 	};
 	State& state() {
@@ -541,15 +711,15 @@ namespace {
 	}
 
 	/// Puts the remote microphones at the end of the analyzers, one per slot, named after their colour as "#rrggbb":
-	/// the slot's while it has a phone, else grey (each a little different, so that no two have the same name). If
+	/// its phone's while it has one (distinct from all the others, and from the greys), else grey (each a little different, so that no two have the same name). If
 	/// there are as many as before, only their names change, which is safe on any screen; else they are all replaced,
 	/// which is only safe in the main menu.
-	void syncAnalyzers(Audio& audio, State const& s, std::vector<bool> const& connected) {
+	void syncAnalyzers(Audio& audio, std::vector<std::optional<std::uint32_t>> const& connected) {
 		auto& analyzers = audio.analyzers();
 		std::vector<std::string> current, ids;
 		for (auto const& a: analyzers) if (a.isRemote()) current.push_back(a.getId());
 		for (std::size_t slot = 0; slot < connected.size(); ++slot)
-			ids.push_back(formatColour(connected[slot] ? s.colours[slot] : kNoPhoneColour + 0x010101 * static_cast<std::uint32_t>(slot)));
+			ids.push_back(formatColour(connected[slot].value_or(kNoPhoneColour + 0x010101 * static_cast<std::uint32_t>(slot))));
 		if (ids == current) return;
 		// Ours are always the last: wired microphones are only made when the audio system starts
 		if (ids.size() == current.size()) {
@@ -574,7 +744,7 @@ void updateMicrophones(Audio& audio) {
 	if (wanted != s.failedSlots) s.failedSlots = 0;
 	if (wanted == 0 || wanted == s.failedSlots) {
 		if (s.server) stopServer(s);
-		syncAnalyzers(audio, s, {});
+		syncAnalyzers(audio, {});
 		announce(s, 0);
 		return;
 	}
@@ -596,7 +766,7 @@ void updateMicrophones(Audio& audio) {
 		} catch (std::exception const& e) {
 			SpdLogger::error(LogSystem::WEBSERVER, "Web microphones: could not start, exception={}", e.what());
 			s.failedSlots = wanted;
-			syncAnalyzers(audio, s, {});
+			syncAnalyzers(audio, {});
 			announce(s, 0);
 			return;
 		}
@@ -607,12 +777,12 @@ void updateMicrophones(Audio& audio) {
 		s.colours = pickColours(count, reserved);
 		s.reserved = reserved;
 		s.slots = count;
-		std::vector<std::string> colours;
-		for (auto colour: s.colours) colours.push_back(formatColour(colour));
-		s.server->setSlots(std::move(colours));
+		auto forbidden = reserved;
+		forbidden.push_back(kNoPhoneColour);
+		s.server->setSlots(s.colours, std::move(forbidden));
 	}
 	s.connected = s.server->connected();
-	syncAnalyzers(audio, s, s.connected);
+	syncAnalyzers(audio, s.connected);
 	announce(s, count);
 }
 
@@ -625,7 +795,7 @@ void updateColours(Audio& audio) {
 	auto const& analyzers = audio.analyzers();
 	auto const ours = std::count_if(analyzers.begin(), analyzers.end(), [](Analyzer const& a) { return a.isRemote(); });
 	if (static_cast<std::size_t>(ours) != s.slots) return;
-	syncAnalyzers(audio, s, connected);
+	syncAnalyzers(audio, connected);
 	s.connected = std::move(connected);
 }
 
