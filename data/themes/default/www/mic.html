@@ -19,6 +19,7 @@
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
   body {
     display: flex; flex-direction: column; align-items: center;
@@ -217,7 +218,7 @@
   <div class="panel">
     <header><h2 id="sessionTitle">Session</h2><button class="pill close" aria-label="Close">×</button></header>
     <div class="row">
-      <input id="name" value="Web Mike" maxlength="24" size="12" aria-label="Name">
+      <input id="name" maxlength="24" size="12" aria-label="Name" hidden>
       <span id="swatch" aria-hidden="true"></span>
       <span class="small" id="welcome"></span>
     </div>
@@ -231,11 +232,11 @@
   </div>
 </div>
 
-<!-- The first time this browser opens the page: who is singing. However it is closed, it keeps the name and colour shown. -->
+<!-- The first time this browser opens the page: their colour (and name, with USE_NAMES). However it is closed, it keeps what it shows. -->
 <div class="sheet" id="setupSheet" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
   <div class="panel">
-    <header><h2 id="setupTitle">Who's singing?</h2></header>
-    <div class="row">
+    <header><h2 id="setupTitle">Pick your colour</h2></header>
+    <div class="row" id="setupNameRow" hidden>
       <input id="setupName" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="nickname" enterkeyhint="done">
     </div>
     <div role="group" aria-label="Colour" id="setupColours" hidden>
@@ -404,20 +405,12 @@ let place = '';   // "2 of 4": its microphone in Performous, while connected
 const kept = (store, k, v) => { try { if (v === undefined) return store.getItem(k); store.setItem(k, v); } catch {} return null; };
 const phoneId = kept(sessionStorage, 'webmike.phone') || Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
 kept(sessionStorage, 'webmike.phone', phoneId);
-// Until a name is chosen, one of these (Performous does not show the names yet)
-const whimsicalNames = [
-  'Ethelred the Unready', 'Ivar the Boneless', 'Harald Bluetooth', 'Sweyn Forkbeard', 'Eric Bloodaxe',
-  'Thorfinn Skull-Splitter', 'Magnus Barefoot', 'Halfdan the Black', 'Olaf the Peaceful', 'Harold Harefoot',
-  'Edmund Ironside', 'Hereward the Wake', 'John Lackland', 'Robert Curthose', 'William Rufus', 'Wilfred the Hairy',
-  'Charles the Bald', 'Charles the Fat', 'Charles the Simple', 'Pepin the Short', 'Louis the Fat',
-  'Louis the Stammerer', 'Henry the Fowler', 'Fulk the Black', 'Geoffrey Greymantle', 'Sancho the Fat',
-  'Alfonso the Battler', 'John the Fearless', 'Philip the Good', 'Bertha Broadfoot', 'Joan the Mad',
-  'Boudica', 'Aethelflaed of Mercia', 'Eleanor of Aquitaine', 'Matilda of Tuscany', 'Olga of Kiev', 'Zenobia',
-  'Hildegard of Bingen', 'Christine de Pizan', 'Hypatia', 'Guido of Arezzo', 'Blondel de Nesle',
-  'Taillefer the Minstrel', 'Farinelli', 'Pliny the Elder', 'Bede the Venerable', 'Alcuin of York',
-  'Simeon Stylites', 'Diogenes of Sinope',
-];
-$('name').value = kept(localStorage, 'webmike.name') || whimsicalNames[Math.floor(Math.random() * whimsicalNames.length)];
+// Whether to ask singers for their name. We can't really use this in Performous ... yet
+const USE_NAMES = false;
+const DEFAULT_NAME = 'User Nickname';
+$('name').value = (USE_NAMES && kept(localStorage, 'webmike.name')) || DEFAULT_NAME;
+$('name').hidden = $('setupNameRow').hidden = !USE_NAMES;
+if (USE_NAMES) $('setupTitle').textContent = "Who's singing?";
 $('name').addEventListener('change', () => kept(localStorage, 'webmike.name', $('name').value));
 
 // The colours offered, from Performous (/suggest, with the code): {bright: [[name, "#rrggbb"], ...], pastel: [...]}.
@@ -470,22 +463,24 @@ async function loadPalette() {
   mark('setup-', setupColour);
   $('sessionColours').hidden = $('setupColours').hidden = false;
   showColour();
+  if (!USE_NAMES && !chosen && !started) { open('setupSheet'); $('setupDone').focus(); }
 }
 
-// The first time: a name (one picked at random to start with, which they can keep or replace), and a colour
+// The first time: a colour, once Performous has said which there are (loadPalette()); with USE_NAMES, a name too
 $('setupName').value = $('name').value;
 $('setupName').addEventListener('focus', () => $('setupName').select());  // Typing replaces it
 $('setupName').addEventListener('keydown', (e) => { if (e.key === 'Enter') finishSetup(); });
 $('setupDone').addEventListener('click', () => finishSetup());
 function finishSetup() {
-  const name = $('setupName').value.trim() || $('name').value;
-  $('name').value = name;
-  kept(localStorage, 'webmike.name', name);
+  if (USE_NAMES) {
+    $('name').value = $('setupName').value.trim() || $('name').value;
+    kept(localStorage, 'webmike.name', $('name').value);
+  }
   if (setupColour) choose(setupColour);
   close(true);
-  log(`first time: ${name}, ${setupColour || 'no colour'}`, false);
+  log(`first time: ${$('name').value}, ${setupColour || 'no colour'}`, false);
 }
-if (code && !kept(localStorage, 'webmike.name')) open('setupSheet');
+if (USE_NAMES && code && !kept(localStorage, 'webmike.name')) open('setupSheet');
 loadPalette();
 
 function choose(hex) {
@@ -511,6 +506,7 @@ function showColour() {
 let ctx, stream, wakeLock, watchdog, reconnectTimer;
 let on = false, started = false, starting = false;
 let refusal = null, refused = false;  // Performous's error when it turned this phone away; final: do not try again
+let gaveWay = false;  // Idle, so Performous gave this phone's microphone to another: off until the switch is tapped
 let lastPing = 0, seq = 0, lastFrame = 0, stallReported = false, level = 0, note = '';
 let pending = [];           // frames not sent yet, {us, hz, db}
 const trace = [];           // {ms, hz}, the last 6 s
@@ -531,6 +527,7 @@ const anyStep = (state) => Object.values(steps).some((li) => li.dataset.state ==
 const track = () => stream?.getAudioTracks()[0];
 function switchOn() {
   on = true;
+  if (gaveWay) gaveWay = refused = false;
   if (track()) track().enabled = true;
   pending = [];
   sendState();
@@ -564,6 +561,7 @@ function render() {
   $('status').textContent =
     !code ? 'Open the address that Performous shows, or scan its code' :
     !on && !started ? 'Tap the switch to start' :
+    gaveWay ? 'Idle, so another phone has your microphone. Tap the switch to rejoin' :
     !on ? (linkUp ? 'Muted' : 'Muted, not connected') :
     bad ? `${bad[0]} failed: see Session` :
     live ? 'Live' : 'Connecting…';
@@ -725,6 +723,11 @@ function onMessage(m) {
     log('Performous: ' + m.msg, false);
     refusal = m;
     refused = m.final;
+    if (m.idle) {
+      gaveWay = true;
+      switchOff();
+      wakeLock?.release().catch(() => {});  // The phone may go to sleep now
+    }
     step('Microphone in Performous', 'bad', m.msg);
   } else if (m.t === 'stats') {
     const rtt = typeof m.rttMs === 'number' && m.rttMs >= 0 ? m.rttMs.toFixed(1) + ' ms' : '?';
@@ -793,7 +796,7 @@ function draw(now) {
 
 document.addEventListener('visibilitychange', async () => {
   log('page ' + document.visibilityState);
-  if (document.visibilityState === 'visible' && started && !wakeLock && 'wakeLock' in navigator) {
+  if (document.visibilityState === 'visible' && started && !gaveWay && !wakeLock && 'wakeLock' in navigator) {
     try { wakeLock = await navigator.wakeLock.request('screen'); step('Screen kept on', 'ok'); } catch {}
   }
 });
