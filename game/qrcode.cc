@@ -21,9 +21,10 @@ namespace {
 		constexpr int quiet = 4;
 		int const modules = qr.getSize();
 		unsigned const side = static_cast<unsigned>(modules + 2 * quiet);
-		Bitmap bitmap;
+		Bitmap bitmap(nullptr, true);
 		bitmap.fmt = pix::Format::CHAR_RGBA;
 		bitmap.resize(side, side);
+		bitmap.renderScale = 1.0f;
 		auto* pixel = bitmap.data();
 		for (int y = -quiet; y < modules + quiet; ++y) {
 			for (int x = -quiet; x < modules + quiet; ++x) {
@@ -38,7 +39,7 @@ namespace {
 	}
 }
 
-void QrCodeImage::draw(Window& window, std::string const& text, float x, float bottom, float size) {
+void QrCodeImage::draw(Window& window, std::string const& text, XScreenPos x, YScreenPos bottom, XScreenPos size) {
 	if (text.empty()) return;
 	if (text != m_text) {
 		m_text = text;
@@ -46,7 +47,7 @@ void QrCodeImage::draw(Window& window, std::string const& text, float x, float b
 		try {
 			auto texture = std::make_unique<Texture>();
 			// As text: nearest-neighbour magnification keeps the modules sharp when scaled up
-			texture->load(qrBitmap(text), true);
+			texture->load(qrBitmap(text));
 			m_texture = std::move(texture);
 		} catch (std::exception const& e) {
 			SpdLogger::error(LogSystem::IMAGE, "QR code for \"{}\" failed, exception={}", text, e.what());

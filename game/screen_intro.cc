@@ -238,28 +238,32 @@ void ScreenIntro::draw_webserverNotice() {
 void ScreenIntro::draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText) {
 	auto& window = getGame().getWindow();
 	auto& notice = theme->WebserverNotice;
+	YScreenPos line = 0.026f;
+	notice.dimensions.bottom(theme->comment_bg.dimensions.y1() - 0.01f).fixedHeight(line * 2.0f);
 	if (smallText.empty()) notice.draw(window, text);
 	else {
-		// A blank last line keeps the notice where the theme puts it; smallText goes there, in a smaller font and
-		// no wider than the text, so that it stays clear of the QR code
-		notice.draw(window, text + "\n ");
-		float const line = notice.h() / static_cast<float>(std::count(text.begin(), text.end(), '\n') + 2);
+		notice.measure(text, true);
 		m_noticeSmallText->render(smallText);
 		auto& small = m_noticeSmallText->dimensions();
-		small.fixedHeight(0.7f * line);
-		if (small.w() > notice.w()) small.fixedWidth(notice.w());
-		small.middle(notice.dimensions.x1()).center(notice.dimensions.y1() + 0.5f * (notice.h() - line));
-		m_noticeSmallText->draw(window);
+		small.fixedHeight(0.75f * line).bottom(theme->comment_bg.dimensions.y1());
+		notice.dimensions.bottom(small.y1() - 0.005f).screenRight(-0.005f);
+		if (small.w() > notice.dimensions.w()) small.fixedWidth(notice.dimensions.w());
+		small.middle(notice.dimensions.xc()).top(notice.dimensions.y2());
 	}
 #ifdef USE_QRCODE
 	// To the right of the text (the themes centre it on dimensions' x1, y1), level with it, but kept on screen
-	constexpr float size = 0.12f;
-	constexpr float gap = 0.015f;
-	float const x = std::min(notice.dimensions.x1() + 0.5f * notice.w() + gap + 0.5f * size, 0.49f - 0.5f * size);
-	m_noticeQr.draw(window, qrText, x, notice.dimensions.y1() + 0.5f * size, size);
+	constexpr float size = 0.08f;
+	constexpr float gap = 0.01f;
+	const XScreenPos x = 0.49f - size / 2.0f;
+	notice.setAlign(TextAlign::RIGHT);
+	m_noticeQr.draw(window, qrText, x, m_noticeSmallText->dimensions().y2(), size);
+	notice.dimensions.right(m_noticeQr.dimensions().x1() - gap);
+	m_noticeSmallText->dimensions().right(notice.dimensions.x2());
 #else
 	(void)qrText;
 #endif
+	notice.draw(window, text);
+	m_noticeSmallText->draw(window);
 }
 
 #else
