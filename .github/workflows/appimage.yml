@@ -63,9 +63,9 @@ jobs:
           export PERFORMOUS_PACKAGE_VERSION=${{ inputs.package_complete_version }}
           appimage-builder --recipe AppImageBuilder.yml --skip-test
           # Provided by the common build functions. Tag the artifact with an
-          # appimage_<arch> structure so it matches the self-labelling
-          # filter used to group artifacts in the PR commenter.
-          package_name "$(pwd)" "*.AppImage" "${PERFORMOUS_PACKAGE_VERSION}" "appimage_$(uname -m)"
+          # appimage structure so it matches the self-labelling filter used
+          # to group artifacts in the PR commenter.
+          package_name "$(pwd)" "*.AppImage" "${PERFORMOUS_PACKAGE_VERSION}" "appimage"
 
       # Upload artifacts during pull-requests
       - name: Upload artifact
