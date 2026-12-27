@@ -12,6 +12,7 @@
 
 /// Load custom fonts from current theme and data folders
 void loadFonts();
+enum class TextAlign { LEFT, MIDDLE, RIGHT };
 
 /// zoomed text
 struct TZoomText {
@@ -50,7 +51,7 @@ struct TextStyle {
 	std::string fontfamily; ///< fontfamily
 	std::string fontstyle; ///< fontstyle
 	std::string fontweight; ///< fontweight
-	std::string fontalign; ///< alignment
+	TextAlign fontalign; ///< alignment
 	std::string	stroke_linejoin; ///< stroke line-join type
 	std::string	stroke_linecap; ///< stroke line-join type
 };
@@ -142,7 +143,6 @@ public:
 	 */
 	/// TODO anchors
 	/// horizontal align
-	enum class Align { LEFT, CENTER, RIGHT };
 	/// dimensions, what else
 	Dimensions dimensions;
 
@@ -156,11 +156,12 @@ public:
 	/// sets highlight
 	void setHighlight(fs::path const& themeFile);
 	/// set align
-	void setAlign(Align align) { m_align = align; }
+	void setAlign(TextAlign align);
 	std::string const& getText() const { return m_cache_text; }
 private:
 	std::vector<std::unique_ptr<OpenGLText>> m_opengl_text;
-	Align m_align;
+	TextAlign m_align;
+	TextAlign m_cached_align;
 	float m_factor;
 	std::string m_cache_text;
 	TextStyle m_textstyle;

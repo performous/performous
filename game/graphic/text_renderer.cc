@@ -5,11 +5,13 @@
 #include <string_view>
 
 namespace {
-	PangoAlignment parseAlignment(std::string const& fontalign) {
-		if (fontalign == "start") return PANGO_ALIGN_LEFT;
-		if (fontalign == "center" || fontalign == "middle") return PANGO_ALIGN_CENTER;
-		if (fontalign == "end") return PANGO_ALIGN_RIGHT;
-		throw std::logic_error("Unknown font alignment '" + fontalign + "'");
+	PangoAlignment parseAlignment(TextAlign const& fontalign) {
+		switch (fontalign) {
+			case TextAlign::LEFT: return PANGO_ALIGN_LEFT;
+			case TextAlign::MIDDLE: return PANGO_ALIGN_CENTER;
+			case TextAlign::RIGHT: return PANGO_ALIGN_RIGHT;
+		}
+		throw std::logic_error("Unknown font alignment.");
 	}
 
 	PangoWeight parseWeight(std::string const& fontweight) {

@@ -79,7 +79,7 @@ void OpenGLText::draw(Window& window, Dimensions &_dim, TexCoords &_tex) {
 }
 
 namespace {
-	void parseTheme(fs::path const& themeFile, TextStyle &_theme, SvgTxtTheme::Align& _align) {
+	void parseTheme(fs::path const& themeFile, TextStyle &_theme, TextAlign& _align) {
 		xmlpp::Node::PrefixNsMap nsmap;
 		nsmap["svg"] = "http://www.w3.org/2000/svg";
 		xmlpp::DomParser dom(themeFile.string());
@@ -113,17 +113,17 @@ namespace {
 			else if (token == "text-anchor") {
 				std::string value;
 				std::getline(iss2, value);
-				_theme.fontalign = value;
-				if (value == "start") _align = SvgTxtTheme::Align::LEFT;
-				else if (value == "middle") _align = SvgTxtTheme::Align::CENTER;
-				else if (value == "end") _align = SvgTxtTheme::Align::RIGHT;
+				if (value == "start") _align = TextAlign::LEFT;
+				else if (value == "middle") _align = TextAlign::MIDDLE;
+				else if (value == "end") _align = TextAlign::RIGHT;
+				_theme.fontalign = _align;
 			}
 		}
 	}
 }
 
 SvgTxtThemeSimple::SvgTxtThemeSimple(fs::path const& themeFile, float factor) : m_factor(factor) {
-	SvgTxtTheme::Align a;
+	TextAlign a;
 	parseTheme(themeFile, m_text, a);
 }
 
@@ -142,22 +142,28 @@ void SvgTxtThemeSimple::draw(Window& window) {
 SvgTxtTheme::SvgTxtTheme(fs::path const& themeFile, float factor): m_align(), m_factor(factor) {
 	parseTheme(themeFile, m_textstyle, m_align);
 	switch (m_align) {
-		case Align::LEFT:
+		case TextAlign::LEFT:
 			dimensions.left();
 			break;
-		case Align::CENTER:
+		case TextAlign::MIDDLE:
 			dimensions.middle();
 			break;
-		case Align::RIGHT:
+		case TextAlign::RIGHT:
 			dimensions.right();
 			break;
 		default:break;
 	}
 }
 
+void SvgTxtTheme::setAlign(TextAlign align) {
+	m_align = align;
+	m_textstyle.fontalign = align;
+}
+
 void SvgTxtTheme::setHighlight(fs::path const& themeFile) {
-	Align _align;
+	TextAlign _align;
 	parseTheme(themeFile, m_textstyle_highlight, _align);
+	m_textstyle_highlight.fontalign = m_align;
 }
 
 void SvgTxtTheme::draw(Window& window, std::string _text) {
@@ -182,9 +188,10 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 		tmp += zt.string;
 	}
 
-	const bool textChanged = (m_opengl_text.size() != _text.size() || m_cache_text != tmp);
+	const bool textChanged = (m_opengl_text.size() != _text.size() || m_cache_text != tmp || m_align != m_cached_align);
 	if (textChanged) {
 		m_cache_text = tmp;
+		m_cached_align = m_align;
 		m_opengl_text.clear();
 		for (const auto& zt : _text) {
 			m_opengl_text.emplace_back(std::make_unique<OpenGLText>(
@@ -223,10 +230,9 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 
 	auto calcStartX = [&](XScreenPos span) -> XScreenPos {
 		switch (m_align) {
-			case Align::LEFT:   return dimensions.x1();
-			case Align::CENTER: return dimensions.xc() - 0.5f * span;
-			case Align::RIGHT:  return dimensions.x2() - span;
-			default:break;
+			case TextAlign::LEFT:   return dimensions.x1();
+			case TextAlign::MIDDLE: return dimensions.xc() - 0.5f * span;
+			case TextAlign::RIGHT:  return dimensions.x2() - span;
 		}
 		return dimensions.x1();
 	};
@@ -239,14 +245,17 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 	constexpr XScreenPos kRightLimit(0.48f);
 
 	XScreenPos availableWidth = totalSpan;
-	if (m_align == Align::LEFT) {
-		availableWidth = kRightLimit - position_x;
-	} else if (m_align == Align::CENTER) {
-		availableWidth = 2.0f * std::min(kRightLimit - dimensions.xc(), dimensions.xc() - kLeftLimit);
-	} else if (m_align == Align::RIGHT) {
-		availableWidth = dimensions.x2() - kLeftLimit;
+	switch (m_align) {
+		case TextAlign::LEFT:
+			availableWidth = kRightLimit - position_x;
+			break;
+		case TextAlign::MIDDLE:
+			availableWidth = 2.0f * std::min(kRightLimit - dimensions.xc(), dimensions.xc() - kLeftLimit);
+			break;
+		case TextAlign::RIGHT:
+			availableWidth = dimensions.x2() - kLeftLimit;
+			break;
 	}
-
 	if (availableWidth > 0.0f && totalSpan > availableWidth) {
 		lineWidth *= (availableWidth / totalSpan);
 		totalSpan = calcSpan(lineWidth);
