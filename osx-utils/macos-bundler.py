@@ -29,7 +29,7 @@ script_prefix: Path = None
 performous_source_dir = None
 performous_werror = False
 
-include_feature_args = ["--enable-webcam", "--enable-midi", "--enable-webserver", "--build-tests"]
+include_feature_args = ["--enable-webcam", "--enable-midi", "--enable-webserver", "--build-tests", "--enable-qrcode"]
 include_feature_opts = ["AUTO", "ON", "OFF" ]
 
 find_dep_args = ["--internal-aubio", "--internal-ced", "--internal-json"]
@@ -387,6 +387,7 @@ Options:
 	-v <version>, --package-version <version>  Sets the version on the Info.plist of the created .app. By default, it's calculated according to the latest stable version and hash of the latest commit.
 	-x --xcode-project  Generate an XCode project suitable for debugging. Note: to use this project, it's necessary to build the install target from XCode and then the performous target (or, alternatively, mirror the settings for the performous scheme on the install target)
 	--enable-midi <auto | on | off>  Defines whether to include MIDI support [default: auto]
+	--enable-qrcode <auto | on | off>  Defines whether to include QR support for the webserver [default: on]
 	--enable-webcam <auto | on | off>  Defines whether to include webcam support [default: auto]
 	--enable-webserver <auto | on | off>  Defines whether to include webserver support [default: auto]
 	--build-tests <auto | on | off>  Defines whether to build unit tests [default: auto]
@@ -536,6 +537,7 @@ if __name__ == "__main__":
 		-DENABLE_MIDI:STRING="{arguments['--enable-midi'].upper()}" \
 		-DENABLE_WEBCAM:STRING="{arguments['--enable-webcam'].upper()}" \
 		-DENABLE_WEBSERVER:STRING="{arguments['--enable-webserver'].upper()}" \
+		-DENABLE_QRCODE:STRING="{arguments['--enable-qrcode'].upper()}" \
 		-DBUILD_TESTS:STRING="{arguments['--build-tests'].upper()}" \
 		-DFETCHCONTENT_QUIET:BOOL=ON \
 		-DPERFORMOUS_WERROR:BOOL={str(performous_werror).upper()} \
