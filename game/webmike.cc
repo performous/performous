@@ -95,7 +95,7 @@ namespace {
 		return host;
 	}
 
-	/// The folder that keeps the certificate and the code, so that phones that have them need nothing new
+	/// The folder that keeps the certificate, so that phones that have accepted it are not asked again
 	fs::path keptDir() { return PathCache::getConfigDir() / "webmike"; }
 
 	std::string readText(fs::path const& file) {
@@ -106,22 +106,13 @@ namespace {
 	}
 
 	/// The code that phones need, in the address that Performous shows: eight letters and digits, from Crockford's
-	/// base 32 (no I, L, O or U). Kept in the config folder, so that the address stays the same when Performous starts
-	/// again; deleting it there gives a new one.
+	/// base 32 (no I, L, O or U). A new one each time Performous starts, so that those who had an old one (from the
+	/// last party, or from a log) need this one to join.
 	std::string pairingCode() {
 		static constexpr char letters[] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-		fs::path const file = keptDir() / "code.txt";
-		std::string code = readText(file);
-		if (code.size() == 8 && code.find_first_not_of(letters) == std::string::npos) return code;
 		std::random_device random;
-		code.clear();
+		std::string code;
 		for (int i = 0; i < 8; ++i) code += letters[random() % 32];
-		try {
-			fs::create_directories(keptDir());
-			fs::ofstream(file, std::ios::binary | std::ios::trunc) << code;
-		} catch (std::exception const& e) {
-			SpdLogger::warn(LogSystem::WEBSERVER, "Web microphones: could not save the code in {}: {}", file, e.what());
-		}
 		return code;
 	}
 
@@ -527,7 +518,10 @@ namespace {
 			// phone's delayed acknowledgement of the first, up to 40 ms
 			http->set_tcp_nodelay(true);
 			http->Get("/", [](httplib::Request const&, httplib::Response& res) { serve(res, "mic.html", "text/html; charset=utf-8"); });
-			http->Get("/mic-worklet.js", [](httplib::Request const&, httplib::Response& res) { serve(res, "mic-worklet.js", "text/javascript"); });
+			http->Get("/mic.css", [](httplib::Request const&, httplib::Response& res) { serve(res, "mic.css", "text/css"); });
+			for (char const* script: {"mic-early.js", "mic.js", "mic-worklet.js"})
+				http->Get(std::string("/") + script, [script](httplib::Request const&, httplib::Response& res) { serve(res, script, "text/javascript"); });
+			http->set_post_routing_handler([](httplib::Request const& req, httplib::Response& res) { protect(req, res); });
 			// Problems that the page finds before it has a connection
 			http->Post("/report", [this](httplib::Request const& req, httplib::Response& res) {
 				if (m_strangerLog.allow()) SpdLogger::info(LogSystem::WEBSERVER, "Web microphone page at {}: {}", req.remote_addr, printable(req.body.substr(0, 2000)));
@@ -557,6 +551,23 @@ namespace {
 			std::int64_t heardUs = 0;  ///< When that pitch came
 			std::int64_t sangUs = 0;   ///< When a note last came, or the phone joined
 		};
+
+		/// Tells the browser what the page may do, in case someone finds a way to put something of theirs in it: run and
+		/// load only this server's files, connect only to this server, and not be shown inside another page. (Not
+		/// Strict-Transport-Security: with it, browsers do not let anyone accept our own certificate.)
+		static void protect(httplib::Request const& req, httplib::Response& res) {
+			// Older Safari does not count wss: as 'self', so it is named too. The browser says what this server is called.
+			std::string host = req.get_header_value("Host");
+			if (host.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:[]") != std::string::npos) host.clear();
+			res.set_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'"
+			  + (host.empty() ? "" : " wss://" + host) + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+			res.set_header("X-Frame-Options", "DENY");  // For browsers that do not know frame-ancestors
+			res.set_header("X-Content-Type-Options", "nosniff");
+			res.set_header("Referrer-Policy", "no-referrer");
+			res.set_header("Cross-Origin-Opener-Policy", "same-origin");
+			res.set_header("Cross-Origin-Resource-Policy", "same-origin");
+			res.set_header("Permissions-Policy", "microphone=(self), screen-wake-lock=(self), camera=(), geolocation=()");
+		}
 
 		static void serve(httplib::Response& res, std::string const& name, char const* type) {
 			try {
@@ -686,7 +697,8 @@ namespace {
 		///   {"t":"hello","code":C,"name":N,"phone":ID,"colour":"#rrggbb"}, first (colour optional: the slot's own without);
 		///     it is answered {"t":"welcome","slot":S,"slots":N,"colour":"#rrggbb"}, the colour given (the one asked for, or
 		///     the nearest distinct from the other microphones'), or {"t":"error","msg":M,"final":B} (final: do not try
-		///     again), and then closed. The same error, with "idle":true, can come later, if another phone needed its slot
+		///     again; "wrongCode":true: it needs the new code), and then closed. The same error, with "idle":true, can come
+		///     later, if another phone needed its slot
 		///   {"t":"colour","colour":"#rrggbb"}, to change colour; answered {"t":"colour","colour":"#rrggbb"}, the colour given.
 		///     Performous shows it once no one is singing.
 		///   {"t":"pong","id":I,"t1":T} to each {"t":"ping","id":I,"t1":T}, which come every 500 ms
@@ -722,7 +734,8 @@ namespace {
 					if (type == "hello" && !slot) {
 						if (!sameCode(text("code"), m_code)) {
 							if (m_strangerLog.allow()) SpdLogger::notice(LogSystem::WEBSERVER, "Web microphone at {}: wrong code", peer);
-							refuse("Wrong code: open the address that Performous shows, or scan its code", true);
+							ws.send(nlohmann::json{{"t", "error"}, {"msg", "Wrong code: Performous has a new one each time it starts. Scan it again, or open the address it shows"}, {"final", true}, {"wrongCode", true}}.dump());
+							ws.close();
 							break;
 						}
 						name = cleanName(text("name"));

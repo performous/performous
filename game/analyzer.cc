@@ -7,6 +7,9 @@
 #include <iomanip>
 #include <stdexcept>
 
+// Phones that are microphones run this same analysis, in data/themes/default/www/js/mic-worklet.js, so that they score
+// alike. Change both together: testing/micworklettest.cc compares them.
+
 // Limit the range to avoid noise and useless computation
 static const double FFT_MINFREQ = 45.0;
 static const double FFT_MAXFREQ = 5000.0;

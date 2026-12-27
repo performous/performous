@@ -39,6 +39,9 @@ You can mix the two: phones work alongside ordinary microphones, up to 16 phones
 The switch then mutes and unmutes you. Keep the page open while you sing. If the connection drops, the phone reconnects
 by itself.
 
+The code changes every time Performous starts, so everyone scans it again then. Phones remember their colour, and usually
+do not show the warning again.
+
 To stop using Web Mike, set **Network Microphones** back to **Off**.
 
 ## Microphone slots
@@ -60,6 +63,7 @@ have finished your turn.
 ## What does the phone send?
 
 **Your voice is not sent or recorded.** The phone works out which note you are singing and how loudly, and sends only that.
+It works this out in the same way as Performous does for an ordinary microphone.
 It also means your voice will not come out of the speakers.
 
 Performous also receives the colour you chose, your phone's address on the network, and basic details about the
@@ -78,9 +82,8 @@ Good habits:
 
 - Use it on a network you trust.
 - Do not set up your router to make it reachable from the internet. It is meant for your local network only.
-- Treat the address like a party invitation: anyone who has it, and is on your network, can join as a singer. The code stays
-  the same from one party to the next. To get a new one, close Performous, delete `code.txt` from the
-  [Web Mike folder](#the-web-mike-folder), and start Performous again.
+- Treat the address like a party invitation: anyone who has it, and is on your network, can join as a singer. It stops
+  working when you close Performous, which makes a new code each time it starts.
 
 ### Why does my phone show a warning?
 
@@ -155,8 +158,8 @@ and passes connections on to Performous. This is for people already comfortable 
 - Point a name, such as `karaoke.example.com`, at the computer's local address.
 - Get a certificate for that name. As the computer is not reachable from the internet, use the authority's DNS-based check.
 - Have the proxy forward to `https://127.0.0.1:47301`, with WebSockets allowed, and accept Performous's own certificate there.
-- Give guests `https://karaoke.example.com/#CODE`, using the code from the address Performous shows. **The QR code on
-  screen will still lead to the original address**, so make your own.
+- Give guests `https://karaoke.example.com/#CODE`, using the code from the address Performous shows, which changes each time
+  it starts. **The QR code on screen will still lead to the original address.**
 
 ## If something does not work
 
@@ -165,7 +168,7 @@ and passes connections on to Performous. This is for people already comfortable 
 | No **Network Microphones** setting | This copy of Performous was built without Web Mike. |
 | An address but no QR code | Type in the address. If it starts with `https://127.0.0.1`, the computer is not connected to a network. |
 | The phone cannot open the page | Check that both are on the same network, and not a guest network. The computer's firewall must allow incoming connections on TCP port 47301, or whichever port the address shows. |
-| "Wrong code" | Scan the QR code again, or check the part after the `#`. |
+| "Performous has a new code" or "Wrong code" | Performous was restarted, or the address was mistyped. Scan the QR code again, or check the part after the `#`. |
 | "All microphones are in use" | Raise the number under **Network Microphones**, or ask someone to close the page. See [Microphone slots](#microphone-slots). |
 | The phone does not ask for the microphone | Allow the microphone for this page in the browser's site settings, then reload. |
 | "Idle, so another phone has your microphone" | Tap the switch to rejoin. See [Microphone slots](#microphone-slots). |
@@ -175,7 +178,7 @@ The buttons under the microphone on the page (**Browser**, **Session**, **Pitch*
 
 ## The Web Mike folder
 
-Performous keeps the code and certificate in a folder called `webmike`:
+Performous keeps its certificate in a folder called `webmike`:
 
 | System | Location |
 | --- | --- |
@@ -183,5 +186,5 @@ Performous keeps the code and certificate in a folder called `webmike`:
 | macOS | `~/Library/Preferences/Performous/webmike` |
 | Windows | `%APPDATA%\performous\webmike` |
 
-To start afresh, close Performous and delete this folder. A new code and certificate are made the next time Web Mike runs,
+To start afresh, close Performous and delete this folder. A new certificate is made the next time Web Mike runs,
 and phones will show the warning again. Do not share `key.pem`: it is the certificate's private half.

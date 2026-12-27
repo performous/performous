@@ -17,6 +17,7 @@ set(SOURCE_FILES
 	"guitarenginetest.cc"
 	"hiscoretest.cc"
 	"microphones_test.cc"
+	"micworklettest.cc"
 	"midifiletest.cc"
 	"midiparsertest.cc"
 	"notepowertest.cc"
@@ -105,6 +106,14 @@ if(GTest_FOUND)
 
 	add_executable(performous_test ${SOURCES})
 	target_compile_definitions(performous_test PRIVATE REPLAY_DIR="${CMAKE_CURRENT_SOURCE_DIR}/replays")
+
+	# micworklettest.cc runs the web microphone's JavaScript in Node.js, and is skipped without it
+	find_program(NODE_EXECUTABLE NAMES node nodejs)
+	if(NODE_EXECUTABLE AND NOT WIN32)
+		target_compile_definitions(performous_test PRIVATE NODE_EXECUTABLE="${NODE_EXECUTABLE}")
+	endif()
+	target_compile_definitions(performous_test PRIVATE MIC_WORKLET_DRIVER="${CMAKE_CURRENT_SOURCE_DIR}/micworklettest.mjs"
+		MIC_WORKLET="${PROJECT_SOURCE_DIR}/data/themes/default/www/js/mic-worklet.js")
 
 	find_package(Boost 1.70 CONFIG REQUIRED COMPONENTS program_options iostreams locale)
 	target_link_libraries(performous_test PRIVATE Boost::boost Boost::iostreams Boost::program_options Boost::locale)

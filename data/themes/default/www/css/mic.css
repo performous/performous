@@ -1,0 +1,106 @@
+:root {
+  --paper: #f6f5f2; --ink: #2e2e30; --dim: #77777c; --panel: #ffffff;
+  --shade-hi: #ffffff; --shade-mid: #e4e4e4; --shade-lo: #b9b9bc; --dots: #a2a2a6;
+  --ok: #2ea44f; --bad: #d1242f; --wait: #c28a00; --off: #a6a6aa;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #17181b; --ink: #e9e9ec; --dim: #9a9aa2; --panel: #202226;
+    --shade-hi: #6b6e75; --shade-mid: #45484e; --shade-lo: #2c2e33; --dots: #24262a;
+    --ok: #3fb950; --bad: #f85149; --wait: #e3b341; --off: #6e7178;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column; align-items: center;
+  height: 100vh; height: 100dvh; overflow: hidden;
+  padding: env(safe-area-inset-top) 12px calc(14px + env(safe-area-inset-bottom));
+  background: var(--paper); color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+
+/* ---- The microphone ---- */
+#mic { flex: 1 1 auto; min-height: 0; width: 100%; display: block; }
+#mic .line { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+#mic .s-hi { stop-color: var(--shade-hi); } #mic .s-mid { stop-color: var(--shade-mid); } #mic .s-lo { stop-color: var(--shade-lo); }
+#mic .dot { fill: var(--dots); }
+#mic .wave { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; opacity: 0; transition: opacity .08s linear; }
+#note { font: 700 19px system-ui, sans-serif; fill: var(--ink); }
+#switch { cursor: pointer; outline: none; }
+#switch:focus-visible #track { stroke-width: 7; }
+#track { stroke: var(--ink); stroke-width: 4; fill: var(--off); transition: fill .2s; }
+#knob { fill: var(--panel); stroke: var(--ink); stroke-width: 4; transition: transform .18s cubic-bezier(.3, 1.4, .6, 1); }
+#mic.on #knob { transform: translateY(-24px); }
+/* Live: the colour Performous shows this microphone in (--mine, set on welcome), so that the singer knows it */
+#mic.live #track { fill: var(--mine, var(--ok)); }
+#mic.connecting #track { fill: var(--wait); animation: pulse 1.2s ease-in-out infinite; }
+#mic.error #track { fill: var(--bad); }
+@keyframes pulse { 50% { opacity: .45; } }
+
+#status { margin: 2px 0 12px; color: var(--dim); font-size: 15px; text-align: center; min-height: 1.4em; }
+
+/* ---- The buttons under it ---- */
+#buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.pill {
+  font: 600 15px system-ui, sans-serif; font-size: min(15px, 3.8vw); color: var(--ink); background: var(--panel);
+  border: 2.5px solid var(--ink); border-radius: 999px; padding: 9px 13px; cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink); transition: transform .06s, box-shadow .06s;
+}
+.pill:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.pill:disabled { opacity: .45; cursor: default; transform: none; box-shadow: 0 3px 0 var(--ink); }
+.badge { display: inline-block; min-width: 1em; margin-right: 5px; font-weight: 800; }
+.ok > .badge, .badge.ok { color: var(--ok); }
+.bad > .badge, .badge.bad { color: var(--bad); }
+.badge.wait { color: var(--wait); } .badge.none { color: var(--off); }
+
+/* ---- Popups ---- */
+.sheet {
+  position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, .35); z-index: 10;
+}
+.sheet.open { display: flex; }
+.panel {
+  width: 100%; max-width: 560px; max-height: 82vh; overflow: auto; user-select: text;
+  background: var(--panel); border: 2.5px solid var(--ink); border-radius: 20px;
+  box-shadow: 0 5px 0 var(--ink); padding: 14px 18px 18px;
+}
+.panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.panel h2 { font-size: 18px; margin: 0; }
+.close { font-size: 22px; line-height: 1; padding: 4px 12px; box-shadow: none; }
+ul.checks { list-style: none; padding: 0; margin: 0; }
+ul.checks li {
+  display: grid; grid-template-columns: 1.2em 1fr auto; column-gap: 6px; align-items: baseline;
+  padding: 6px 0; border-bottom: 1px solid var(--shade-mid);
+}
+ul.checks li.small { display: block; }
+ul.checks li:last-child { border-bottom: 0; }
+li::before { font-weight: 800; min-width: 1em; }
+li.ok::before { content: "✓"; color: var(--ok); }
+li.bad::before { content: "✗"; color: var(--bad); }
+li.wait::before { content: "…"; color: var(--wait); }
+.label { grid-column: 2; }
+.detail { grid-column: 2 / 4; color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+.retry { grid-column: 3; font-size: 13px; padding: 2px 10px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+input { font: inherit; color: inherit; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: 6px 10px; }
+#swatch { width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 50%; background: var(--off); }
+.small { color: var(--dim); font-size: 13px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.swatches button {
+  width: 100%; aspect-ratio: 1; padding: 0; border: 2px solid var(--ink); border-radius: 50%; cursor: pointer;
+  box-shadow: none;
+}
+.swatches button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 3px; }
+.swatches button:focus-visible { outline: 3px dashed var(--ink); outline-offset: 3px; }
+#colourNote:empty { display: none; }
+.row.end { justify-content: flex-end; margin: 0; }
+#setupName { width: 100%; }
+#bigNote { font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#level { height: 10px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 6px 0 10px; }
+#level div { height: 100%; width: 0; background: var(--mine, var(--ok)); }
+#trace { width: 100%; height: 150px; border: 2px solid var(--ink); border-radius: 12px; display: block; }
+#log { font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+#early, noscript p { margin: 8px 0 0; text-align: center; font-size: 14px; }
