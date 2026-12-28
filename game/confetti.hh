@@ -2,6 +2,7 @@
 
 #include "animvalue.hh"
 #include "celebration.hh"
+#include "graphic/glutil.hh"
 
 class Audio;
 class Window;
@@ -26,4 +27,5 @@ class Confetti {
 	Celebration m_celebration;
 	Time m_time;
 	unsigned m_nextPop = 0;
+	glutil::VertexArray m_paper, m_stars, m_sparkles; ///< Only used while drawing, and kept to reuse their memory
 };

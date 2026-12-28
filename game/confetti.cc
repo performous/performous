@@ -15,6 +15,7 @@ namespace {
 	/// A sample that is played again starts over, so there are a few for the cannons to take turns with
 	constexpr unsigned pops = 4;
 	std::string const shimmer = "confetti shimmer";
+	std::string const volumeSetting = "audio/music_volume"; ///< Turning off the fail sounds does not silence a celebration
 
 	std::string popName(unsigned i) { return fmt::format("confetti pop{}", i + 1); }
 
@@ -78,8 +79,8 @@ namespace {
 Confetti::Confetti(): m_time(animclock::now()) {}
 
 void Confetti::loadSamples(Audio& audio) {
-	for (unsigned i = 0; i < pops; ++i) audio.loadSample(popName(i), findFile(fmt::format("sounds/confetti_pop{}.ogg", i + 1)));
-	audio.loadSample(shimmer, findFile("sounds/confetti_shimmer.ogg"));
+	for (unsigned i = 0; i < pops; ++i) audio.loadSample(popName(i), findFile(fmt::format("sounds/confetti_pop{}.ogg", i + 1)), volumeSetting);
+	audio.loadSample(shimmer, findFile("sounds/confetti_shimmer.ogg"), volumeSetting);
 }
 
 void Confetti::playSounds(Audio& audio, Celebration::Fired const& fired) {
@@ -98,21 +99,21 @@ void Confetti::draw(Window& window, Audio& audio) {
 	playSounds(audio, m_celebration.update(seconds, virtH()));
 
 	glutil::GLErrorChecker glerror("Confetti::draw");
-	glutil::VertexArray paper, stars, sparkles;
+	for (auto* va: {&m_paper, &m_stars, &m_sparkles}) va->clear();
 	for (Particle const& p: m_celebration.particles().particles()) {
 		switch (p.kind) {
-			case Particle::Kind::CONFETTI: addQuad(paper, p); break;
-			case Particle::Kind::STAR: addStar(stars, p); break;
-			case Particle::Kind::SPARKLE: addSparkle(sparkles, p); break;
+			case Particle::Kind::CONFETTI: addQuad(m_paper, p); break;
+			case Particle::Kind::STAR: addStar(m_stars, p); break;
+			case Particle::Kind::SPARKLE: addSparkle(m_sparkles, p); break;
 		}
 	}
 	glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);  // The colors are premultiplied
 	{
 		UseShader shader(getShader(window, "color"));
-		paper.draw(GL_TRIANGLES);
-		stars.draw(GL_TRIANGLES);
+		m_paper.draw(GL_TRIANGLES);
+		m_stars.draw(GL_TRIANGLES);
 		glBlendFunc(GL_ONE, GL_ONE);  // Sparkles add light
-		sparkles.draw(GL_TRIANGLES);
+		m_sparkles.draw(GL_TRIANGLES);
 	}
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);  // As Window::view() sets it
 }
