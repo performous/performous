@@ -713,6 +713,7 @@ namespace {
 			using httplib::ws::ReadResult;
 			std::uint64_t const connection = ++m_connections;
 			std::string const peer = ws.request().remote_addr;
+			// Reading waits this long at most, so that the checks and pings below the messages get their turn
 			ws.set_read_timeout(0, 100'000);
 			std::optional<std::size_t> slot;
 			std::string name, message;
@@ -729,8 +730,10 @@ namespace {
 				auto const result = ws.read(message);
 				auto const now = nowUs();
 				if (result == ReadResult::Fail || message.size() > kMaxMessage) break;
+				// Connected without saying hello: not one of our pages
 				if (!slot && now - start > kHelloUs) break;
 				if (result == ReadResult::Text || result == ReadResult::Binary) heard = now;
+				// A text message. Its fields can be missing or of any type: this may be anyone on the network
 				if (result == ReadResult::Text) {
 					auto const m = nlohmann::json::parse(message, nullptr, false);
 					std::string const type = m.is_object() && m.contains("t") && m["t"].is_string() ? m["t"].get<std::string>() : "";
@@ -775,6 +778,7 @@ namespace {
 						SpdLogger::debug(LogSystem::WEBSERVER, "Web microphone {} page: {}", *slot + 1, printable(text("msg").substr(0, 500)));
 					}
 				} else if (result == ReadResult::Binary && slot) {
+					// A pitch packet, ignored unless its length is right for the number of frames it says it has
 					auto const* b = reinterpret_cast<unsigned char const*>(message.data());
 					auto u32 = [b](std::size_t o) { return std::uint32_t{b[o]} | std::uint32_t{b[o + 1]} << 8 | std::uint32_t{b[o + 2]} << 16 | std::uint32_t{b[o + 3]} << 24; };
 					std::size_t const n = message.size() >= 8 ? (std::size_t{b[2]} | std::size_t{b[3]} << 8) : 0;
@@ -791,6 +795,7 @@ namespace {
 						}
 					}
 				}
+				// Every time round, message or not: has this phone gone silent, or lost its slot?
 				if (now - heard > kSilentUs) {
 					SpdLogger::info(LogSystem::WEBSERVER, "Web microphone at {}: nothing for {} s", peer, kSilentUs / 1'000'000);
 					break;
@@ -807,10 +812,12 @@ namespace {
 					refuse("This microphone has gone from Performous", false);
 					break;
 				}
+				// The page answers these, which measures the round trip and shows that it is still there
 				if (now >= nextPing) {
 					ws.send(nlohmann::json{{"t", "ping"}, {"id", ++pings}, {"t1", now}}.dump());
 					nextPing = now + kPingUs;
 				}
+				// How the connection has done since the last time, for the page's Pitch popup and the log
 				if (now >= nextStats) {
 					double const seconds = static_cast<double>(now - nextStats + kStatsUs) / 1e6;
 					double const fps = static_cast<double>(frames) / seconds, rttMs = static_cast<double>(rttUs) / 1000.0;
