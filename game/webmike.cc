@@ -53,6 +53,9 @@ namespace {
 	constexpr std::int64_t kStaleUs = 250'000;
 	/// A phone that sends nothing (not even a pong) for this long is gone
 	constexpr std::int64_t kSilentUs = 4'000'000;
+	/// Reading from a phone waits this long at most. (Not written out in handle(): CodeQL takes the ' in a number for
+	/// the start of a character, and then misses the function's comments)
+	constexpr long kReadUs = 100'000;
 	/// The phones are pinged this often: they give up on a connection without pings for 3 s
 	constexpr std::int64_t kPingUs = 500'000;
 	constexpr std::int64_t kStatsUs = 5'000'000;
@@ -713,8 +716,8 @@ namespace {
 			using httplib::ws::ReadResult;
 			std::uint64_t const connection = ++m_connections;
 			std::string const peer = ws.request().remote_addr;
-			// Reading waits this long at most, so that the checks and pings below the messages get their turn
-			ws.set_read_timeout(0, 100'000);
+			// Reading waits only briefly, so that the checks and pings below the messages get their turn
+			ws.set_read_timeout(0, kReadUs);
 			std::optional<std::size_t> slot;
 			std::string name, message;
 			std::int64_t const start = nowUs();
