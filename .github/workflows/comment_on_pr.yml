@@ -16,9 +16,9 @@ jobs:
       - name: Comment on PR
         uses: actions/github-script@v9
         with:
-          # This snippet is public-domain, taken from
+          # This snippet is public-domain, originally taken from
           # https://github.com/oprypin/nightly.link/blob/master/.github/workflows/pr-comment.yml
-          # and modified to allow comments on external PRs
+          # and modified with various changes over the years
           script: |
             async function upsertComment(owner, repo, issue_number, purpose, body) {
               const {data: comments} = await github.rest.issues.listComments(
@@ -58,11 +58,78 @@ jobs:
             if (!artifacts.length) {
               return core.error(`No artifacts found`);
             }
-            let body = `Download the artifacts for this pull request:\n`;
-            for (const art of artifacts) {
-              body += `\n* [${art.name}.zip](https://nightly.link/${owner}/${repo}/actions/artifacts/${art.id}.zip)`;
+            // Escape Markdown special characters in artifact names, otherwise
+            // things like "~name~" get rendered as strikethrough text.
+            const escapeMarkdown = (text) => text.replace(/([\\`*_{}\[\]()#+\-.!|~>])/g, '\\$1');
+            let body = `## Download the artifacts for this pull request\n`;
+
+            // Set up a regex that matches a standardized format with the OS/distro
+            // first, and the version and/or build type after
+            // (e.g. ubuntu_24.04, linux_appimage, macos_x86_64_12.0, windows_msys-w64),
+            // so this single filter groups them all.
+            // The regex allows hyphens and underscores so buildtype names like
+            // msys-w64 and macos_x86_64_12.0 match.
+            const SELF_LABELLING = /-([a-z]+)_[a-z0-9._-]+\.[a-z0-9_-]+$/i;
+            // Fallback heading for artifacts that match no OS string such as logs.
+            const OTHER = 'Other artifacts';
+
+            const link = (art) =>
+              `* [${escapeMarkdown(art.name)}.zip](https://nightly.link/${owner}/${repo}/actions/artifacts/${art.id}.zip)`;
+
+            // Determine each artifact's OS group once, then sort by it so the
+            // groups appear in alphabetical order of the OS/distro name, and
+            // within each group by artifact name. Artifacts that match no OS
+            // string (Other) always appear last.
+            const groups = new Map();
+            const sorted = artifacts
+              // Map each artifact to an object containing the artifact and its OS/distro group.
+              .map((art) => {
+                // Capture the OS/distro family and store it in group 1.
+                const self = art.name.match(SELF_LABELLING);
+
+                // Use the OS/distro as the display name. If the name
+                // matches no OS string, fall back to OTHER so it gets grouped
+                // at the end.
+                const os = self
+                  ? self[1].charAt(0).toUpperCase() + self[1].slice(1).toLowerCase()
+                  : OTHER;
+
+                // Pair the artifact with its Os/distro
+                return {art, os};
+              })
+              // Sort the artifacts so that the OS/distro groups are in alphabetical order, 
+              // and within each group the artifacts are sorted by name.
+              .sort((a, b) => {
+                // Flag whether each artifact falls into the OTHER bucket.
+                const aOther = a.os === OTHER;
+                const bOther = b.os === OTHER;
+                // If only one of the two is OTHER, sort it after the other so
+                // the Other bucket ends up last (1 = a comes after b).
+                if (aOther !== bOther) {
+                  return aOther ? 1 : -1;
+                }
+                // Neither (or both) are OTHER: order by OS/distro name first,
+                // then break ties by artifact name so each group is alphabetical.
+                return a.os.localeCompare(b.os) || a.art.name.localeCompare(b.art.name);
+              });
+            // Walk the sorted artifacts and push each into its group bucket.
+            // Because the sort already grouped same-OS artifacts together, the
+            // Map keys are created in the desired display order.
+            for (const {art, os} of sorted) {
+              if (!groups.has(os)) {
+                groups.set(os, []);
+              }
+              groups.get(os).push(art);
             }
-            body += `  \n\nThis service is provided by [nightly.link](https://github.com/oprypin/nightly.link). These artifacts will expire in 90 days and will not be available for download after that time.`;
+
+            // Generate the comment body
+            for (const [os, items] of groups) {
+              body += `\n### ${os}\n`;
+              for (const art of items) {
+                body += `${link(art)}\n`;
+              }
+            }
+            body += `\n---\nThis service is provided by [nightly.link](https://github.com/oprypin/nightly.link). These artifacts will expire in 90 days and will not be available for download after that time.`;
             core.info("Review thread message body:", body);
             await upsertComment(owner, repo, pr.number,
               "nightly-link", body);

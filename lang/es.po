@@ -3,8 +3,8 @@ msgstr ""
 "Project-Id-Version: Performous\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-23 10:54+0100\n"
-"PO-Revision-Date: 2026-12-23 10:54+0100\n"
-"Last-Translator: Arjan Speiard | Asgard Sings! <arjan.spieard@gmail.com>\n"
+"PO-Revision-Date: 2026-12-26 11:39-0300\n"
+"Last-Translator: Gregorio Litenstein <g.litenstein@gmail.com>\n"
 "Language-Team: \n"
 "Language: es_ES\n"
 "MIME-Version: 1.0\n"
@@ -13,7 +13,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Poedit-KeywordsList: _;translate_noop;_n:1,2\n"
 "X-Poedit-Basepath: .\n"
-"X-Generator: Poedit 3.3.2\n"
+"X-Generator: Poedit 3.10\n"
 "X-Poedit-SearchPath-0: ../game\n"
 "X-Poedit-SearchPath-1: ../data\n"
 
@@ -43,14 +43,14 @@ msgstr "Gráficos"
 #. name: graphic
 #: ../data/config/schema.xml:24
 msgid "Configure rendering and video settings."
-msgstr "Configurar las opciones de vídeo y gráficos."
+msgstr "Configurar las opciones de gráficos y vídeo."
 
 #. Audio Devices
 #. Setup microphones and playback.
 #. name: AudioDevices
 #: ../data/config/schema.xml:28
 msgid "Audio Devices"
-msgstr "Dispositivos de Audio"
+msgstr "Dispositivos de Sonido"
 
 #. Audio Devices
 #. Setup microphones and playback.
@@ -130,7 +130,7 @@ msgstr "Modo karaoke"
 #. value: 0
 #: ../data/config/schema.xml:71
 msgid "Hide pitch wave, notes and scoring."
-msgstr "Oculta el sonido captado, las notas y la puntuación."
+msgstr "Oculta las ondas y notas de sonido, y la puntuación."
 
 #. Difficulty
 #. Game difficulty.
@@ -193,7 +193,7 @@ msgstr "Penalización por fallos en instrumentos"
 #. value: true
 #: ../data/config/schema.xml:62
 msgid "Deduct points when missing notes on instrument and dance tracks."
-msgstr "Resta puntos al fallar notas en las pistas de instrumentos y de baile."
+msgstr "Resta puntos al fallar notas en las pistas de instrumentos o baile."
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
@@ -220,7 +220,7 @@ msgstr "Modo asiático"
 #. value: 0
 #: ../data/config/schema.xml:70
 msgid "Lyric highlight style"
-msgstr "Estilo para resaltar letras"
+msgstr "Destacado de letras"
 
 #. Autoplay
 #. Keep playing random songs after the playlist is empty.
@@ -247,7 +247,7 @@ msgstr "Seguir reproduciendo canciones al azar una vez acabada la playlist."
 #. value: true
 #: ../data/config/schema.xml:78
 msgid "Pitch waves"
-msgstr "Sonido captado"
+msgstr "Tonos captados"
 
 #. Pitch waves
 #. Enable singing pitch display (when not in karaoke mode).
@@ -256,7 +256,7 @@ msgstr "Sonido captado"
 #. value: true
 #: ../data/config/schema.xml:79
 msgid "Enable singing pitch display (when not in karaoke mode)."
-msgstr "Muestra el tono correspondiente al sonido captado por el micrófono (fuera del modo karaoke)."
+msgstr "Muestra el tono del sonido captado por el micrófono (fuera del modo karaoke)."
 
 #. Theme
 #. Name of the theme to use.
@@ -274,7 +274,7 @@ msgstr "Tema"
 #. value: 1337
 #: ../data/config/schema.xml:86
 msgid "Name of the theme to use."
-msgstr "Nombre (o ruta absoluta) del tema a usar."
+msgstr "Nombre del tema a usar."
 
 #. Playlist screen timeout
 #. How long it will take before the next song in the playlist starts automatically.
@@ -292,7 +292,7 @@ msgstr "Tiempo entre canciones"
 #. value: 15
 #: ../data/config/schema.xml:91
 msgid "How long it will take before the next song in the playlist starts automatically."
-msgstr "El tiempo que pasará antes que Performous inicie la siguiente canción en forma automática."
+msgstr "Tiempo antes que inicie la siguiente canción en forma automática."
 
 #. Song results timeout
 #. How long the scores will be displayed for after finishing a song.
@@ -319,7 +319,7 @@ msgstr "Tiempo a mostrar el marcador, una vez terminada una canción."
 #. value: 2000
 #: ../data/config/schema.xml:100
 msgid "High-score Minimum"
-msgstr "Puntuación mínima para el récord"
+msgstr "Puntuación mínima para un récord"
 
 #. High-score Minimum
 #. The minimum score that is elgible for recording.
@@ -346,7 +346,7 @@ msgstr "Récords por canción"
 #. value: 16
 #: ../data/config/schema.xml:106
 msgid "How many high-scores are kept for each song, track and difficulty. Once the list is full, only a better score can enter it. 0 keeps every score above the minimum. Lowering it removes no saved score."
-msgstr "Cuántos récords se guardan para cada canción, pista y dificultad. Cuando la lista está llena, solo puede entrar una puntuación mejor. 0 guarda todas las puntuaciones por encima del mínimo. Reducir este valor no elimina ninguna puntuación guardada."
+msgstr "Cuántos récords se guardan por canción, pista y dificultad. Cuando se llena, solo admite récords mejores. 0 guarda todas sobre el mínimo. Reducir este valor no elimina ninguna puntuación guardada."
 
 #. High-score timeout
 #. How long the high-scores screen will wait for input before going to the next song.
@@ -364,7 +364,7 @@ msgstr "Duración de tablero de puntuaciones"
 #. value: 5
 #: ../data/config/schema.xml:111
 msgid "How long the high-scores screen will wait for input before going to the next song."
-msgstr "Tiempo a mostrar puntajes máximos (sin interacción) antes de la siguiente canción."
+msgstr "Tiempo máximo a mostrar récords antes de la siguiente canción."
 
 #. Language
 #. Language to show Performous in
@@ -409,7 +409,7 @@ msgstr "Define cómo se mostrarán la fecha y la hora."
 #. value: 0
 #: ../data/config/schema.xml:141
 msgid "Disabled"
-msgstr "Deshabilitado"
+msgstr "Desactivado"
 
 #. Webserver access
 #. Define if you want to control performous remotely with web interface (requires restart).
@@ -418,7 +418,7 @@ msgstr "Deshabilitado"
 #. value: 0
 #: ../data/config/schema.xml:142
 msgid "Localhost "
-msgstr "Solo este equipo (localhost) "
+msgstr "Localhost"
 
 #. Webserver access
 #. Define if you want to control performous remotely with web interface (requires restart).
@@ -472,7 +472,7 @@ msgstr "Diferencia entre mayúsculas y minúsculas al ordenar alfabéticamente."
 #. value: 8000
 #: ../data/config/schema.xml:155
 msgid "Webserver port"
-msgstr "Puerto del servidor"
+msgstr "Puerto de la interfaz web"
 
 #. Webserver port
 #. Port to use for the webserver. Choose one that is not used by other applications.
@@ -490,7 +490,7 @@ msgstr "Puerto para la interfaz web. Elige uno que no esté en uso por otras apl
 #. value: 8001
 #: ../data/config/schema.xml:161
 msgid "Webserver fallback port"
-msgstr "Puerto de respaldo"
+msgstr "Puerto secundario"
 
 #. Webserver fallback port
 #. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
@@ -562,7 +562,7 @@ msgstr "Automática (2,5 octavas)"
 #. value: 0
 #: ../data/config/schema.xml:173
 msgid "Notegraph Scaling"
-msgstr "Escala del gráfico de notas"
+msgstr "Escala Musical"
 
 #. Notegraph Scaling
 #. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
@@ -634,7 +634,7 @@ msgstr "Percusión usa modo pro (Toms no son platillos)."
 #. value: true
 #: ../data/config/schema.xml:189
 msgid "Keyboard as dance pad"
-msgstr "Teclado como pad de baile"
+msgstr "Teclado como alfombra de baile"
 
 #. Keyboard as dance pad
 #. Enable keyboard as dance pad.
@@ -782,7 +782,7 @@ msgstr "Regex para filtrar dispositivos MIDI. Por defecto se usan todos los disp
 #. type: string_list
 #: ../data/config/schema.xml:266
 msgid "Word Collation"
-msgstr "Comparación al ordenar"
+msgstr "Palabras ignoradas"
 
 #. Word Collation
 #. Words that should be ignored when sorting.
@@ -1116,9 +1116,9 @@ msgstr "Modo prueba de rendimiento"
 #: ../data/config/schema.xml:353
 msgid "Framerate limit of 100 FPS is removed and the game instead renders at full speed. FPS values are printed to console. Please note that the display drivers may still limit the rendering speed to the screen refresh rate."
 msgstr ""
-"Elimina el límite de 100 cuadros por segundo (FPS) y el juego se ejecuta a la máxima velocidad.\n"
-" Los valores de FPS son impresos en la consola. Nótese que los controladores de la tarjeta gráfica\n"
-" podrían de todos modos limitar la velocidad a la tasa de refresco de la pantalla."
+"Elimina el límite de 100 FPS y el juego se ejecuta a la máxima velocidad.\n"
+" Los FPS son impresos en la consola. Los driver de video podrían\n"
+" de todos modos limitar la velocidad a la tasa de refresco de la pantalla."
 
 #. Audio/controller latency
 #. Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing.
@@ -1202,7 +1202,7 @@ msgstr "Latencia de ida y vuelta"
 #: ../data/config/schema.xml:381
 msgid "Affects singing only. The time it takes for Performous playback to reach your speakers, fly to the microphone and all the way back until Performous captures and analyzes it. While performing, press Ctrl+S for synth mode and adjust with 'Ctrl + -' or 'Ctrl + ='."
 msgstr ""
-"Afecta sólo el canto Es el tiempo que le lleva a Performous reproducir el sonido a través de tus altavoces, viajar hasta el micrófono y de vuelta otra vez para que Performous lo capture y analice.\n"
+"Afecta sólo el canto. Es el tiempo que le toma a Performous entre reproducir el sonido por los altavoces, captarlo por el micrófono y analizarlo\n"
 "Mientras juegas, presiona Ctrl+S para activar el modo sintetizador, y a continuación ajústalo con ‘Ctrl + -‘ o ‘Ctrl + =‘."
 
 #. Audio/controller latency
@@ -1212,7 +1212,7 @@ msgstr ""
 #. value: 0.08
 #: ../data/config/schema.xml:386
 msgid "Audio/controller latency"
-msgstr "Latencia audio/controlador"
+msgstr "Latencia audio/controles"
 
 #. Audio/controller latency
 #. Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing.
@@ -1222,7 +1222,8 @@ msgstr "Latencia audio/controlador"
 #: ../data/config/schema.xml:387
 msgid "Affects instruments and dancing only. The total of USB (guitar or dance pad) latency combined with audio output latency. Adjust so that you can hit the notes best when playing by ear (not looking on screen). Use 'Ctrl + [' or 'Ctrl + ]' to adjust while performing."
 msgstr ""
-"Afecta sólo a los instrumentos y al baile. La latencia total de los USB (guitarras o alfombrillas de baile) combinada con la latencia de salida del sonido. Ajústala de forma que aciertes el mayor número de notas\n"
+"Afecta sólo a los instrumentos y al baile. La latencia total de los USB (instrumentos o alfombras de baile) más la latencia de reproducción.\n"
+"Ajústala de forma que aciertes el mayor número de notas\n"
 "cuando juegas de oído (sin mirar a la pantalla). Utiliza ‘Ctrl + [‘ o ‘Ctrl + ]’ durante el juego para ajustar estos valores."
 
 #. Audio devices
@@ -1232,7 +1233,7 @@ msgstr ""
 #. hidden: true
 #: ../data/config/schema.xml:394
 msgid "Audio devices"
-msgstr "Dispositivos de audio"
+msgstr "Dispositivos de sonido"
 
 #. Audio devices
 #. List of audio devices to try.
@@ -1277,7 +1278,7 @@ msgstr "Volumen de la música"
 #. value: 90
 #: ../data/config/schema.xml:407
 msgid "The ingame music volume. Values above 90 are not recommended as distortion may occur."
-msgstr "Volumen de la música durante el juego. Valores por encima de 90 no son recomendables ya que pueden distorcionar el sonido."
+msgstr "Volumen de la música durante el juego. Valores por encima de 90 no son recomendables ya que pueden distorsionar el sonido."
 
 #. Failure volume
 #. The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!
@@ -1296,7 +1297,7 @@ msgstr "Volumen de fallo"
 #: ../data/config/schema.xml:413
 msgid "The ingame fail sound volume. Values above 90 are not recommended as distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!"
 msgstr ""
-"Volumen de los sonidos de error. No se recomiendan valores sobre 90, ya que pueden causar distorción.\n"
+"Volumen de los sonidos de error. No se recomiendan valores sobre 90, ya que pueden causar distorsión.\n"
 "11 es más que 10, pero estos llegan a 100. eso es 89 más fuerte!"
 
 #. Missed note volume (Kids)
@@ -1306,7 +1307,7 @@ msgstr ""
 #. value: 0
 #: ../data/config/schema.xml:418
 msgid "Missed note volume (Kids)"
-msgstr "Volumen tras fallar una nota (Niños)"
+msgstr "Volumen al fallar notas (Niños)"
 
 #. Missed note volume (Kids)
 #. Track volume level after missing a note on Kids difficulty for instruments.
@@ -1315,7 +1316,7 @@ msgstr "Volumen tras fallar una nota (Niños)"
 #. value: 0
 #: ../data/config/schema.xml:419
 msgid "Track volume level after missing a note on Kids difficulty for instruments."
-msgstr "Volumen de la pista tras fallar una nota en la dificultad Niños para instrumentos."
+msgstr "Volumen de la pista de instrumento tras fallar notas en la dificultad Niños."
 
 #. Missed note volume (Easy)
 #. Track volume level after missing a note on Easy difficulty for instruments.
@@ -1324,7 +1325,7 @@ msgstr "Volumen de la pista tras fallar una nota en la dificultad Niños para in
 #. value: 0
 #: ../data/config/schema.xml:424
 msgid "Missed note volume (Easy)"
-msgstr "Volumen tras fallar una nota (Fácil)"
+msgstr "Volumen al fallar notas (Fácil)"
 
 #. Missed note volume (Easy)
 #. Track volume level after missing a note on Easy difficulty for instruments.
@@ -1333,7 +1334,7 @@ msgstr "Volumen tras fallar una nota (Fácil)"
 #. value: 0
 #: ../data/config/schema.xml:425
 msgid "Track volume level after missing a note on Easy difficulty for instruments."
-msgstr "Volumen de la pista tras fallar una nota en la dificultad Fácil para instrumentos."
+msgstr "Volumen de la pista de instrumento al fallar una nota en la dificultad Fácil."
 
 #. Missed note volume (Medium)
 #. Track volume level after missing a note on Medium difficulty for instruments.
@@ -1342,7 +1343,7 @@ msgstr "Volumen de la pista tras fallar una nota en la dificultad Fácil para in
 #. value: 0
 #: ../data/config/schema.xml:430
 msgid "Missed note volume (Medium)"
-msgstr "Volumen tras fallar una nota (Media)"
+msgstr "Volumen al fallar notas (Media)"
 
 #. Missed note volume (Medium)
 #. Track volume level after missing a note on Medium difficulty for instruments.
@@ -1351,7 +1352,7 @@ msgstr "Volumen tras fallar una nota (Media)"
 #. value: 0
 #: ../data/config/schema.xml:431
 msgid "Track volume level after missing a note on Medium difficulty for instruments."
-msgstr "Volumen de la pista tras fallar una nota en la dificultad Media para instrumentos."
+msgstr "Volumen de la pista de instrumento al fallar una nota en la dificultad Media."
 
 #. Missed note volume (Hard)
 #. Track volume level after missing a note on Hard difficulty for instruments.
@@ -1360,7 +1361,7 @@ msgstr "Volumen de la pista tras fallar una nota en la dificultad Media para ins
 #. value: 0
 #: ../data/config/schema.xml:436
 msgid "Missed note volume (Hard)"
-msgstr "Volumen tras fallar una nota (Difícil)"
+msgstr "Volumen al fallar notas (Difícil)"
 
 #. Missed note volume (Hard)
 #. Track volume level after missing a note on Hard difficulty for instruments.
@@ -1369,7 +1370,7 @@ msgstr "Volumen tras fallar una nota (Difícil)"
 #. value: 0
 #: ../data/config/schema.xml:437
 msgid "Track volume level after missing a note on Hard difficulty for instruments."
-msgstr "Volumen de la pista tras fallar una nota en la dificultad Difícil para instrumentos."
+msgstr "Volumen de la pista de instrumento al fallar una nota en la dificultad Difícil."
 
 #. Missed note volume (Expert)
 #. Track volume level after missing a note on Expert difficulty for instruments.
@@ -1378,7 +1379,7 @@ msgstr "Volumen de la pista tras fallar una nota en la dificultad Difícil para 
 #. value: 0
 #: ../data/config/schema.xml:442
 msgid "Missed note volume (Expert)"
-msgstr "Volumen tras fallar una nota (Experto)"
+msgstr "Volumen al fallar notas (Experto)"
 
 #. Missed note volume (Expert)
 #. Track volume level after missing a note on Expert difficulty for instruments.
@@ -1387,7 +1388,7 @@ msgstr "Volumen tras fallar una nota (Experto)"
 #. value: 0
 #: ../data/config/schema.xml:443
 msgid "Track volume level after missing a note on Expert difficulty for instruments."
-msgstr "Volumen de la pista tras fallar una nota en la dificultad Experto para instrumentos."
+msgstr "Volumen de la pista de instrumento al fallar una nota en la dificultad Experto."
 
 #. Microphone pass-through
 #. Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen.
@@ -1423,7 +1424,7 @@ msgstr "Amplificar el micrófono"
 #. value: 0
 #: ../data/config/schema.xml:452
 msgid "Send captured singing voice to speakers. Singing Only: just during a song or on the practice screen, not in menus or on the score screen."
-msgstr "Envía el sonido capturado por el micrófono a los parlantes. Solo al cantar: solo durante una canción o en la pantalla de práctica, no en los menús ni en la pantalla de puntuación."
+msgstr "Reproducir el sonido capturado por el micrófono. Solo al cantar: solo durante una canción o en la pantalla de práctica, no en los menús ni en la pantalla de puntuación."
 
 #. Pass-through volume ratio
 #. How much voice is amplified compared to the music.
@@ -1518,7 +1519,7 @@ msgstr "Carpetas de canciones"
 #. type: string_list
 #: ../data/config/schema.xml:497
 msgid "Where to recursively look for songs. DATADIR at the beginning means all Performous data folders."
-msgstr "Dónde buscar canciones de forma recursiva (con subcarpetas). DATADIR al comienzo significa todas las carpetas de datos de Performous."
+msgstr "Rutas donde buscar canciones (de forma recursiva). DATADIR al comienzo significa todas rutas de datos de Performous."
 
 #. Show hidden folders
 #. When true the screen 'Paths' will also show hidden folders.
@@ -1596,7 +1597,7 @@ msgstr "juego;canción;música;baile;karaoke;micrófono;sonido;cantar;"
 
 #: ../game/configitem.cc:184
 msgid "Enabled"
-msgstr "Habilitado"
+msgstr "Activado"
 
 #: ../game/configitem.cc:189
 msgid "{:d} items"
@@ -1842,7 +1843,7 @@ msgstr "¡De vuelta al juego!"
 
 #: ../game/instrumentgraph.cc:63
 msgid "Save for a bug report"
-msgstr "Guardar para un informe de error"
+msgstr "Guardar para un reporte de error"
 
 #: ../game/instrumentgraph.cc:63
 msgid ""
@@ -1850,7 +1851,7 @@ msgid ""
 "can be attached to a bug report"
 msgstr ""
 "Guarda esta partida para poder\n"
-"adjuntarla a un informe de error"
+"adjuntarla a un reporte de error"
 
 #: ../game/instrumentgraph.cc:64
 msgid "Rejoin"
@@ -1898,7 +1899,7 @@ msgstr "Aceptable"
 
 #: ../game/main.cc:118
 msgid "Loading audio samples..."
-msgstr "Cargando muestras de audio..."
+msgstr "Cargando pistas de sonido…"
 
 #: ../game/main.cc:133
 msgid "Creating screens..."
@@ -2172,7 +2173,7 @@ msgid ""
 msgstr ""
 "Parece que tienes alguna configuración manual incompatible con esta interfaz de usuario.\n"
 "Guardando estas opciones sobreescribirás cualquier configuración existente de dispositivos\n"
-"de audio. Tus otros cambios en la configuración también se guardarán."
+"de sonido. Tus otros cambios en la configuración también se guardarán."
 
 #: ../game/screen_audiodevices.cc:177
 msgid "- Unassigned -"
@@ -2181,7 +2182,7 @@ msgstr "- Sin asignar -"
 #: ../game/screen_audiodevices.cc:199
 msgid "Use arrow keys to configure. Hit Enter/Start to save and test or Esc/Select to cancel. Ctrl + R to reset defaults"
 msgstr ""
-"Usa las flechas para cambiar la configuración. Presiona Enter/Start para guardar, y Test o Esc/Select para cancelar.\n"
+"Usa las flechas para cambiar la configuración. Presiona Enter/Start para guardar, y Esc/Select para cancelar.\n"
 "Ctrl+R para restablecer la configuración"
 
 #: ../game/screen_audiodevices.cc:204
@@ -2305,7 +2306,7 @@ msgstr "¡{0} ha conseguido {1} puntos!"
 
 #: ../game/screen_players.cc:172
 msgid "Change player with arrow keys."
-msgstr "Usas las fechas para cambiar de jugador."
+msgstr "Usas las flechas para cambiar de jugador."
 
 #: ../game/screen_players.cc:172
 msgid "Name:"
@@ -2502,7 +2503,7 @@ msgstr "   Comenzar automáticamente"
 
 #: ../game/screen_sing.cc:639 ../game/screen_sing.cc:651
 msgid "   Remember to wait for grading!"
-msgstr "   Recuerda esperar para ser evaluado!"
+msgstr "   Recuerda esperar las puntuaciones!"
 
 #: ../game/screen_sing.cc:641
 msgid "   Prepare for the next song!"
@@ -2518,15 +2519,15 @@ msgstr "La canción no se pudo cargar correctamente. Por favor, revisa qué le o
 
 #: ../game/screen_songs.cc:311
 msgid "Sorry, no songs match the search!"
-msgstr "¡Sin canciones que satisfagan la búsqueda!"
+msgstr "¡Ninguna canción para la búsqueda!"
 
 #: ../game/screen_songs.cc:314
 msgid "Sorry, no songs match the filter!"
-msgstr "¡Sin canciones que satisfagan la búsqueda!"
+msgstr "¡Ninguna canción para este filtro!"
 
 #: ../game/screen_songs.cc:317
 msgid "No songs found!"
-msgstr "¡No se encontraron canciones!"
+msgstr "¡No encontramos canciones!"
 
 #: ../game/screen_songs.cc:318
 msgid "Visit performous.org for free songs"
