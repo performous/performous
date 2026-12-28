@@ -29,13 +29,13 @@ jobs:
             triplet: x64-windows-release
             cache-key: win64-vcpkg
             preset: windows-x64-debinfo
-            artifact-suffix: msvc
+            artifact-suffix: windows_msvc
           - arch: arm64
             runner: windows-11-arm
             triplet: arm64-windows-release
             cache-key: win-arm64-vcpkg
             preset: windows-arm64-debinfo
-            artifact-suffix: msvc-arm64
+            artifact-suffix: windows_msvc-arm64
     steps:
       - name: Checkout Git
         id: checkout_git
@@ -426,8 +426,8 @@ jobs:
         run: |
           cd "${{ env.workpath }}/performous/build"
           "${{ env.workpath }}/msys64/clang64/bin/cpack.exe" -G NSIS64 -DCPACK_MINGW_SYSTEM_PREFIX="${{ env.workpath }}/msys64/clang64" -DCPACK_NSIS_EXECUTABLE="${{ env.workpath }}/msys64/clang64/bin/makensis.exe" -DCMAKE_BUILD_TYPE="RelWithDebInfo" --verbose
-          MASTER_ARTIFACT_FILENAME="Performous-master[${{ inputs.package_complete_version }}]-msys-w64.exe"
-          ARTIFACT_FILENAME="Performous-${{ inputs.package_complete_version }}-msys-w64.exe"
+          MASTER_ARTIFACT_FILENAME="Performous-master[${{ inputs.package_complete_version }}]-windows_msys-w64.exe"
+          ARTIFACT_FILENAME="Performous-${{ inputs.package_complete_version }}-windows_msys-w64.exe"
           powershell -command "Copy-Item \$(Get-ChildItem -Filter '*win64.exe').Name '${MASTER_ARTIFACT_FILENAME}'"
           powershell -command "Rename-Item \$(Get-ChildItem -Filter '*win64.exe').Name -NewName '${ARTIFACT_FILENAME}'"
           powershell -command "echo ('ARTIFACT_PATH=${{ env.workpath }}/performous/build/${ARTIFACT_FILENAME}') >> \$env:GITHUB_ENV"
