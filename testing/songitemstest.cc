@@ -1,10 +1,10 @@
 #include "common.hh"
 
 #include "game/configuration.hh"
-#include "game/libxml++.hh"
 #include "game/song.hh"
 #include "game/songitems.hh"
 #include "game/unicode.hh"
+#include "game/xml.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -34,10 +34,10 @@ namespace {
 
 		/// Loads the song elements of a database file
 		static SongItems load(std::string const& elements) {
-			xmlpp::DomParser parser;
-			parser.parse_memory("<songs>" + elements + "</songs>");
+			pugi::xml_document doc;
+			EXPECT_TRUE(xml::loadString(doc, "<songs>" + elements + "</songs>"));
 			SongItems items;
-			items.load(parser.get_document()->get_root_node()->find("song"));
+			items.load(xml::selectNodes(doc.document_element(), "song"));
 			return items;
 		}
 
@@ -48,11 +48,11 @@ namespace {
 
 		/// Saves the items and loads them into a fresh list, as closing and starting the game does
 		static SongItems restart(SongItems& items) {
-			xmlpp::Document doc;
-			auto* root = doc.create_root_node("songs");
+			pugi::xml_document doc;
+			auto root = xml::createRootElement(doc, "songs");
 			items.save(root);
 			SongItems reloaded;
-			reloaded.load(root->find("song"));
+			reloaded.load(xml::selectNodes(root, "song"));
 			return reloaded;
 		}
 
@@ -172,18 +172,18 @@ TEST_F(UnitTest_SongItems, SavedBrokenFlagLoadsBack) {
 }
 
 TEST_F(UnitTest_SongItems, LoadRefusesASongWithoutId) {
-	xmlpp::DomParser parser;
-	parser.parse_memory(R"(<songs><song artist="Queen" title="Radio Ga Ga"/></songs>)");
+	pugi::xml_document doc;
+	ASSERT_TRUE(xml::loadString(doc, R"(<songs><song artist="Queen" title="Radio Ga Ga"/></songs>)"));
 	SongItems items;
-	EXPECT_THROW(items.load(parser.get_document()->get_root_node()->find("song")), SongItemsException);
+	EXPECT_THROW(items.load(xml::selectNodes(doc.document_element(), "song")), SongItemsException);
 }
 
 TEST_F(UnitTest_SongItems, LoadKeepsTheSavedSortingForm) {
 	// load() used to sort the saved "A Team,The" a second time, into "Team,The,A" (#992)
-	xmlpp::DomParser parser;
-	parser.parse_memory(R"(<songs><song id="4" artist="Ed Sheeran" title="A Team,The"/></songs>)");
+	pugi::xml_document doc;
+	ASSERT_TRUE(xml::loadString(doc, R"(<songs><song id="4" artist="Ed Sheeran" title="A Team,The"/></songs>)"));
 	SongItems items;
-	items.load(parser.get_document()->get_root_node()->find("song"));
+	items.load(xml::selectNodes(doc.document_element(), "song"));
 	EXPECT_EQ(items.lookup(SongId{4}), std::optional<std::string>("Ed Sheeran - A Team,The"));
 	EXPECT_EQ(items.lookup(*makeSong("Ed Sheeran", "The A Team")), std::optional<SongId>(4));
 }
@@ -296,14 +296,14 @@ TEST_F(UnitTest_SongItems, SaveWritesTheOriginalArtistAndTitle) {
 	// Performous 1.3.1 sorts artist and title when it loads them, so the original name is also what it expects
 	SongItems items;
 	items.addSong(makeSong("The Beatles", "Yesterday"));
-	xmlpp::Document doc;
-	auto* root = doc.create_root_node("songs");
+	pugi::xml_document doc;
+	auto root = xml::createRootElement(doc, "songs");
 	items.save(root);
-	auto const songs = root->find("song");
+	auto const songs = xml::selectNodes(root, "song");
 	ASSERT_EQ(songs.size(), 1u);
-	auto const& element = dynamic_cast<xmlpp::Element&>(*songs.front());
-	EXPECT_EQ(element.get_attribute("artist")->get_value(), "The Beatles");
-	EXPECT_EQ(element.get_attribute("title")->get_value(), "Yesterday");
+	auto const& element = songs.front();
+	EXPECT_EQ(xml::findAttribute(element, "artist"), std::optional<std::string>("The Beatles"));
+	EXPECT_EQ(xml::findAttribute(element, "title"), std::optional<std::string>("Yesterday"));
 }
 
 TEST_F(UnitTest_SongItems, OldDatabaseStillFindsItsSongs) {

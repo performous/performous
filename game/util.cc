@@ -134,7 +134,7 @@ bool isASCII(char c) {
 	return static_cast<unsigned char>(c) >= 32 || std::isspace(static_cast<unsigned char>(c));
 }
 
-bool isText(const std::string& text, size_t bytesToCheck) {
+bool isText(std::string_view text, std::size_t bytesToCheck) {
 	bytesToCheck = std::min(bytesToCheck, text.size());
 	for (size_t i = 0; i < bytesToCheck; ++i) {
 		if (isSingleByteCharacter(text[i])) {

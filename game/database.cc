@@ -1,9 +1,9 @@
 #include "database.hh"
 
 #include "configuration.hh"
-#include "libxml++.hh"
 #include "fs.hh"
 #include "i18n.hh"
+#include "xml.hh"
 
 #include <iostream>
 #include <string>
@@ -22,14 +22,15 @@ namespace {
 	/// Loads the entries one by one, so that a bad entry is left out instead of stopping the load:
 	/// save() writes only what was loaded, so every entry after a bad one would be lost for good.
 	/// @return how many entries were left out
-	template <typename List> unsigned loadEach(List& list, xmlpp::NodeSet const& nodes, std::string_view what, fs::path const& filename) {
+	template <typename List> unsigned loadEach(List& list, xml::NodeSet const& nodes, std::string_view what, fs::path const& filename) {
 		unsigned skipped = 0;
 		for (auto const& node: nodes) {
 			try {
-				list.load(xmlpp::NodeSet{node});
-			} catch (std::exception const& e) {
+				list.load(xml::NodeSet{node});
+			}
+			catch (std::exception const& e) {
 				++skipped;
-				SpdLogger::error(LogSystem::DATABASE, "Left out a bad {} entry at line {} of {}: {}", what, node->get_line(), filename, e.what());
+				SpdLogger::error(LogSystem::DATABASE, "Left out a bad {} entry at line {} of {}: {}", what, xml::lineNumber(filename, node), filename, e.what());
 			}
 		}
 		return skipped;
@@ -54,44 +55,60 @@ namespace {
 }
 
 void Database::load() {
-	if (!exists(m_filename)) return;
+	if (!exists(m_filename)) {
+		return;
+	}
 	bool bad = false;
 	try {
-		xmlpp::DomParser domParser(m_filename.string());
-		xmlpp::Node* nodeRoot = domParser.get_document()->get_root_node();
+		pugi::xml_document doc;
+		auto const result = xml::loadFile(doc, m_filename);
+		if (!result) {
+			throw std::runtime_error(xml::parseError(result));
+		}
 		unsigned skipped = 0;
-		skipped += loadEach(m_players, nodeRoot->find("/performous/players/player"), "player", m_filename);
-		skipped += loadEach(m_songs, nodeRoot->find("/performous/songs/song"), "song", m_filename);
-		skipped += loadEach(m_hiscores, nodeRoot->find("/performous/hiscores/hiscore"), "hiscore", m_filename);
+		skipped += loadEach(m_players, xml::selectNodes(doc, "/performous/players/player"), "player", m_filename);
+		skipped += loadEach(m_songs, xml::selectNodes(doc, "/performous/songs/song"), "song", m_filename);
+		skipped += loadEach(m_hiscores, xml::selectNodes(doc, "/performous/hiscores/hiscore"), "hiscore", m_filename);
 		bad = skipped > 0;
 		auto const merged = m_songs.mergeDuplicates();
-		for (auto const& [from, to]: merged)
+		for (auto const& [from, to]: merged) {
 			m_hiscores.moveScores(from, to);
-		if (!merged.empty())
+		}
+		if (!merged.empty()) {
 			SpdLogger::notice(LogSystem::DATABASE, "Merged {} duplicate songs and moved their hiscores (#992).", merged.size());
+		}
 		SpdLogger::info(LogSystem::DATABASE, "Loaded {} players, {} songs, and {} hiscores from {}.", m_players.count(), m_songs.size(), m_hiscores.size(), m_filename);
-	} catch (std::exception const& e) {
+	}
+	catch (std::exception const& e) {
 		bad = true;
 		SpdLogger::error(LogSystem::DATABASE, "Error loading file={}, error={}", m_filename, e.what());
 	}
-	if (bad) backupBadDatabase(m_filename);
+	if (bad) {
+		backupBadDatabase(m_filename);
+	}
 }
 
 void Database::save() {
 	try {
 		create_directories(m_filename.parent_path());
-		fs::path tmp = m_filename.string() + ".tmp";
+		fs::path const tmp = m_filename.string() + ".tmp";
 		{
-			xmlpp::Document doc;
-			auto nodeRoot = doc.create_root_node("performous");
-			m_players.save(xmlpp::add_child_element(nodeRoot, "players"));
-			m_songs.save(xmlpp::add_child_element(nodeRoot, "songs"));
-			m_hiscores.save(xmlpp::add_child_element(nodeRoot, "hiscores"));
-			doc.write_to_file_formatted(tmp.string(), "UTF-8");
+			pugi::xml_document doc;
+			auto nodeRoot = xml::createRootElement(doc, "performous");
+			auto playersNode = xml::addChildElement(nodeRoot, "players");
+			auto songsNode = xml::addChildElement(nodeRoot, "songs");
+			auto hiscoresNode = xml::addChildElement(nodeRoot, "hiscores");
+			m_players.save(playersNode);
+			m_songs.save(songsNode);
+			m_hiscores.save(hiscoresNode);
+			if (!xml::saveFile(doc, tmp)) {
+				throw std::runtime_error("Failed to save " + tmp.string());
+			}
 		}
 		rename(tmp, m_filename);
 		SpdLogger::info(LogSystem::DATABASE, "Saved {} players, {} songs, and {} hiscores to {}.", m_players.count(), m_songs.size(), m_hiscores.size(), m_filename);
-	} catch (std::exception const& e) {
+	}
+	catch (std::exception const& e) {
 		SpdLogger::error(LogSystem::DATABASE, "Error saving file={}, error={}.", m_filename, e.what());
 		return;
 	}

@@ -352,3 +352,28 @@ TEST_F(UnitTest_Configuration, savedStringListReplacesTheSchemaList) {
 	read(R"(<entry name="test/strings" type="string_list"><stringvalue>saved</stringvalue></entry>)", userMode);
 	EXPECT_EQ((ConfigItem::StringList{"saved"}), config.at("test/strings").sl());
 }
+
+TEST_F(UnitTest_Configuration, schemaLoadsMenuUiAndHiddenAttributes) {
+	read(R"(
+		<menu>
+			<entry name="audio"><short>Audio</short><long>Audio settings</long></entry>
+		</menu>
+		<entry name="audio/volume" type="int" value="50">
+			<limits min="0" max="100" step="5"/>
+			<ui unit="%" multiplier="1"/>
+			<short>Volume</short>
+			<long>Output volume</long>
+		</entry>
+		<entry name="audio/secret" type="bool" value="true" hidden="true"/>
+	)", schemaMode);
+
+	ASSERT_EQ(configMenu.size(), 1u);
+	EXPECT_EQ(configMenu[0].name, "audio");
+	EXPECT_EQ(configMenu[0].shortDesc, "Audio");
+	EXPECT_EQ(configMenu[0].longDesc, "Audio settings");
+	ASSERT_EQ(configMenu[0].items.size(), 1u);
+	EXPECT_EQ(configMenu[0].items[0], "audio/volume");
+	EXPECT_EQ(config.at("audio/volume").m_unit, "%");
+	EXPECT_EQ(std::get<int>(config.at("audio/volume").m_multiplier), 1);
+	EXPECT_TRUE(config.at("audio/secret").b());
+}

@@ -2,7 +2,7 @@
 
 #include "game/configuration.hh"
 #include "game/hiscore.hh"
-#include "game/libxml++.hh"
+#include "game/xml.hh"
 
 #include <stdexcept>
 #include <string>
@@ -42,9 +42,9 @@ namespace {
 
 		/// Loads the hiscore elements of an XML document, as Database::load() does
 		static void load(Hiscore& hiscore, std::string const& elements) {
-			xmlpp::DomParser parser;
-			parser.parse_memory("<performous><hiscores>" + elements + "</hiscores></performous>");
-			hiscore.load(parser.get_document()->get_root_node()->find("/performous/hiscores/hiscore"));
+			pugi::xml_document doc;
+			ASSERT_TRUE(xml::loadString(doc, "<performous><hiscores>" + elements + "</hiscores></performous>"));
+			hiscore.load(xml::selectNodes(doc, "/performous/hiscores/hiscore"));
 		}
 
 	private:
@@ -264,11 +264,11 @@ TEST_F(UnitTest_Hiscore, SavedScoresLoadBackTheSame) {
 	saved.addHiscore({9000, alice, song, easy, "vocals", std::chrono::seconds(1600000000)});
 	saved.addHiscore({6000, bob, song, hard, "guitar", std::chrono::seconds(1700000000)});
 
-	xmlpp::Document doc;
-	auto* root = doc.create_root_node("hiscores");
+	pugi::xml_document doc;
+	auto root = xml::createRootElement(doc, "hiscores");
 	saved.save(root);
 	Hiscore loaded;
-	loaded.load(root->find("hiscore"));
+	loaded.load(xml::selectNodes(root, "hiscore"));
 
 	ASSERT_EQ(loaded.size(), 2u);
 	auto const easyScores = loaded.queryHiscore(std::nullopt, song, "");

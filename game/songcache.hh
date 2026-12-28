@@ -18,7 +18,7 @@ namespace SongCache {
 	/// Bump it whenever Song::toCacheJson or Song(json) change, and whenever a parser change alters what it leaves in a
 	/// song's header (e.g. a parser fix): otherwise songs cached by the old code keep their old header.
 	/// Version 1 was the unversioned array that older versions write to songs.json.
-	constexpr int FORMAT_VERSION = 2;
+	constexpr int FORMAT_VERSION = 3;
 
 	/// A file that looked like a song file (e.g. any *.txt) but that the parser rejected: skipped until it changes,
 	/// rather than read and rejected again on every start.

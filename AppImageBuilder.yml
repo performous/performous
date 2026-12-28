@@ -37,7 +37,6 @@ AppDir:
       - libfontconfig1
       - libgcc-s1
       - libglib2.0-0
-      - libglibmm-2.4-1v5
       - libicu74
       - libjpeg8
       - libopenblas0
@@ -55,7 +54,7 @@ AppDir:
       - libstdc++6
       - libswresample4
       - libswscale7
-      - libxml++2.6-2v5
+      - libpugixml1v5
       - libcrypt1
       - libnsl2
       - libwebp7

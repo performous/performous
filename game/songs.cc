@@ -4,12 +4,12 @@
 #include "fs.hh"
 #include "i18n.hh"
 #include "json.hh"
-#include "libxml++.hh"
 #include "log.hh"
 #include "platform.hh"
 #include "profiler.hh"
 #include "song.hh"
 #include "songcache.hh"
+#include "xml.hh"
 
 #include "songorder/artist_song_order.hh"
 #include "songorder/creator_song_order.hh"
@@ -445,37 +445,49 @@ Song const& Songs::current() const try {
 
 namespace {
 	/// folder: where the song list goes; the link is made in its covers folder, and named in the list relative to it
-	void dumpCover(xmlpp::Element* song, Song const& s, size_t num, fs::path const& folder) {
+	void dumpCover(pugi::xml_node& song, Song const& s, std::size_t num, fs::path const& folder) {
 		try {
 			if (exists(s.cover)) {
 				std::string const coverlink = fmt::format("covers/{:04d}{}", num, s.cover.extension().string());
 				fs::path const link = folder / coverlink;
-				if (fs::is_symlink(link)) fs::remove(link);
+				if (fs::is_symlink(link)) {
+					fs::remove(link);
+				}
 				create_symlink(s.cover, link);
-				xmlpp::set_first_child_text(xmlpp::add_child_element(song, "cover"), coverlink);
+				auto coverNode = xml::addChildElement(song, "cover");
+				xml::setText(coverNode, coverlink);
 			}
-		} catch (std::exception& e) {
+		}
+		catch (std::exception& e) {
 			SpdLogger::error(LogSystem::SONGS, "Error setting cover image for song={}({}). Exception={}", s.str(), s.path, e.what());
 		}
 	}
 
 	template<typename SongCollection>
 	void dumpXML(SongCollection const& svec, std::string const& filename) {
-		xmlpp::Document doc;
-		xmlpp::Element* songlist = doc.create_root_node("songlist");
-		songlist->set_attribute("size", std::to_string(svec.size()));
-		for (size_t i = 0; i < svec.size(); ++i) {
+		pugi::xml_document doc;
+		auto songlist = xml::createRootElement(doc, "songlist");
+		xml::setAttribute(songlist, "size", std::to_string(svec.size()));
+		for (std::size_t i = 0; i < svec.size(); ++i) {
 			Song const& s = *svec[i];
-			xmlpp::Element* song = xmlpp::add_child_element(songlist, "song");
-			song->set_attribute("num", std::to_string(i + 1));
-			xmlpp::Element* collate = xmlpp::add_child_element(song, "collate");
-			xmlpp::set_first_child_text(xmlpp::add_child_element(collate, "artist"), s.collateByArtist);
-			xmlpp::set_first_child_text(xmlpp::add_child_element(collate, "title"), s.collateByTitle);
-			xmlpp::set_first_child_text(xmlpp::add_child_element(song, "artist"), s.artist);
-			xmlpp::set_first_child_text(xmlpp::add_child_element(song, "title"), s.title);
-			if (!s.cover.empty()) dumpCover(song, s, i + 1, fs::path(filename).parent_path());
+			auto song = xml::addChildElement(songlist, "song");
+			xml::setAttribute(song, "num", std::to_string(i + 1));
+			auto collate = xml::addChildElement(song, "collate");
+			auto collateArtist = xml::addChildElement(collate, "artist");
+			auto collateTitle = xml::addChildElement(collate, "title");
+			auto artist = xml::addChildElement(song, "artist");
+			auto title = xml::addChildElement(song, "title");
+			xml::setText(collateArtist, s.collateByArtist);
+			xml::setText(collateTitle, s.collateByTitle);
+			xml::setText(artist, s.artist);
+			xml::setText(title, s.title);
+			if (!s.cover.empty()) {
+				dumpCover(song, s, i + 1, fs::path(filename).parent_path());
+			}
 		}
-		doc.write_to_file_formatted(filename, "UTF-8");
+		if (!xml::saveFile(doc, filename)) {
+			throw std::runtime_error("Unable to save " + filename);
+		}
 	}
 }
 

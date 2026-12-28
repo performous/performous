@@ -3,8 +3,8 @@
 #include "game/configuration.hh"
 #include "game/database.hh"
 #include "game/fs.hh"
-#include "game/libxml++.hh"
 #include "game/song.hh"
+#include "game/xml.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -63,8 +63,11 @@ namespace {
 
 		/// Counts the elements of the saved file at an XPath, e.g. how many hiscores are left
 		std::size_t countSaved(std::string const& xpath) const {
-			xmlpp::DomParser parser(file().string());
-			return parser.get_document()->get_root_node()->find(xpath).size();
+			pugi::xml_document doc;
+			if (!xml::loadFile(doc, file())) {
+				return 0;
+			}
+			return xml::selectNodes(doc, xpath).size();
 		}
 
 	private:

@@ -58,7 +58,7 @@ set(GAME_SOURCES
 	"../game/guitarengine.cc"
 	"../game/hiscore.cc"
 	"../game/image.cc"
-	"../game/libxml++-impl.cc"
+	"../game/xml.cc"
 	"../game/log.cc"
 	"../game/microphones.cc"
 	"../game/musicalscale.cc"
@@ -120,9 +120,9 @@ if(GTest_FOUND)
 	find_package(ICU 65 REQUIRED uc data i18n io)
 	target_link_libraries(performous_test PRIVATE ICU::uc ICU::data ICU::i18n ICU::io)
 
-	find_package(LibXML++ REQUIRED)
-	target_include_directories(performous_test SYSTEM PRIVATE ${LibXML++_INCLUDE_DIRS})
-	target_link_libraries(performous_test PRIVATE ${LibXML++_LIBRARIES})
+	find_package(PugiXML REQUIRED)
+	target_include_directories(performous_test SYSTEM PRIVATE ${PugiXML_INCLUDE_DIRS})
+	target_link_libraries(performous_test PRIVATE ${PugiXML_LIBRARIES})
 
 	target_link_libraries(performous_test PRIVATE ced) # Found or built by game/CMakeLists.txt
 

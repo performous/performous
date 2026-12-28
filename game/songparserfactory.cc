@@ -33,8 +33,8 @@ std::unique_ptr<ISongParser> SongParserFactory::create(Song& song) const {
 		throw SongParserException(song, "Does not look like a song file (binary)");
 	}
 
-	if (XmlSongParser::check(raw.str())) {
-		song.type = Song::Type::XML; // XMLPP should deal with encoding so we don't have to.
+	if (XmlSongParser::check(utf8)) {
+		song.type = Song::Type::XML; // XmlSongParser handles the encoding declared in the XML header.
 		return std::make_unique<XmlSongParser>(raw.str());
 	}
 	// SM has to come first as it's very similar in structure to TXT and thus it's possible for SM songs to be erroneously categorized as TXT songs.
