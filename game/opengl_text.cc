@@ -1,6 +1,7 @@
 #include "opengl_text.hh"
 
 
+#include "configuration.hh"
 #include "fs.hh"
 #include "graphic/text_renderer.hh"
 #include "graphic/lyrics_color_trans.hh"
@@ -221,7 +222,7 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 		return;
 	}
 
-	const float spacing = lyrics ? 1.1f : 1.0f;
+	const float spacing = (lyrics && config["game/Textstyle"].ui() == 1) ? 1.035f : 1.0f;
 	const float lastRatio = m_opengl_text.back()->getWidth() / totalLogicalWidth;
 
 	auto calcSpan = [&](XScreenPos w) -> XScreenPos {

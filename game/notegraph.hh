@@ -22,6 +22,8 @@ class NoteGraph {
 	 * @param players reference to the list of singing Players
 	 */
 	void draw(Window&, double time, Database const& database, Position position = NoteGraph::Position::FULLSCREEN);
+	
+	Dimensions dimensions;
 
   private:
 	/// draw notebars
@@ -47,7 +49,7 @@ class NoteGraph {
 	Notes::const_iterator m_songit;
 	double m_time;
 	YScreenPos m_baseY;
-	float m_max, m_min, m_noteUnit;
+	float m_max = 0.f, m_min = 0.f, m_noteUnit = 0.f;
 	XScreenPos m_baseX;
 	const NoteGraphScalerPtr m_scaler;
 };

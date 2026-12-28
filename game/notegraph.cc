@@ -7,8 +7,6 @@
 #include "graphic/color_trans.hh"
 #include "graphic/transform.hh"
 
-Dimensions dimensions; // Make a public member variable
-
 NoteGraph::NoteGraph(VocalTrack const& vocal, NoteGraphScalerPtr const& scaler):
   m_vocal(vocal),
   m_notelines(findFile("notelines.svg")), m_wave(findFile("wave.svg")),
@@ -86,25 +84,25 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 	}
 	switch(position) {
 		case NoteGraph::Position::FULLSCREEN:
-			dimensions.stretch(1.0f, 0.50f).center();
+			dimensions.fitOutside(1.0f, 0.50f).center().middle();
 			break;
 		case NoteGraph::Position::TOP:
-			dimensions.stretch(1.0f, 0.32f).bottom(0.0f);
+			dimensions.fitOutside(1.0f, 0.32f).top(-0.45f).middle();
 			break;
 		case NoteGraph::Position::BOTTOM:
-			dimensions.stretch(1.0f, 0.32f).top(0.0f);
+			dimensions.fitOutside(1.0f, 0.32f).bottom(0.45f).middle();
 			break;
 		case NoteGraph::Position::LEFT:
-			dimensions.stretch(0.50f, 0.50f).center().left(-0.5f);
+			dimensions.fitOutside(0.50f, 0.50f).center().left(-0.45f);
 			break;
 		case NoteGraph::Position::RIGHT:
-			dimensions.stretch(0.50f, 0.50f).center().right();
+			dimensions.fitOutside(0.50f, 0.50f).center().right(0.45f);
 			break;
 	}
 	m_max = static_cast<float>(m_nlTop.get() + 7.0f);
 	m_min = static_cast<float>(m_nlBottom.get() - 7.0f);
+	m_noteUnit = -dimensions.h().rawValue() / std::max(48.0f * dimensions.h().rawValue(), m_max - m_min) * 1.25f;
 	m_baseY = -0.5f * (m_min + m_max) * m_noteUnit + dimensions.yc();
-	m_noteUnit = -dimensions.h().rawValue() / std::max(48.0f * dimensions.h().rawValue(), m_max - m_min);
 	m_baseX = baseLine - m_time * pixUnit + dimensions.xc();  // FIXME: Moving in X direction requires additional love (is b0rked now, keep it centered at zero)
 
 	// Fading notelines handing
@@ -143,8 +141,13 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 }
 
 void NoteGraph::drawNotes(Window& window) {
-	// Draw note lines
-	m_notelines.draw(window, Dimensions().stretch(dimensions.w(), (m_max - m_min - 13.0f) * m_noteUnit).middle(dimensions.xc()).center(dimensions.yc()), TexCoords(0.0f, (-m_min - 7.0f) / 12.0f, 1.0f, (-m_max + 6.0f) / 12.0f));
+	// Draw note lines, m_noteUnit is negative to account for the mismatch between pitch and screen coordinates. Here we're doing a double negative, so it's positive again and we get  real height.
+	m_notelines.dimensions.stretch(dimensions.w(), (m_max - m_min - 13.0f) * -m_noteUnit).middle(dimensions.xc()).center(dimensions.yc());
+
+	//x1 = 0.0f, y1 = top of the scale, x2=1.0f, y2 = bottom of the scale.
+	TexCoords tex{0.0f, (-m_max + 6.0f) / 12.0f, 1.0f, (-m_min - 7.0f) / 12.0f};
+
+	m_notelines.draw(window, m_notelines.dimensions, tex);
 
 	// Draw notes
 	for (auto it = m_songit; it != m_vocal.notes.end() && it->begin < m_time - (baseLine - 0.5f) / pixUnit; ++it) {

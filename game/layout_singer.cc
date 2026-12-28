@@ -124,29 +124,27 @@ void LayoutSinger::draw(Window& window, double time, PositionMode position) {
 
 	// Draw the lyrics
 	if (!m_hideLyrics) {
-		float linespacing = 0.0f;
 		Dimensions pos;
+		pos.fixedHeight(0.045f);
+		YScreenPos linespacing = pos.h() * 1.2f;
 		switch(position) {
 			case LayoutSinger::PositionMode::FULL:
 				if(config["game/karaoke_mode"].ui() >= 2) {
-					pos.center(0.0f);
+					pos.center(-0.1f);
 				} else {
-					pos.screenBottom(-0.07f);
+					pos.screenBottom(-0.1f);
 				}
-				linespacing = 0.04f;
 				break;
 			case LayoutSinger::PositionMode::TOP:
-				pos.center(-0.06f);
-				linespacing = 0.04f;
+				pos.top(m_noteGraph.dimensions.y2() - 0.06f);
 				break;
 			case LayoutSinger::PositionMode::BOTTOM:
-				pos.screenBottom(-0.07f);
-				linespacing = 0.04f;
+				pos.top(m_noteGraph.dimensions.y2() - 0.06f);
 				break;
 			case LayoutSinger::PositionMode::LEFT:
 			case LayoutSinger::PositionMode::RIGHT:
-				pos.screenBottom(-0.1f);
-				linespacing = 0.06f;
+				pos.screenBottom(-0.3f);
+				linespacing *= 1.2f;
 				break;
 		}
 		bool dirty;
@@ -166,7 +164,7 @@ void LayoutSinger::draw(Window& window, double time, PositionMode position) {
 		if (m_theme.get()) // if there is a theme, draw the lyrics with it
 		{
 			for (size_t i = 0; i < m_lyrics.size(); ++i, pos.move(0.0f, linespacing)) {
-				pos.move(0.0f, static_cast<float>(m_lyrics[i].extraspacing.get() * linespacing));
+				pos.move(0.0f, static_cast<float>(m_lyrics[i].extraspacing.get() * linespacing.rawValue()));
 				if (i == 0)
 					m_lyrics[0].draw(window, m_theme->lyrics_now, time, pos);
 				else if (i == 1)
