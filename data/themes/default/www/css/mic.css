@@ -15,7 +15,7 @@
 html, body { height: 100%; margin: 0; }
 body {
   display: flex; flex-direction: column; align-items: center;
-  height: 100vh; height: 100dvh; overflow: hidden;
+  height: 100%; height: 100dvh; overflow: hidden;  /* Not 100vh: it reaches behind the browser's toolbar */
   padding: env(safe-area-inset-top) 12px calc(14px + env(safe-area-inset-bottom));
   background: var(--paper); color: var(--ink);
   font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -35,7 +35,10 @@ body {
 #knob { fill: var(--panel); stroke: var(--ink); stroke-width: 4; transition: transform .18s cubic-bezier(.3, 1.4, .6, 1); }
 #mic.on #knob { transform: translateY(-24px); }
 /* Live: the colour Performous shows this microphone in (--mine, set on welcome), so that the singer knows it */
-#mic.live #track { fill: var(--mine, var(--ok)); }
+#mic .mine { flood-color: var(--mine, var(--ok)); }
+#trackColour { visibility: hidden; }
+#mic.live #trackColour { visibility: visible; }
+#mic.live #track { fill: transparent; }
 #mic.connecting #track { fill: var(--wait); animation: pulse 1.2s ease-in-out infinite; }
 #mic.error #track { fill: var(--bad); }
 @keyframes pulse { 50% { opacity: .45; } }
@@ -43,7 +46,7 @@ body {
 #status { margin: 2px 0 12px; color: var(--dim); font-size: 15px; text-align: center; min-height: 1.4em; }
 
 /* ---- The buttons under it ---- */
-#buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#buttons { display: flex; gap: 8px 6px; flex-wrap: wrap; justify-content: center; }
 .pill {
   font: 600 15px system-ui, sans-serif; font-size: min(15px, 3.8vw); color: var(--ink); background: var(--panel);
   border: 2.5px solid var(--ink); border-radius: 999px; padding: 9px 13px; cursor: pointer;
@@ -81,6 +84,7 @@ li::before { font-weight: 800; min-width: 1em; }
 li.ok::before { content: "✓"; color: var(--ok); }
 li.bad::before { content: "✗"; color: var(--bad); }
 li.wait::before { content: "…"; color: var(--wait); }
+li.warn::before { content: "!"; color: var(--wait); }
 .label { grid-column: 2; }
 .detail { grid-column: 2 / 4; color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
 .retry { grid-column: 3; font-size: 13px; padding: 2px 10px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }
@@ -93,14 +97,19 @@ input { font: inherit; color: inherit; background: var(--paper); border: 2px sol
   width: 100%; aspect-ratio: 1; padding: 0; border: 2px solid var(--ink); border-radius: 50%; cursor: pointer;
   box-shadow: none;
 }
-.swatches button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 3px; }
+.swatches canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+/* The ring round the chosen one: a border, as Samsung Internet's dark mode hides an outline of this colour */
+.swatches button { position: relative; }
+.swatches button[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: -8px; border: 3px solid var(--ink); border-radius: 50%;
+}
 .swatches button:focus-visible { outline: 3px dashed var(--ink); outline-offset: 3px; }
 #colourNote:empty { display: none; }
 .row.end { justify-content: flex-end; margin: 0; }
 #setupName { width: 100%; }
 #bigNote { font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
 #level { height: 10px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 6px 0 10px; }
-#level div { height: 100%; width: 0; background: var(--mine, var(--ok)); }
+#level div { height: 100%; width: 0; background: var(--ok); filter: url(#mineFill); }
 #trace { width: 100%; height: 150px; border: 2px solid var(--ink); border-radius: 12px; display: block; }
 #log { font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 #early, noscript p { margin: 8px 0 0; text-align: center; font-size: 14px; }

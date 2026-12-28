@@ -175,6 +175,8 @@ and passes connections on to Performous. This is for people already comfortable 
 | It worked before, but not today | The computer's address may have changed. Scan the QR code again. |
 
 The buttons under the microphone on the page (**Browser**, **Session**, **Pitch** and **Log**) show what is working and what is not.
+A red ✗ there means that the microphone cannot work. A **!** in a list is only a warning, for example that this browser cannot
+keep the screen on.
 
 ## The Web Mike folder
 

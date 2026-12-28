@@ -25,6 +25,10 @@ if(SELF_BUILT_HTTPLIB STREQUAL "ALWAYS")
 	# cpp-httplib is fetched from upstream (yhirose) rather than the
 	# SELF_BUILT_GIT_BASE mirror: the project ships no patches of its own
 	# and the performous fork is stale (last tag v0.10.7).
+	# Only its header is used: nothing of it is to be installed along with
+	# Performous, and a prebuilt library found by an earlier run is forgotten.
+	set(HTTPLIB_INSTALL OFF)
+	unset(HttpLib_LIBRARY CACHE)
 	libfetch_git_pkg(HttpLib
 		REPOSITORY https://github.com/yhirose/cpp-httplib.git
 		REFERENCE  ${HttpLib_GIT_VERSION}

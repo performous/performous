@@ -19,40 +19,41 @@ function showLog() { $('log').textContent = logLines.join('\n'); }
 // ---------- Popups ----------
 
 let openSheet = null;
-function open(id) {
-  close(true);
+function openPopup(id) {
+  closePopup(true);
   openSheet = $(id);
   openSheet.classList.add('open');
   if (id === 'logSheet') showLog();
   (openSheet.querySelector('.close') || openSheet.querySelector('input'))?.focus();
 }
 // The first-time prompt, closed any way, keeps what it shows (finishSetup closes it with force)
-function close(force = false) {
+function closePopup(force = false) {
   if (!openSheet) return;
   if (openSheet.id === 'setupSheet' && !force) { finishSetup(); return; }
   openSheet.classList.remove('open');
   openSheet = null;
 }
-document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => open(b.dataset.open); });
+document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => openPopup(b.dataset.open); });
 document.querySelectorAll('.sheet').forEach((s) => {
-  s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('.close')) close(); });
+  s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('.close')) closePopup(); });
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePopup(); });
 
 // ---------- Check lists ----------
 
-// A row: a tick, a cross or an ellipsis, the label, a detail, and a Retry button when retrying could help
+// A row: its state, the label, a detail, and a Retry button when retrying could help. The states: 'ok'; 'wait'; 'bad', the
+// microphone cannot work without it; 'warn', it can, so neither the buttons' badges nor the microphone show it as a failure
 function setItem(li, state, detail, retry) {
   li.className = state;
   const label = document.createElement('span');
   label.className = 'label';
   label.textContent = li.dataset.label;
   li.replaceChildren(label);
-  if (retry && state === 'bad') {
+  if (retry && (state === 'bad' || state === 'warn')) {
     const b = document.createElement('button');
     b.className = 'pill retry';
     b.textContent = 'Retry';
-    b.onclick = () => { close(); refused = false; switchOn(); };
+    b.onclick = () => { closePopup(); refused = false; switchOn(); };
     li.append(b);
   }
   if (detail) { const s = document.createElement('span'); s.className = 'detail'; s.textContent = detail; li.append(s); }
@@ -73,10 +74,12 @@ function setBadge(id, state) {
 // ---------- Browser checks ----------
 
 const report = { t: 'checks', ua: navigator.userAgent, page: location.protocol, checks: {} };
-function check(name, ok, detail = '') {
+let browserWorks = true;
+function check(name, ok, detail = '', needed = true) {
   report.checks[name] = ok;
-  item('checks', name, ok ? 'ok' : 'bad', detail);
-  setBadge('browserBadge', Object.values(report.checks).includes(false) ? 'bad' : 'ok');
+  item('checks', name, ok ? 'ok' : needed ? 'bad' : 'warn', detail);
+  if (needed && !ok) browserWorks = false;
+  setBadge('browserBadge', browserWorks ? 'ok' : 'bad');
   return ok;
 }
 
@@ -104,7 +107,7 @@ const AC = window.AudioContext || window.webkitAudioContext;
 check('Web Audio (AudioContext)', !!AC, AC && !window.AudioContext ? 'prefixed only: webkitAudioContext' : '');
 check('AudioWorklet', typeof AudioWorkletNode !== 'undefined');
 check('WebSocket', typeof WebSocket !== 'undefined');
-check('BigInt and 64-bit DataView (pitch packets)', typeof BigInt === 'function' && typeof DataView.prototype.setBigInt64 === 'function');
+const bigInts = check('BigInt and 64-bit DataView (pitch packets)', typeof BigInt === 'function' && typeof DataView.prototype.setBigInt64 === 'function');
 
 // A pitch packet: u8 1, u8 1, u16 frames, u32 the first frame's number, then for each frame i64 µs, f32 Hz, f32 dB;
 // little-endian
@@ -121,9 +124,9 @@ function encodePitch(firstSeq, frames) {
 }
 const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 check('Pitch packets come out right',
-  hex(new Uint8Array(encodePitch(41, [{ us: 1000000, hz: 220, db: -30.5 }, { us: 1010000, hz: 0, db: -200 }]))) ===
+  bigInts && hex(new Uint8Array(encodePitch(41, [{ us: 1000000, hz: 220, db: -30.5 }, { us: 1010000, hz: 0, db: -200 }]))) ===
   '010102002900000040420f000000000000005c430000f4c150690f000000000000000000000048c3');
-check('Screen Wake Lock', 'wakeLock' in navigator, 'wakeLock' in navigator ? '' : 'the screen may turn off while singing');
+check('Screen Wake Lock', 'wakeLock' in navigator, 'wakeLock' in navigator ? '' : 'optional: without it, the screen may turn off while singing', false);
 postReport(report);
 
 // ---------- Session ----------
@@ -156,13 +159,28 @@ let palette = null;
 let setupColour = '';  // Picked in the first-time prompt; Performous's suggestion at first
 const colourName = (c) => Object.values(palette || {}).flat().find(([, hex]) => hex === c)?.[0] || c;
 
+// Fills a 1x1 canvas with a singer's colour ('' for none). They are the colours shown in the game, so they must look the
+// same in every theme, but Samsung Internet's dark mode darkens the colours in CSS and SVG, and ignores color-scheme.
+// It leaves canvases alone, and SVG floods (#mineFill in mic.html, for the switch and the level).
+function paint(canvas, hex) {
+  const g = canvas.getContext('2d');
+  g.clearRect(0, 0, 1, 1);
+  if (!hex) return;
+  g.fillStyle = hex;
+  g.fillRect(0, 0, 1, 1);
+}
+
 // Swatches in #<prefix>bright and #<prefix>pastel, which call pick(colour)
 function swatches(prefix, pick) {
   for (const [group, list] of Object.entries(palette)) {
     $(prefix + group).replaceChildren(...list.map(([name, hex]) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.style.background = hex;
+      b.style.background = hex;  // Behind the canvas, whose edge can be a fraction of a pixel short
+      const c = document.createElement('canvas');
+      c.width = c.height = 1;
+      paint(c, hex);
+      b.append(c);
       b.dataset.colour = hex;
       b.title = name;
       b.setAttribute('aria-label', name);
@@ -198,7 +216,7 @@ async function loadPalette() {
   mark('setup-', setupColour);
   $('sessionColours').hidden = $('setupColours').hidden = false;
   showColour();
-  if (!USE_NAMES && !chosen && !started) { open('setupSheet'); $('setupDone').focus(); }
+  if (!USE_NAMES && !chosen && !started) { openPopup('setupSheet'); $('setupDone').focus(); }
 }
 
 // The first time: a colour, once Performous has said which there are (loadPalette()); with USE_NAMES, a name too
@@ -212,10 +230,10 @@ function finishSetup() {
     kept(localStorage, 'webmike.name', $('name').value);
   }
   if (setupColour) choose(setupColour);
-  close(true);
+  closePopup(true);
   log(`first time: ${$('name').value}, ${setupColour || 'no colour'}`, false);
 }
-if (USE_NAMES && code && !kept(localStorage, 'webmike.name')) open('setupSheet');
+if (USE_NAMES && code && !kept(localStorage, 'webmike.name')) openPopup('setupSheet');
 loadPalette();
 
 function choose(hex) {
@@ -229,7 +247,7 @@ function given(c) {
   colour = isColour(c) ? c : '';
   if (colour) document.documentElement.style.setProperty('--mine', colour);
   else document.documentElement.style.removeProperty('--mine');
-  $('swatch').style.background = colour;
+  paint($('swatch'), colour);
   showColour();
 }
 function showColour() {
@@ -369,7 +387,7 @@ async function start() {
       wakeLock = await navigator.wakeLock.request('screen');
       step('Screen kept on', 'ok');
       wakeLock.onrelease = () => { wakeLock = null; log('wake lock released'); };
-    } catch (e) { step('Screen kept on', 'bad', `${e.name}: ${e.message}`); }
+    } catch (e) { step('Screen kept on', 'warn', `optional: the screen may turn off while singing (${e.name}: ${e.message})`); }
   }
 
   started = true;
@@ -543,8 +561,8 @@ render();
 
 // For testing with a headless browser: &autostart turns it on; &mutetest also mutes it 3 s later, and unmutes it
 // 3 s after that; &open=<popup id> opens a popup (for screenshots)
-const opening = location.hash.match(/open=(\w+)/);
-if (opening && $(opening[1])?.classList.contains('sheet')) open(opening[1]);
+const opening = [...document.querySelectorAll('.sheet')].find((sheet) => hashParts.includes('open=' + sheet.id));
+if (opening) openPopup(opening.id);
 if (hashParts.includes('autostart')) {
   switchOn();
   if (hashParts.includes('mutetest')) {

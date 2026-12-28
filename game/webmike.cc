@@ -288,17 +288,21 @@ namespace {
 	bool usable(std::string const& certPem) {
 		std::unique_ptr<BIO, decltype(&BIO_free)> bio(BIO_new_mem_buf(certPem.data(), static_cast<int>(certPem.size())), BIO_free);
 		std::unique_ptr<X509, decltype(&X509_free)> cert(PEM_read_bio_X509(bio.get(), nullptr, nullptr, nullptr), X509_free);
-		std::time_t renew = std::time(nullptr) + kRenewDays * 24 * 3600;
-		if (!cert || X509_cmp_time(X509_get0_notAfter(cert.get()), &renew) <= 0) return false;
-		char name[sizeof kCertName] = {};
-		X509_NAME_get_text_by_NID(X509_get_subject_name(cert.get()), NID_commonName, name, sizeof name);
-		return std::string(name) != kCertName || X509_check_ca(cert.get()) == 0;
+		int days = 0, seconds = 0;  // From now until it expires
+		if (!cert || !ASN1_TIME_diff(&days, &seconds, nullptr, X509_get0_notAfter(cert.get())) || days < kRenewDays) return false;
+		auto const* const subject = X509_get_subject_name(cert.get());
+		int const at = X509_NAME_get_index_by_NID(subject, NID_commonName, -1);
+		if (at < 0) return true;
+		auto const* const name = X509_NAME_ENTRY_get_data(X509_NAME_get_entry(subject, at));
+		std::string const text(reinterpret_cast<char const*>(ASN1_STRING_get0_data(name)), static_cast<std::size_t>(ASN1_STRING_length(name)));
+		return text != kCertName || X509_check_ca(cert.get()) == 0;
 	}
 
 	/// A new self-signed certificate for these names (subjectAltName: "IP:192.168.1.2,DNS:name.local")
 	Pem makeCertificate(std::string const& names) {
 		auto check = [](bool ok, char const* what) { if (!ok) throw std::runtime_error(std::string("making the certificate: ") + what); };
-		std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> key(EVP_EC_gen("P-256"), EVP_PKEY_free);
+		char const* const curve = "P-256";  // EVP_EC_gen is a macro that clang warns about when given a literal
+		std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> key(EVP_EC_gen(curve), EVP_PKEY_free);
 		check(!!key, "key");
 		std::unique_ptr<X509, decltype(&X509_free)> cert(X509_new(), X509_free);
 		check(!!cert && X509_set_version(cert.get(), X509_VERSION_3), "version");
@@ -309,9 +313,9 @@ namespace {
 		check(number && BN_to_ASN1_INTEGER(number.get(), X509_get_serialNumber(cert.get())), "serial");
 		check(X509_gmtime_adj(X509_getm_notBefore(cert.get()), -24 * 3600) && X509_gmtime_adj(X509_getm_notAfter(cert.get()), kCertDays * 24 * 3600), "dates");
 		check(X509_set_pubkey(cert.get(), key.get()), "public key");
-		X509_NAME* name = X509_get_subject_name(cert.get());
-		check(X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<unsigned char const*>(kCertName), -1, -1, 0)
-		  && X509_set_issuer_name(cert.get(), name), "name");
+		std::unique_ptr<X509_NAME, decltype(&X509_NAME_free)> name(X509_NAME_new(), X509_NAME_free);
+		check(name && X509_NAME_add_entry_by_txt(name.get(), "CN", MBSTRING_ASC, reinterpret_cast<unsigned char const*>(kCertName), -1, -1, 0)
+		  && X509_set_subject_name(cert.get(), name.get()) && X509_set_issuer_name(cert.get(), name.get()), "name");
 		// Not a certificate authority (CA:FALSE), so that its key can never vouch for another website
 		X509V3_CTX ctx;
 		X509V3_set_ctx_nodb(&ctx);

@@ -32,7 +32,7 @@ performous_werror = False
 include_feature_args = ["--enable-webcam", "--enable-midi", "--enable-webserver", "--build-tests"]
 include_feature_opts = ["AUTO", "ON", "OFF" ]
 
-find_dep_args = ["--internal-aubio", "--internal-ced", "--internal-json"]
+find_dep_args = ["--internal-aubio", "--internal-ced", "--internal-httplib", "--internal-json"]
 find_dep_opts = ["AUTO", "ALWAYS", "NEVER"]
 
 majorVer = None
@@ -399,6 +399,7 @@ Environment:
 	--cxx <path/to/compiler>  Change C compiler [default: /usr/bin/clang++]
 	--internal-aubio <auto | always | never>  Find previously installed aubio on system [default: auto]
 	--internal-ced <auto | always | never>  Find previously installed ced on system [default: auto]
+	--internal-httplib <auto | always | never>  Find previously installed cpp-httplib on system [default: auto]
 	--internal-json <auto | always | never>  Find previously installed nlohmann-json on system [default: auto]
 	-p <prefix>, --prefix <prefix>  Set prefix path for searching of libraries and headers. By default, the tool tries to detect whether MacPorts or Homebrew are installed and the prefix is set accordingly. Note: If both are installed, MacPorts is preferred unless --prefer-homebrew is passed.
 	(--prefer-macports | --prefer-homebrew)  Prefer either MacPorts or Homebrew. MacPorts is the recommended, CI-verified package manager. --prefer-homebrew requires --debug: dylib relinking/bundling and .dmg creation are not supported with Homebrew, only a plain debug build.
@@ -532,6 +533,7 @@ if __name__ == "__main__":
 		-DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=ON \
 		-DSELF_BUILT_AUBIO:STRING="{arguments['--internal-aubio'].upper()}" \
 		-DSELF_BUILT_CED:STRING="{arguments['--internal-ced'].upper()}" \
+		-DSELF_BUILT_HTTPLIB:STRING="{arguments['--internal-httplib'].upper()}" \
 		-DSELF_BUILT_JSON:STRING="{arguments['--internal-json'].upper()}" \
 		-DENABLE_MIDI:STRING="{arguments['--enable-midi'].upper()}" \
 		-DENABLE_WEBCAM:STRING="{arguments['--enable-webcam'].upper()}" \

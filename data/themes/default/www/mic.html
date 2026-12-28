@@ -30,6 +30,10 @@
     <pattern id="grille" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45 120 100)">
       <circle class="dot" cx="5.5" cy="5.5" r="2.3"/>
     </pattern>
+    <!-- Paints a shape in the singer's colour (--mine). Not a plain fill: see paint() in mic.js -->
+    <filter id="mineFill" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feFlood class="mine" result="colour"/><feComposite in="colour" in2="SourceAlpha" operator="in"/>
+    </filter>
     <clipPath id="headClip"><circle cx="120" cy="100" r="59"/></clipPath>
   </defs>
 
@@ -63,6 +67,7 @@
   <!-- The on/off switch -->
   <g id="switch" role="switch" tabindex="0" aria-checked="false" aria-label="Microphone on or off">
     <rect x="86" y="208" width="68" height="94" fill="transparent"/>
+    <rect id="trackColour" x="104" y="220" width="32" height="70" rx="16" filter="url(#mineFill)"/>
     <rect id="track" x="104" y="220" width="32" height="70" rx="16"/>
     <circle id="knob" cx="120" cy="267" r="12"/>
   </g>
@@ -89,7 +94,7 @@
     <header><h2 id="sessionTitle">Session</h2><button class="pill close" aria-label="Close">×</button></header>
     <div class="row">
       <input id="name" maxlength="24" size="12" aria-label="Name" hidden>
-      <span id="swatch" aria-hidden="true"></span>
+      <canvas id="swatch" width="1" height="1" aria-hidden="true"></canvas>
       <span class="small" id="welcome"></span>
     </div>
     <div role="group" aria-label="Colour" id="sessionColours" hidden>
