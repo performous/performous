@@ -141,8 +141,8 @@ TEST_F(UnitTest_Hiscore, LowScoreInAnEmptyListIsNotCelebrated) {
 
 TEST_F(UnitTest_Hiscore, GreatScoreInAnEmptyListIsCelebratedModestly) {
 	Hiscore hiscore;
-	EXPECT_NEAR(hiscore.celebration(7000, song, easy, "vocals"), 0.25f, 1e-5f);
-	EXPECT_NEAR(hiscore.celebration(8000, song, easy, "vocals"), 0.3f, 1e-5f);
+	EXPECT_NEAR(hiscore.celebration(7000, song, easy, "vocals"), 1.0f / 6.0f, 1e-5f);
+	EXPECT_NEAR(hiscore.celebration(8000, song, easy, "vocals"), 0.2f, 1e-5f);
 }
 
 TEST_F(UnitTest_Hiscore, PointsAboveTheFullScoreAddNoCelebration) {
@@ -155,7 +155,7 @@ TEST_F(UnitTest_Hiscore, TopScoreInAFullListIsCelebratedMost) {
 	for (unsigned i = 0; i < defaultLimit; ++i)
 		hiscore.addHiscore(3000 + 100 * i, alice, song, easy, "vocals");
 	EXPECT_EQ(hiscore.celebration(3000, song, easy, "vocals"), 0.0f);  // Not in the list
-	EXPECT_NEAR(hiscore.celebration(5000, song, easy, "vocals"), 0.85f, 1e-5f);
+	EXPECT_NEAR(hiscore.celebration(5000, song, easy, "vocals"), 0.9f, 1e-5f);
 	EXPECT_NEAR(hiscore.celebration(8000, song, easy, "vocals"), 1.0f, 1e-5f);
 }
 
@@ -164,7 +164,7 @@ TEST_F(UnitTest_Hiscore, LastPlaceInAFullListIsCelebratedALittle) {
 	hiscore.addHiscore(3900, alice, song, easy, "vocals");
 	for (unsigned i = 0; i + 1 < defaultLimit; ++i)
 		hiscore.addHiscore(6000, alice, song, easy, "vocals");
-	EXPECT_NEAR(hiscore.celebration(4000, song, easy, "vocals"), 0.14375f, 1e-5f);
+	EXPECT_NEAR(hiscore.celebration(4000, song, easy, "vocals"), 0.35f / 3.0f, 1e-5f);
 }
 
 TEST_F(UnitTest_Hiscore, CelebrationGrowsWithTheScoresBeaten) {
@@ -185,7 +185,7 @@ TEST_F(UnitTest_Hiscore, CelebrationOnlyCountsScoresOfTheSameList) {
 		hiscore.addHiscore(5000, alice, song, hard, "vocals");
 		hiscore.addHiscore(5000, alice, song, easy, "guitar");
 	}
-	EXPECT_NEAR(hiscore.celebration(7000, song, easy, "vocals"), 0.25f, 1e-5f);
+	EXPECT_NEAR(hiscore.celebration(7000, song, easy, "vocals"), 1.0f / 6.0f, 1e-5f);
 }
 
 TEST_F(UnitTest_Hiscore, CelebrationFollowsASmallerLimit) {
@@ -203,7 +203,7 @@ TEST_F(UnitTest_Hiscore, CelebrationWithoutALimitComparesWithTheBestScores) {
 		hiscore.addHiscore(7500, alice, song, easy, "vocals");
 	for (unsigned i = 0; i < defaultLimit; ++i)
 		hiscore.addHiscore(3000, alice, song, easy, "vocals");
-	EXPECT_NEAR(hiscore.celebration(7000, song, easy, "vocals"), 0.25f, 1e-5f);  // Beats only scores outside the best 16
+	EXPECT_NEAR(hiscore.celebration(7000, song, easy, "vocals"), 1.0f / 6.0f, 1e-5f);  // Beats only scores outside the best 16
 	EXPECT_NEAR(hiscore.celebration(8000, song, easy, "vocals"), 1.0f, 1e-5f);
 }
 
@@ -211,7 +211,7 @@ TEST_F(UnitTest_Hiscore, CelebrationWorksWithTheHighestMinimum) {
 	setMinimum(8000);
 	Hiscore hiscore;
 	EXPECT_EQ(hiscore.celebration(7999, song, easy, "vocals"), 0.0f);
-	EXPECT_NEAR(hiscore.celebration(8000, song, easy, "vocals"), 0.3f, 1e-5f);
+	EXPECT_NEAR(hiscore.celebration(8000, song, easy, "vocals"), 0.2f, 1e-5f);
 }
 
 // addHiscore

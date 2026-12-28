@@ -13,8 +13,8 @@ const unsigned Hiscore::MaximumScorePoints = 10000;
 namespace {
 	constexpr unsigned celebrationFullScore = 8000; ///< A score that experienced players hardly ever reach: more points add nothing
 	constexpr unsigned celebrationTableSize = 16; ///< Only this many of the best scores count, however many are kept
-	constexpr float celebrationScoreWeight = 0.3f;
-	constexpr float celebrationBeatenWeight = 0.7f;
+	constexpr float celebrationScoreWeight = 0.2f;
+	constexpr float celebrationBeatenWeight = 0.8f;
 	constexpr float celebrationMinimum = 0.1f; ///< Anything smaller is not worth celebrating
 }
 

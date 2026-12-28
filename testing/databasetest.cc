@@ -186,12 +186,12 @@ TEST_F(UnitTest_Database, CelebratesAScoreOfItsOwnSongAndTrack) {
 	EXPECT_EQ(database.celebration(song, vocals), 0.0f);  // Not in the database
 
 	database.addSong(song);
-	EXPECT_NEAR(database.celebration(song, vocals), 0.3f, 1e-5f);
+	EXPECT_NEAR(database.celebration(song, vocals), 0.2f, 1e-5f);
 	DatabaseTestAccess::setScore(database, 5000);
 	database.addHiscore(song);
 	EXPECT_NEAR(database.celebration(song, vocals), 1.0f, 1e-5f);  // Beats the whole list
 	EXPECT_EQ(database.celebration(song, ScoreItem(4000, input::DevType::VOCALS, "Vocals", "vocals", Color())), 0.0f);
-	EXPECT_NEAR(database.celebration(song, ScoreItem(8000, input::DevType::GUITAR, "Expert", "guitar", Color())), 0.3f, 1e-5f);
+	EXPECT_NEAR(database.celebration(song, ScoreItem(8000, input::DevType::GUITAR, "Expert", "guitar", Color())), 0.2f, 1e-5f);
 }
 
 TEST_F(UnitTest_Database, NoSongReachesNoHiscoreAndSavesNone) {
