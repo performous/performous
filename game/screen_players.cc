@@ -228,7 +228,7 @@ void ScreenPlayers::draw() {
 	else {
 		// Segments are drawn side by side at one height, so the track name gets its own line, just above
 		theme->song.draw(window, scoreLine);
-		m_trackText->dimensions.center(theme->song.dimensions.y1() - theme->song.h());
+		m_trackText->dimensions.center(theme->song.dimensions.y1() - theme->song.dimensions.h());
 		m_trackText->draw(window, m_database.scores.front().track);
 	}
 	theme->order.draw(window, oss_order);
