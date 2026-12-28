@@ -161,6 +161,25 @@ to save the current settings to XML.
 		<short>Webserver fallback port</short>
 		<long>Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.</long>
 	</entry>
+	<entry name="game/remote_control_access" type="uint" value="0">
+		<limits>
+			<enum>Disabled</enum>
+			<enum>Localhost</enum>
+			<enum>All connections</enum>
+		</limits>
+		<short>Remote control access</short>
+		<long>Define if Performous can be controlled remotely (requires restart).</long>
+	</entry>
+	<entry name="game/remote_control_port" type="uint" value="8010">
+		<limits min="0" max="60000" step="1" />
+		<short>Remote control port</short>
+		<long>Port to use for the independent remote control interface.</long>
+	</entry>
+	<entry name="game/remote_control_fallback_port" type="uint" value="8011">
+		<limits min="0" max="60000" step="1" />
+		<short>Remote control fallback port</short>
+		<long>Fallback port for the remote control interface.</long>
+	</entry>
 	<entry name="game/notegraphscalingmode" type="uint" value="0">
 		<limits>
 			<enum>Dynamic</enum>

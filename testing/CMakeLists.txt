@@ -1,5 +1,11 @@
 include(GoogleTest)
 
+find_program(POWERSHELL_EXECUTABLE pwsh)
+if(POWERSHELL_EXECUTABLE)
+	add_test(NAME performous_mcp_protocol COMMAND "${POWERSHELL_EXECUTABLE}" -NoLogo -NoProfile -File "${CMAKE_CURRENT_SOURCE_DIR}/../tools/mcp/performous-mcp.test.ps1")
+	add_test(NAME performous_mcp_installer COMMAND "${POWERSHELL_EXECUTABLE}" -NoLogo -NoProfile -File "${CMAKE_CURRENT_SOURCE_DIR}/../tools/mcp/install.test.ps1")
+	add_test(NAME performous_copilot_skill COMMAND "${POWERSHELL_EXECUTABLE}" -NoLogo -NoProfile -File "${CMAKE_CURRENT_SOURCE_DIR}/../tools/mcp/skill.test.ps1")
+endif()
 set(SOURCE_FILES
 	"analyzertest.cc"
 	"analyzervoicetest.cc"
@@ -38,6 +44,7 @@ set(SOURCE_FILES
 	"xmlsongparsertest.cc"
 	"imagetypetest.cc"
 	"texturejobqueuetest.cc"
+	"remotecontroltest.cc"
 
 	"main.cc"
 	"printer.cc"
@@ -88,6 +95,7 @@ set(GAME_SOURCES
 	"../game/songparserfactory.cc"
 	"../game/songparserutil.cc"
 	"../game/unicode.cc"
+	"../game/remote/RemoteControl.cc"
 )
 
 set(GTEST_REQUIRED "")

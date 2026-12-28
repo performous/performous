@@ -15,6 +15,9 @@
 #include "graphic/window.hh"
 #include "webcam.hh"
 #include "webserver.hh"
+#include "remote/RemoteControl.hh"
+#include "remote/RemoteControlDispatcher.hh"
+#include "remote/RemoteControlServer.hh"
 
 // Screens
 #include "screen_intro.hh"
@@ -42,8 +45,6 @@
 #include <thread>
 #include <vector>
 
-bool g_take_screenshot = false;
-
 static void checkEvents(Game& gm, Time eventTime) {
 	Window& window = gm.window();
 	SDL_Event event;
@@ -63,7 +64,7 @@ static void checkEvents(Game& gm, Time eventTime) {
 				continue; // Already handled here...
 			}
 			if (key == SDL_SCANCODE_PRINTSCREEN || (key == SDL_SCANCODE_F12 && (mod & Platform::shortcutModifier()))) {
-				g_take_screenshot = true;
+				gm.requestScreenshot();
 				continue; // Already handled here...
 			}
 			if (key == SDL_SCANCODE_F4 && mod & KMOD_ALT) {
@@ -111,6 +112,8 @@ void mainLoop(std::string const& songlist) {
 	window.start();
 	Game gm(window);
 	WebServer server(gm, songs);
+	RemoteControl remoteControl;
+	RemoteControlServer remoteServer(remoteControl);
 
 	auto& audio = gm.getAudio();
 
@@ -145,6 +148,7 @@ void mainLoop(std::string const& songlist) {
 	gm.loading(_("Loading complete!"), 1.0f);
 	// Main loop
 	auto time = Clock::now();
+	auto remoteSnapshotTime = time;
 	unsigned frames = 0;
 	// Each part of a frame is tried on its own: an error in one may come back on every frame, and if it stopped the parts
 	// after it too, the game would no longer respond to the player
@@ -163,17 +167,17 @@ void mainLoop(std::string const& songlist) {
 			gm.dialog(fmt::format(fmt::runtime(_("Done Loading!\n Loaded {0} songs.")), songs.loadedSongs()));
 			songs.displayedAlert = true;
 		}
-		if (g_take_screenshot) {
+		if (gm.consumeScreenshotRequest()) {
 			try {
-				window.screenshot();
+				gm.recordScreenshot(window.screenshot());
 				gm.flashMessage(_("Screenshot taken!"));
 			} catch (std::exception& e) {
 				SpdLogger::error(LogSystem::IMAGE, "Screenshot failed, exception={}", e.what());
 				gm.flashMessage(_("Screenshot failed!"));
 			}
-			g_take_screenshot = false;
 		}
 		gm.updateScreen();  // exit/enter, any exception is fatal error
+		processRemoteCommands(remoteControl, gm, songs);
 		if (benchmarking) prof("misc");
 		tryPart([&] {
 			window.blank();
@@ -207,6 +211,10 @@ void mainLoop(std::string const& songlist) {
 			auto eventTime = Clock::now();
 			gm.controllers.process(eventTime);
 			checkEvents(gm, eventTime);
+			if (Clock::now() >= remoteSnapshotTime) {
+				updateRemoteSnapshot(remoteControl, gm, songs);
+				remoteSnapshotTime += 250ms;
+			}
 			if (benchmarking) prof("events");
 		});
 	}

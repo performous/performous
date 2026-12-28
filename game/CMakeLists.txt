@@ -97,6 +97,7 @@ set(SOURCES ${SOURCE_FILES} ${HEADER_FILES} ${RESOURCE_FILES})
 
 # Build main executable
 add_executable(performous ${SUBSYSTEM_WIN32} ${SOURCES})
+add_subdirectory(remote)
 if(MSVC)
 	# Our manifest already carries trustInfo; stop the linker adding a second copy.
 	target_link_options(performous PRIVATE /MANIFESTUAC:NO)

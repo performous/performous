@@ -44,7 +44,7 @@ class Window {
 	/// Resize window (contents) / toggle full screen according to config. Returns true if resized.
 	void resize();
 	/// take a screenshot
-	void screenshot();
+	std::string screenshot();
 
 	/// Return reference to Uniform Buffer Object.
 	static GLuint const& UBO() { return Window::m_ubo; }
