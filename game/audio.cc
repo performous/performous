@@ -13,6 +13,7 @@
 
 #include "aubio/aubio.h"
 
+#include <algorithm>
 #include <cmath>
 #include <future>
 #include <iostream>
@@ -248,37 +249,34 @@ void Music::trackPitchBend(std::string const& name, double pitchFactor) {
 	it->second->pitchFactor = pitchFactor;
 }
 
+/// A short sound effect, fully decoded when loaded so that it can be played again from the very start without seeking
 struct Sample {
   private:
-	std::int64_t m_pos;
-	AudioBuffer audioBuffer;
-	bool eof;
+	std::vector<std::int16_t> m_data;
+	size_t m_pos = 0;
+	float m_gain;
   public:
-	Sample(fs::path const& filename, unsigned sr) : m_pos(), audioBuffer(filename, sr), eof(true) { }
+	Sample(fs::path const& filename, unsigned sr) {
+		AudioFFmpeg ffmpeg(filename, static_cast<int>(sr), [this](std::int16_t const* data, std::int64_t count, std::int64_t) {
+			m_data.insert(m_data.end(), data, data + count);
+		});
+		// Only an estimate, and negative if the duration isn't known: then the vector just grows as needed
+		m_data.reserve(static_cast<size_t>(std::max(0.0, ffmpeg.duration() * sr * 2)));
+		m_gain = static_cast<float>(ffmpeg.getReplayGainVolumeFactor());
+		try {
+			while (true) ffmpeg.handleOneFrame();
+		} catch (FFmpeg::Eof const&) {
+		} catch (std::exception const& e) {
+			SpdLogger::error(LogSystem::AUDIO, "Error decoding sample={}, error={}", filename, e.what());
+		}
+		m_pos = m_data.size();  // Silent until reset
+	}
 	void operator()(float* begin, float* end) {
-		if(eof) {
-			// No more data to play in this sample
-			return;
-		}
-		if (end <= begin) {
-			eof = true;
-			return;
-		}
-		std::int64_t size = end - begin;
-		std::vector<float> mixbuf(static_cast<size_t>(size));
-		if(!audioBuffer.read(mixbuf.data(), size, m_pos, 1.0)) {
-			eof = true;
-		}
-		const auto failVolume = static_cast<float>(config["audio/fail_volume"].ui()) / 100.0f;
-		for (size_t i = 0, iend = mixbuf.size(); i != iend; ++i) {
-			begin[i] += mixbuf[i] * failVolume;
-		}
-		m_pos += end - begin;
+		if (m_pos == m_data.size()) return;  // No more data to play in this sample
+		const auto volume = m_gain * static_cast<float>(config["audio/fail_volume"].ui()) / 100.0f;
+		for (; begin != end && m_pos < m_data.size(); ++begin, ++m_pos) *begin += da::conv_from_s16(m_data[m_pos]) * volume;
 	}
-	void reset() {
-		eof = false;
-		m_pos = 0;
-	}
+	void reset() { m_pos = 0; }
 };
 
 struct Synth {
