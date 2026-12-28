@@ -64,6 +64,7 @@ void ScreenSing::enter() {
 	getGame().loading(_("Loading video..."), 0.2f);
 	if (!m_song->video.empty() && config["graphic/video"].b()) {
 		m_video = std::make_unique<Video>(m_song->video, m_song->videoGap);
+		m_video->dimensions().middle().center().fitInside();
 	}
 	reloadGL();
 	// Load song notes
@@ -187,7 +188,10 @@ void ScreenSing::reloadGL() {
 	m_help = std::make_unique<Texture>(findFile("instrumenthelp.svg"));
 	m_progress = std::make_unique<ProgressBar>(findFile("sing_progressbg.svg"), findFile("sing_progressfg.svg"), ProgressBar::Mode::HORIZONTAL, 0.01f, 0.01f, true);
 	// Load background
-	if (!m_song->background.empty()) m_background = std::make_unique<Texture>(m_song->background);
+	if (!m_song->background.empty()) {
+		m_background = std::make_unique<Texture>(m_song->background);
+		m_background->dimensions.middle().center().fitInside();
+	}
 	m_attachedBackground = isAudioFile(m_song->background);
 }
 
@@ -579,32 +583,32 @@ void ScreenSing::draw() {
 		// Background image
 		if (!m_background || m_background->empty()) {
 			m_background = std::make_unique<Texture>(m_backgrounds.getRandom());
+			m_background->dimensions.middle().center().fitOutside();
 			m_attachedBackground = false;
 		}
 		// Repeat small or square cover art instead of enlarging it, as the song browser does
 		if (m_attachedBackground && (m_background->width() <= 512 || m_background->dimensions.ar() <= 1.1f)) m_background->tex = TexCoords(0.0f, 0.0f, 5.0f, 5.0f);
-		else m_background->tex = TexCoords();
 		ar = m_background->dimensions.ar();
 		if (ar > arMax || (m_video && ar > arMin)) fillBG(window);  // Fill white background to avoid black borders
 		m_background->draw(window);
 		// Black out the background image behind the video (fading with it), so it does not show in letterbox gaps
 		if (m_video) m_video->renderBackdrop(window);
+		YScreenPos offset = 0.5f / ar + 0.2f;
+		theme->bg_bottom.dimensions.fixedWidth(1.0f).bottom(offset);
+		theme->bg_bottom.draw(window);
+		theme->bg_top.dimensions.fixedWidth(1.0f).top(-offset);
+		theme->bg_top.draw(window);
 		// Webcam
 		if (m_cam && config["graphic/webcam"].b())
 			m_cam->render();
+		// Top/bottom borders
 		// Video
 		if (m_video) {
 			m_video->render(window, time);
 			float tmp = m_video->dimensions().ar();
 			if (tmp > 0.0f) ar = tmp;
 		}
-		// Top/bottom borders
 		ar = clamp(ar, arMin, arMax);
-		float offset = 0.5f / ar + 0.2f;
-		theme->bg_bottom.dimensions.fixedWidth(1.0f).bottom(offset);
-		theme->bg_bottom.draw(window);
-		theme->bg_top.dimensions.fixedWidth(1.0f).top(-offset);
-		theme->bg_top.draw(window);
 	}
 
 	for (unsigned i = 0; i < m_layout_singer.size(); ++i) m_layout_singer[i]->hideLyrics(m_audio.isPaused());
@@ -621,9 +625,9 @@ void ScreenSing::draw() {
 	// Compute and draw the timer and the progressbar
 	{
 		unsigned t = static_cast<unsigned>(clamp(time, 0.0, length));
-		m_progress->dimensions.fixedWidth(0.4f).left(-0.5f).screenTop();
-		theme->timer.dimensions.screenTop(0.5f * m_progress->dimensions.h());
-		theme->songinfo.dimensions.screenBottom(-0.01f);
+		m_progress->dimensions.fixedWidth(0.4f).screenLeft().screenTop();
+		theme->timer.dimensions.left(m_progress->dimensions.x2() + 0.01f).center(m_progress->dimensions.yc()).fixedHeight(m_progress->dimensions.h() * .8f);
+		theme->songinfo.dimensions.screenBottom(-0.015f).screenLeft(.0125f).fixedHeight(.025f);
 		m_progress->draw(window, static_cast<float>(songPercent));
 
 		Song::SongSection section("error", 0);
@@ -719,7 +723,8 @@ void ScreenSing::drawMenu() {
 	ThemeInstrumentMenu& th = *m_menuTheme;
 	const auto cur = &m_menu.current();
 	XScreenPos w = m_menu.dimensions.w();
-	const YScreenPos txth = th.option_selected.dimensions.h();
+	const YScreenPos txth = .035f;
+	th.option_selected.dimensions.fixedHeight(txth);
 	const float step = txth.rawValue() * 0.85f;
 	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
 	YScreenPos y = -h * .5f + step;
@@ -737,13 +742,13 @@ void ScreenSing::drawMenu() {
 		if (cur != &*it)
 			txt = &(th.getCachedOption(it->getName()));
 		// Set dimensions and draw
-		txt->dimensions.middle(x).center(y);
+		txt->dimensions.left(m_menu.dimensions.x1() + m_menu.dimensions.w() * .175f).center(y).fixedHeight(txth);
 		txt->draw(window, it->getName());
 		if (it->value == &m_vocalTracks[player]) {
 			if (player < analyzers.size()) {
 				auto const color = getMicrophoneColor(analyzers[player].getId());
 				ColorTrans c(window, color);
-				m_player_icon->dimensions.right(x).fixedHeight(0.040f).center(y);
+				m_player_icon->dimensions.right(txt->dimensions.x1() - m_menu.dimensions.w() * .05f).fixedHeight(txt->dimensions.h()).center(txt->dimensions.yc());
 				m_player_icon->draw(window);
 			}
 			player++;
@@ -753,7 +758,7 @@ void ScreenSing::drawMenu() {
 		y += step;
 	}
 	if (cur->getComment() != "") {
-		th.comment.dimensions.middle(0.0f).screenBottom(-0.08f);
+		th.comment.dimensions.middle(0.0f).screenBottom(-0.0125f);
 		th.comment.draw(window, cur->getComment());
 	}
 	m_menu.dimensions.stretch(w, h);
