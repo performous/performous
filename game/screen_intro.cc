@@ -222,10 +222,14 @@ void ScreenIntro::draw_webserverNotice() {
 	// Read the setting fresh every frame, so enabling or disabling the webserver from
 	// the Game configuration menu takes effect immediately (issue #1161).
 	int const access = static_cast<int>(config["game/webserver_access"].ui());
-	// Disabled: explicitly say so, without the connect notice. The notice is not shown
-	// right after being disabled (when access is already 0 on entry), so a user who
-	// disables it does not get a flash of the connect notice.
+	// Disabled: explicitly say so, without the connect notice. The blink timer keeps
+	// running here (review item 7), so the notice shows for one MESSAGE_PERIOD after the
+	// setting changes to 0, then hides, instead of sticking on or never appearing.
 	if (access == 0) {
+		if (m_webserverNoticeTimeout.get() == 0) {
+			m_drawNotice = !m_drawNotice;
+			m_webserverNoticeTimeout.setValue(ScreenIntro::MESSAGE_PERIOD);
+		}
 		if (m_drawNotice) draw_notice(_("Webserver disabled"), std::string(), std::string());
 		return;
 	}
