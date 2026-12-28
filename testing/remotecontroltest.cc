@@ -44,7 +44,7 @@ TEST(RemoteControl, BlocksDnsRebindingHostsAndOrigins) {
 	EXPECT_TRUE(remoteRequestAllowed(
 		"192.168.1.20:8010",
 		"http://192.168.1.20:8010",
-		"192.168.1.20",
+		"0.0.0.0",
 		8010,
 		allowedHosts));
 	EXPECT_TRUE(remoteRequestAllowed("localhost:8010", "", "127.0.0.1", 8010, allowedHosts));
@@ -52,19 +52,19 @@ TEST(RemoteControl, BlocksDnsRebindingHostsAndOrigins) {
 	EXPECT_FALSE(remoteRequestAllowed(
 		"attacker.example:8010",
 		"http://attacker.example:8010",
-		"192.168.1.20",
+		"0.0.0.0",
 		8010,
 		allowedHosts));
 	EXPECT_FALSE(remoteRequestAllowed(
 		"192.168.1.20:8010",
 		"http://attacker.example:8010",
-		"192.168.1.20",
+		"0.0.0.0",
 		8010,
 		allowedHosts));
 	EXPECT_FALSE(remoteRequestAllowed(
 		"192.168.1.20:8010",
 		"null",
-		"192.168.1.20",
+		"0.0.0.0",
 		8010,
 		allowedHosts));
 }
@@ -74,16 +74,16 @@ TEST(RemoteControl, AllowsOnlyExactConfiguredHostnames) {
 	EXPECT_TRUE(remoteRequestAllowed(
 		"PERFORMOUS.HOME.ARPA:8010",
 		"http://performous.home.arpa:8010",
-		"192.168.1.20",
+		"0.0.0.0",
 		8010,
 		allowedHosts));
 	EXPECT_FALSE(remoteRequestAllowed(
 		"evil.performous.home.arpa:8010",
 		"http://evil.performous.home.arpa:8010",
-		"192.168.1.20",
+		"0.0.0.0",
 		8010,
 		allowedHosts));
-	EXPECT_FALSE(remoteRequestAllowed("performous.home.arpa:8011", "", "192.168.1.20", 8010, allowedHosts));
+	EXPECT_FALSE(remoteRequestAllowed("performous.home.arpa:8011", "", "0.0.0.0", 8010, allowedHosts));
 }
 
 TEST(RemoteControl, DetectsStaleStateVersions) {

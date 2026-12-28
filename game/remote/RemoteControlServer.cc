@@ -70,12 +70,11 @@ struct RemoteControlServer::Impl {
 
 	void setupRoutes() {
 		m_server.set_pre_routing_handler([this](httplib::Request const& request, httplib::Response& response) {
-			auto const localPort = request.local_port > 0 ? request.local_port : m_port;
 			if (!remoteRequestAllowed(
 					request.get_header_value("Host"),
 					request.get_header_value("Origin"),
-					request.local_addr,
-					localPort,
+					m_host,
+					m_port,
 					m_allowedHosts)) {
 				jsonResponse(response, 403, {{"ok", false}, {"error", "Host or origin is not allowed"}});
 				return httplib::Server::HandlerResponse::Handled;

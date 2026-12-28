@@ -71,6 +71,30 @@ namespace {
 		return parseAuthority(origin.substr(prefix.size()));
 	}
 
+	bool isIpv4Literal(std::string const& host) {
+		std::size_t components = 0;
+		std::size_t position = 0;
+		while (position <= host.size()) {
+			auto const dot = host.find('.', position);
+			auto const end = dot == std::string::npos ? host.size() : dot;
+			if (end == position || end - position > 3) return false;
+			int value = 0;
+			for (std::size_t i = position; i < end; ++i) {
+				if (!std::isdigit(static_cast<unsigned char>(host[i]))) return false;
+				value = value * 10 + (host[i] - '0');
+			}
+			if (value > 255) return false;
+			++components;
+			if (dot == std::string::npos) break;
+			position = dot + 1;
+		}
+		return components == 4;
+	}
+
+	bool isIpLiteral(std::string const& host) {
+		return isIpv4Literal(host) || (!host.empty() && host.find(':') != std::string::npos);
+	}
+
 	std::optional<RemoteCommandType> commandType(std::string const& value) {
 		static std::unordered_map<std::string, RemoteCommandType> const types {
 			{"navigate", RemoteCommandType::NAVIGATE},
@@ -215,7 +239,7 @@ void RemoteControl::process(std::function<void(RemoteCommand const&)> const& han
 bool remoteRequestAllowed(
 	std::string const& host,
 	std::string const& origin,
-	std::string const& localAddress,
+	std::string const& bindAddress,
 	int localPort,
 	std::vector<std::string> const& allowedHosts) {
 	auto const hostAuthority = parseAuthority(host);
@@ -223,9 +247,14 @@ bool remoteRequestAllowed(
 	auto const expectedPort = localPort > 0 ? localPort : -1;
 	if (expectedPort < 1 || hostAuthority->port != expectedPort) return false;
 
-	auto const localHost = normalizeHost(localAddress);
-	bool const isAllowedHost = hostAuthority->host == localHost
-		|| (hostAuthority->host == "localhost" && localHost == "127.0.0.1")
+	auto const bindHost = normalizeHost(bindAddress);
+	bool const numericHostMatchesBind = bindHost == "0.0.0.0"
+		? isIpLiteral(hostAuthority->host)
+		: bindHost == "127.0.0.1"
+			? hostAuthority->host == "127.0.0.1" || hostAuthority->host == "localhost"
+			: bindHost == hostAuthority->host;
+	bool const isAllowedHost = numericHostMatchesBind
+		|| hostAuthority->host == "localhost"
 		|| std::any_of(allowedHosts.begin(), allowedHosts.end(), [&hostAuthority](std::string configuredHost) {
 			return normalizeHost(std::move(configuredHost)) == hostAuthority->host;
 		});

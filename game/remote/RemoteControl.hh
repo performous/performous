@@ -57,6 +57,6 @@ private:
 bool remoteRequestAllowed(
 	std::string const& host,
 	std::string const& origin,
-	std::string const& localAddress,
+	std::string const& bindAddress,
 	int localPort,
 	std::vector<std::string> const& allowedHosts);
