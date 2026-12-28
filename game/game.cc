@@ -7,7 +7,6 @@
 #include "graphic/color_trans.hh"
 #include "log.hh"
 #include "screen.hh"
-#include "screenpos.hh"
 #include "util.hh"
 
 #include <thread>
@@ -17,7 +16,7 @@
 Game::Game(Window& window):
   m_window(window),
   m_messagePopup(0.0, 1.0), m_textMessage(findFile("message_text.svg"), config["graphic/text_lod"].f()),
-  m_loadingProgress(0.0f), m_logo(findFile("logo.svg")), m_logoAnim(0.0, 0.5)
+  m_loadingProgress(0.0f), m_logo(findFile("logo.svg")), m_logoAnim(0.0, 0.75)
 {
 	SpdLogger::notice(LogSystem::AUDIO, "Starting the audio subsystem (errors printed on console may be ignored).");
 	m_textMessage.dimensions.middle().center(-0.05f);
@@ -74,18 +73,18 @@ void Game::drawLoading() {
 	const int maxi = 20;
 	const float x = 0.3f;
 	const float spacing = 0.01f;
-	const float sq_size = (2.0f*x - (static_cast<float>(maxi-1)*spacing)) / static_cast<float>(maxi);
+	const float sq_size = (2*x - (maxi-1)*spacing) / maxi;
 	for (float f = 0.0f; f <= m_loadingProgress * maxi; ++f) {
 		ColorTrans c(m_window, Color(0.2f, 0.7f, 0.7f, (m_loadingProgress + 1.0f)*0.5f));
 		UseShader shader(getShader(m_window, "color"));
 		float cx = -x + f * (sq_size + spacing);
-		float cy = 0.0f;
-		float r = sq_size/2.0f;
+		float cy = 0;
+		float r = sq_size/2;
 		glutil::VertexArray va;
-		va.vertex(XScreenPos(cx - r), YScreenPos(cy + r));
-		va.vertex(XScreenPos(cx + r), YScreenPos(cy + r));
-		va.vertex(XScreenPos(cx - r), YScreenPos(cy -r));
-		va.vertex(XScreenPos(cx + r), YScreenPos(cy - r));
+		va.vertex(cx - r, cy + r);
+		va.vertex(cx + r, cy + r);
+		va.vertex(cx - r, cy - r);
+		va.vertex(cx + r, cy - r);
 		va.draw(GL_TRIANGLE_STRIP);
 	}
 }
@@ -131,7 +130,7 @@ bool Game::closeDialog() {
 }
 
 void Game::drawLogo() {
-	m_logo.dimensions.fixedHeight(0.125f).left(-0.45f).screenTop(-0.1f + 0.11f * static_cast<float>(smoothstep(m_logoAnim.get())));
+	m_logo.dimensions.fixedHeight(0.14f).left(-0.45f).screenTop(-0.15f + 0.15f * static_cast<float>(smoothstep(m_logoAnim.get())));
 	m_logo.draw(m_window);
 }
 
