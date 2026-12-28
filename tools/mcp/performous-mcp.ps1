@@ -5,7 +5,9 @@ param(
 	[string] $ListenUrl = "http://127.0.0.1:8090/mcp/",
 	[uri] $PerformousUrl = "http://127.0.0.1:8010",
 	[string] $BearerToken = $env:PERFORMOUS_MCP_BEARER_TOKEN,
-	[int] $PerformousTimeoutSeconds = 5
+	[int] $PerformousTimeoutSeconds = 5,
+	[int] $RequestBodyLimitBytes = 64KB,
+	[int] $RequestReadTimeoutMilliseconds = 5000
 )
 
 $ErrorActionPreference = "Stop"
@@ -444,6 +446,57 @@ function Send-HttpResponse {
 	$Context.Response.Close()
 }
 
+function Read-BoundedRequestBody {
+	param(
+		[Parameter(Mandatory)] [IO.Stream] $Stream,
+		[long] $ContentLength = -1,
+		[int] $Limit = $RequestBodyLimitBytes,
+		[int] $TimeoutMilliseconds = $RequestReadTimeoutMilliseconds
+	)
+	if ($Limit -le 0 || $TimeoutMilliseconds -le 0) {
+		throw [ArgumentException]::new("Body limit and timeout must be positive")
+	}
+	if ($ContentLength -gt $Limit) {
+		$Stream.Dispose()
+		return [ordered]@{ ok = $false; status = 413; error = "Request body exceeds $Limit bytes" }
+	}
+
+	$memory = [IO.MemoryStream]::new()
+	$deadline = [DateTime]::UtcNow.AddMilliseconds($TimeoutMilliseconds)
+	$buffer = [byte[]]::new(8192)
+	try {
+		while ($true) {
+			$remainingBytes = $Limit + 1 - [int] $memory.Length
+			$readSize = [Math]::Min($buffer.Length, $remainingBytes)
+			$readTask = $Stream.ReadAsync($buffer, 0, $readSize)
+			$remainingTime = [Math]::Max(1, [int] ($deadline - [DateTime]::UtcNow).TotalMilliseconds)
+			if (-not $readTask.Wait($remainingTime)) {
+				$Stream.Dispose()
+				return [ordered]@{ ok = $false; status = 408; error = "Request body read timed out" }
+			}
+			$read = $readTask.GetAwaiter().GetResult()
+			if ($read -eq 0) { break }
+			$memory.Write($buffer, 0, $read)
+			if ($memory.Length -gt $Limit) {
+				$Stream.Dispose()
+				return [ordered]@{ ok = $false; status = 413; error = "Request body exceeds $Limit bytes" }
+			}
+		}
+		$utf8 = [Text.UTF8Encoding]::new($false, $true)
+		return [ordered]@{ ok = $true; body = $utf8.GetString($memory.ToArray()) }
+	}
+	catch [IO.IOException] {
+		$Stream.Dispose()
+		return [ordered]@{ ok = $false; status = 408; error = "Request body read failed or timed out" }
+	}
+	catch [Text.DecoderFallbackException] {
+		return [ordered]@{ ok = $false; status = 400; error = "Request body must be UTF-8" }
+	}
+	finally {
+		$memory.Dispose()
+	}
+}
+
 function Test-Authorization {
 	param([Parameter(Mandatory)] [System.Net.HttpListenerRequest] $Request)
 	if ([string]::IsNullOrWhiteSpace($BearerToken)) { return $true }
@@ -492,9 +545,17 @@ function Start-McpServer {
 							Send-HttpResponse -Context $context -StatusCode 415 -Body (ConvertTo-JsonBody @{ error = "Content-Type must be application/json" })
 							continue
 						}
-						$reader = [IO.StreamReader]::new($context.Request.InputStream, $context.Request.ContentEncoding)
-						$rawBody = $reader.ReadToEnd()
-						$reader.Dispose()
+						$bodyResult = Read-BoundedRequestBody `
+							-Stream $context.Request.InputStream `
+							-ContentLength $context.Request.ContentLength64
+						if (-not $bodyResult.ok) {
+							$context.Response.KeepAlive = $false
+							Send-HttpResponse -Context $context -StatusCode $bodyResult.status -Body (ConvertTo-JsonBody @{
+								error = $bodyResult.error
+							})
+							continue
+						}
+						$rawBody = [string] $bodyResult.body
 						try {
 							$request = $rawBody | ConvertFrom-Json -Depth 40
 							$response = Invoke-JsonRpcRequest $request

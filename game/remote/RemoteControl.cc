@@ -1,11 +1,76 @@
 #include "RemoteControl.hh"
 
 #include <initializer_list>
+#include <algorithm>
+#include <charconv>
+#include <cctype>
 #include <optional>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 
 namespace {
+	struct Authority {
+		std::string host;
+		int port = -1;
+	};
+
+	std::string normalizeHost(std::string host) {
+		if (host.empty() || host.back() == '.') return {};
+		std::transform(host.begin(), host.end(), host.begin(), [](unsigned char character) {
+			return static_cast<char>(std::tolower(character));
+		});
+		return host;
+	}
+
+	std::optional<int> parsePort(std::string_view value) {
+		if (value.empty() || value.size() > 5) return std::nullopt;
+		int result = 0;
+		auto const [end, error] = std::from_chars(value.data(), value.data() + value.size(), result);
+		if (error != std::errc() || end != value.data() + value.size() || result < 1 || result > 65535) {
+			return std::nullopt;
+		}
+		return result;
+	}
+
+	std::optional<Authority> parseAuthority(std::string_view value) {
+		if (value.empty() || value.find_first_of(" \t\r\n/@?#") != std::string_view::npos) return std::nullopt;
+		std::string host;
+		int port = -1;
+		if (value.front() == '[') {
+			auto const close = value.find(']');
+			if (close == std::string_view::npos) return std::nullopt;
+			host.assign(value.substr(1, close - 1));
+			auto const suffix = value.substr(close + 1);
+			if (!suffix.empty()) {
+				if (suffix.front() != ':') return std::nullopt;
+				auto const parsedPort = parsePort(suffix.substr(1));
+				if (!parsedPort) return std::nullopt;
+				port = *parsedPort;
+			}
+		} else {
+			auto const colon = value.rfind(':');
+			if (colon == std::string_view::npos) {
+				host.assign(value);
+			} else {
+				if (value.find(':') != colon) return std::nullopt;
+				host.assign(value.substr(0, colon));
+				auto const parsedPort = parsePort(value.substr(colon + 1));
+				if (!parsedPort) return std::nullopt;
+				port = *parsedPort;
+			}
+		}
+		host = normalizeHost(std::move(host));
+		if (host.empty()) return std::nullopt;
+		return Authority{std::move(host), port};
+	}
+
+	std::optional<Authority> parseOrigin(std::string_view origin) {
+		constexpr std::string_view prefix = "http://";
+		if (!origin.starts_with(prefix)) return std::nullopt;
+		return parseAuthority(origin.substr(prefix.size()));
+	}
+
 	std::optional<RemoteCommandType> commandType(std::string const& value) {
 		static std::unordered_map<std::string, RemoteCommandType> const types {
 			{"navigate", RemoteCommandType::NAVIGATE},
@@ -145,4 +210,30 @@ void RemoteControl::process(std::function<void(RemoteCommand const&)> const& han
 		commands.swap(m_commands);
 	}
 	for (auto const& command : commands) handler(command);
+}
+
+bool remoteRequestAllowed(
+	std::string const& host,
+	std::string const& origin,
+	std::string const& localAddress,
+	int localPort,
+	std::vector<std::string> const& allowedHosts) {
+	auto const hostAuthority = parseAuthority(host);
+	if (!hostAuthority) return false;
+	auto const expectedPort = localPort > 0 ? localPort : -1;
+	if (expectedPort < 1 || hostAuthority->port != expectedPort) return false;
+
+	auto const localHost = normalizeHost(localAddress);
+	bool const isAllowedHost = hostAuthority->host == localHost
+		|| (hostAuthority->host == "localhost" && localHost == "127.0.0.1")
+		|| std::any_of(allowedHosts.begin(), allowedHosts.end(), [&hostAuthority](std::string configuredHost) {
+			return normalizeHost(std::move(configuredHost)) == hostAuthority->host;
+		});
+	if (!isAllowedHost) return false;
+
+	if (origin.empty()) return true;
+	auto const originAuthority = parseOrigin(origin);
+	return originAuthority
+		&& originAuthority->host == hostAuthority->host
+		&& (originAuthority->port == -1 ? 80 : originAuthority->port) == hostAuthority->port;
 }

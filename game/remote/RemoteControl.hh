@@ -6,6 +6,7 @@
 #include <functional>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -52,3 +53,10 @@ private:
 	nlohmann::json m_snapshot = nlohmann::json::object();
 	std::uint64_t m_stateVersion = 0;
 };
+
+bool remoteRequestAllowed(
+	std::string const& host,
+	std::string const& origin,
+	std::string const& localAddress,
+	int localPort,
+	std::vector<std::string> const& allowedHosts);

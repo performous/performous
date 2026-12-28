@@ -180,6 +180,10 @@ to save the current settings to XML.
 		<short>Remote control fallback port</short>
 		<long>Fallback port for the remote control interface.</long>
 	</entry>
+	<entry name="game/remote_control_allowed_hosts" type="string_list">
+		<short>Remote control allowed hosts</short>
+		<long>Exact hostnames allowed for remote control in addition to the numeric local address. Wildcards are not supported.</long>
+	</entry>
 	<entry name="game/notegraphscalingmode" type="uint" value="0">
 		<limits>
 			<enum>Dynamic</enum>

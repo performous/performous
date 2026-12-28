@@ -43,15 +43,6 @@ namespace {
 		response.set_header("X-Content-Type-Options", "nosniff");
 	}
 
-	bool sameOrigin(httplib::Request const& request) {
-		auto const origin = request.get_header_value("Origin");
-		if (origin.empty()) return true;
-		auto const separator = origin.find("://");
-		auto const originHost = separator == std::string::npos
-			? origin
-			: origin.substr(separator + 3);
-		return originHost == request.get_header_value("Host");
-	}
 }
 
 struct RemoteControlServer::Impl {
@@ -62,6 +53,7 @@ struct RemoteControlServer::Impl {
 
 		m_host = access == 1 ? "127.0.0.1" : "0.0.0.0";
 		m_port = static_cast<int>(config["game/remote_control_port"].ui());
+		m_allowedHosts = config["game/remote_control_allowed_hosts"].sl();
 		setupRoutes();
 		if (!bind()) return;
 		m_thread = std::thread([this] { m_server.listen_after_bind(); });
@@ -77,6 +69,19 @@ struct RemoteControlServer::Impl {
 	}
 
 	void setupRoutes() {
+		m_server.set_pre_routing_handler([this](httplib::Request const& request, httplib::Response& response) {
+			auto const localPort = request.local_port > 0 ? request.local_port : m_port;
+			if (!remoteRequestAllowed(
+					request.get_header_value("Host"),
+					request.get_header_value("Origin"),
+					request.local_addr,
+					localPort,
+					m_allowedHosts)) {
+				jsonResponse(response, 403, {{"ok", false}, {"error", "Host or origin is not allowed"}});
+				return httplib::Server::HandlerResponse::Handled;
+			}
+			return httplib::Server::HandlerResponse::Unhandled;
+		});
 		m_server.Get("/remote/v1/status", [this](httplib::Request const&, httplib::Response& response) {
 			jsonResponse(response, 200, m_remote.snapshot());
 		});
@@ -88,10 +93,6 @@ struct RemoteControlServer::Impl {
 			});
 		});
 		m_server.Post("/remote/v1/command", [this](httplib::Request const& request, httplib::Response& response) {
-			if (!sameOrigin(request)) {
-				jsonResponse(response, 403, {{"ok", false}, {"error", "Origin is not allowed"}});
-				return;
-			}
 			auto const contentType = request.get_header_value("Content-Type");
 			if (!contentType.starts_with("application/json")) {
 				jsonResponse(response, 415, {{"ok", false}, {"error", "Content-Type must be application/json"}});
@@ -131,7 +132,7 @@ struct RemoteControlServer::Impl {
 			}
 			std::ostringstream content;
 			content << stream.rdbuf();
-			response.set_content(content.str(), remoteMimeType(fileName));
+			response.set_content(content.str(), remoteMimeType(fileName).c_str());
 			response.set_header("Content-Security-Policy", "default-src 'self'");
 			response.set_header("Referrer-Policy", "no-referrer");
 			response.set_header("X-Content-Type-Options", "nosniff");
@@ -176,6 +177,7 @@ struct RemoteControlServer::Impl {
 	std::unordered_map<std::string, std::deque<Clock::time_point>> m_requests;
 	std::string m_host;
 	int m_port = 0;
+	std::vector<std::string> m_allowedHosts;
 };
 
 RemoteControlServer::RemoteControlServer(RemoteControl& remote)

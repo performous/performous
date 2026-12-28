@@ -70,4 +70,20 @@ finally {
 	Remove-Item -LiteralPath $pngPath -Force -ErrorAction SilentlyContinue
 }
 
+$smallBody = [Text.Encoding]::UTF8.GetBytes('{"jsonrpc":"2.0"}')
+$smallStream = [IO.MemoryStream]::new($smallBody)
+$smallResult = Read-BoundedRequestBody -Stream $smallStream -ContentLength -1 -Limit 64 -TimeoutMilliseconds 1000
+if (-not $smallResult.ok -or $smallResult.body -ne '{"jsonrpc":"2.0"}') {
+	throw "Bounded request reader rejected a valid body."
+}
+
+$oversizedBody = [byte[]]::new(65)
+$oversizedStream = [IO.MemoryStream]::new($oversizedBody)
+$oversizedResult = Read-BoundedRequestBody -Stream $oversizedStream -ContentLength -1 -Limit 64 -TimeoutMilliseconds 1000
+Assert-Equal $oversizedResult.status 413 "Unknown-length oversized body"
+
+$declaredOversizedStream = [IO.MemoryStream]::new([byte[]]::new(1))
+$declaredOversizedResult = Read-BoundedRequestBody -Stream $declaredOversizedStream -ContentLength 65 -Limit 64 -TimeoutMilliseconds 1000
+Assert-Equal $declaredOversizedResult.status 413 "Declared oversized body"
+
 Write-Host "PowerShell MCP protocol tests passed."

@@ -78,6 +78,26 @@ function Set-McpStartTask {
 	$Configuration["tasks"] = $tasks
 }
 
+function New-McpProcessStartInfo {
+	param(
+		[Parameter(Mandatory)][string] $ScriptPath,
+		[Parameter(Mandatory)][string] $ListenAddress,
+		[Parameter(Mandatory)][string] $RemoteAddress
+	)
+	$startInfo = [Diagnostics.ProcessStartInfo]::new()
+	$startInfo.FileName = "pwsh"
+	$startInfo.UseShellExecute = $false
+	$startInfo.ArgumentList.Add("-NoLogo")
+	$startInfo.ArgumentList.Add("-NoProfile")
+	$startInfo.ArgumentList.Add("-File")
+	$startInfo.ArgumentList.Add($ScriptPath)
+	$startInfo.ArgumentList.Add("-ListenUrl")
+	$startInfo.ArgumentList.Add($ListenAddress)
+	$startInfo.ArgumentList.Add("-PerformousUrl")
+	$startInfo.ArgumentList.Add($RemoteAddress)
+	return $startInfo
+}
+
 function Install-PerformousMcp {
 	[CmdletBinding(SupportsShouldProcess)]
 	param()
@@ -108,17 +128,11 @@ function Install-PerformousMcp {
 	Write-Host "Performous must expose $PerformousUrl and remote control access must be enabled."
 
 	if ($StartServer -and $PSCmdlet.ShouldProcess($McpUrl.AbsoluteUri, "Start Performous MCP server")) {
-		$arguments = @(
-			"-NoLogo",
-			"-NoProfile",
-			"-File",
-			$mcpScript,
-			"-ListenUrl",
-			$McpUrl.AbsoluteUri,
-			"-PerformousUrl",
-			$PerformousUrl.AbsoluteUri
-		)
-		Start-Process -FilePath "pwsh" -ArgumentList $arguments
+		$startInfo = New-McpProcessStartInfo `
+			-ScriptPath $mcpScript `
+			-ListenAddress $McpUrl.AbsoluteUri `
+			-RemoteAddress $PerformousUrl.AbsoluteUri
+		$null = [Diagnostics.Process]::Start($startInfo)
 		Write-Host "Started Performous MCP server at $($McpUrl.AbsoluteUri)"
 	}
 }

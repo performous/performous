@@ -39,6 +39,53 @@ TEST(RemoteControl, AcceptsScreenshotCaptureCommand) {
 	EXPECT_EQ(remote.submit(R"({"type":"screenshot","action":"unknown"})").status, 400);
 }
 
+TEST(RemoteControl, BlocksDnsRebindingHostsAndOrigins) {
+	std::vector<std::string> const allowedHosts;
+	EXPECT_TRUE(remoteRequestAllowed(
+		"192.168.1.20:8010",
+		"http://192.168.1.20:8010",
+		"192.168.1.20",
+		8010,
+		allowedHosts));
+	EXPECT_TRUE(remoteRequestAllowed("localhost:8010", "", "127.0.0.1", 8010, allowedHosts));
+
+	EXPECT_FALSE(remoteRequestAllowed(
+		"attacker.example:8010",
+		"http://attacker.example:8010",
+		"192.168.1.20",
+		8010,
+		allowedHosts));
+	EXPECT_FALSE(remoteRequestAllowed(
+		"192.168.1.20:8010",
+		"http://attacker.example:8010",
+		"192.168.1.20",
+		8010,
+		allowedHosts));
+	EXPECT_FALSE(remoteRequestAllowed(
+		"192.168.1.20:8010",
+		"null",
+		"192.168.1.20",
+		8010,
+		allowedHosts));
+}
+
+TEST(RemoteControl, AllowsOnlyExactConfiguredHostnames) {
+	std::vector<std::string> const allowedHosts{"performous.home.arpa"};
+	EXPECT_TRUE(remoteRequestAllowed(
+		"PERFORMOUS.HOME.ARPA:8010",
+		"http://performous.home.arpa:8010",
+		"192.168.1.20",
+		8010,
+		allowedHosts));
+	EXPECT_FALSE(remoteRequestAllowed(
+		"evil.performous.home.arpa:8010",
+		"http://evil.performous.home.arpa:8010",
+		"192.168.1.20",
+		8010,
+		allowedHosts));
+	EXPECT_FALSE(remoteRequestAllowed("performous.home.arpa:8011", "", "192.168.1.20", 8010, allowedHosts));
+}
+
 TEST(RemoteControl, DetectsStaleStateVersions) {
 	RemoteControl remote;
 	remote.updateSnapshot({{"screen", "Intro"}});

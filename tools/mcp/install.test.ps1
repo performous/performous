@@ -42,6 +42,30 @@ try {
 	if ($task[0].args -notcontains "`${workspaceFolder}/tools/mcp/performous-mcp.ps1") {
 		throw "MCP task does not use the workspace-relative server path."
 	}
+
+	$scriptWithSpaces = Join-Path $temporaryRoot "directory with spaces/performous-mcp.ps1"
+	$startInfo = New-McpProcessStartInfo `
+		-ScriptPath $scriptWithSpaces `
+		-ListenAddress "http://127.0.0.1:8090/mcp/" `
+		-RemoteAddress "http://127.0.0.1:8010"
+	$expected = @(
+		"-NoLogo",
+		"-NoProfile",
+		"-File",
+		$scriptWithSpaces,
+		"-ListenUrl",
+		"http://127.0.0.1:8090/mcp/",
+		"-PerformousUrl",
+		"http://127.0.0.1:8010"
+	)
+	if ($startInfo.ArgumentList.Count -ne $expected.Count) {
+		throw "ProcessStartInfo did not preserve every MCP argument."
+	}
+	for ($index = 0; $index -lt $expected.Count; ++$index) {
+		if ($startInfo.ArgumentList[$index] -ne $expected[$index]) {
+			throw "ProcessStartInfo changed argument $index."
+		}
+	}
 }
 finally {
 	Remove-Item -LiteralPath $temporaryRoot -Recurse -Force

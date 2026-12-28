@@ -21,6 +21,12 @@ port in a browser, for example `http://192.168.1.20:8010/`.
 `All connections` trusts every device that can reach the port. Do not expose the
 port to the internet or through a public reverse proxy.
 
+When `All connections` is enabled, use a numeric LAN URL such as
+`http://192.168.1.20:8010/`. Unknown DNS hostnames are rejected before routing to
+protect against DNS rebinding. To use an exact local hostname, add it to
+`game/remote_control_allowed_hosts`; wildcards and suffix matching are not
+supported. The request Host must still use the active primary or fallback port.
+
 ## API
 
 All status and command data uses versioned routes below `/remote/v1/`.
@@ -99,6 +105,11 @@ pwsh ./tools/mcp/performous-mcp.ps1
 Changing `ListenUrl` to a non-loopback address exposes mutating control tools.
 Only do this on a trusted network and with a bearer token plus a TLS reverse
 proxy. The adapter itself intentionally does not terminate TLS.
+
+The MCP listener rejects JSON request bodies larger than 64 KiB, including
+chunked requests. Body reads time out after five seconds. These limits are
+configurable with `-RequestBodyLimitBytes` and
+`-RequestReadTimeoutMilliseconds`.
 
 ## Install in GitHub Copilot
 
