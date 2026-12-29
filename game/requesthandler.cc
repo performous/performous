@@ -164,7 +164,8 @@ void RequestHandler::stop() {
 	// (e.g. Ubuntu 22.04's 0.10.x) do not guard stop() against a server that was
 	// never started, which could hang or misbehave on exit; is_running() keeps the
 	// call a no-op in that race (newer versions guard internally as well).
-	if (m_server && m_server->is_running()) m_server->stop();
+	// Those also assert that a server that is still closing its connections isn't stopped again.
+	if (m_server && m_server->is_running() && !m_stopping.exchange(true)) m_server->stop();
 }
 
 bool RequestHandler::is_running() const {

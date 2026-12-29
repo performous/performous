@@ -20,6 +20,7 @@
 
 #include <httplib.h>
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -72,6 +73,7 @@ private:
 	static std::vector<std::string> getTranslationKeys();
 
 	std::unique_ptr<httplib::Server> m_server;
+	std::atomic<bool> m_stopping{false};
 	std::string m_bindHost;
 	int m_bindPort = 0;
 	/// Serialises the API handlers against each other. The handlers mutate the

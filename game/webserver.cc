@@ -78,8 +78,8 @@ namespace {
 /// gave up (both ports unavailable), false if it was stopped or shut down. The caller
 /// (RunServer) uses this to distinguish a permanent failure from a settings change.
 bool WebServer::StartServer(int access, int tried, bool fallbackPortInUse) {
-	// Bail out immediately if shutdown was requested (e.g. while waiting between retries).
-	if (m_stopRequested) return false;
+	// Bail out immediately if shutdown was requested or the setting changed (e.g. while waiting between retries).
+	if (m_stopRequested || static_cast<int>(config["game/webserver_access"].ui()) != access) return false;
 
 	if (tried > 2) {
 		if (fallbackPortInUse == false) {
@@ -216,7 +216,6 @@ void WebServer::RunServer() {
 /// server runs, so this independent poll is what makes setting changes react while the server
 /// is up — a single thread cannot do this (review items 2-4).
 void WebServer::WatchAccess() {
-	int lastAccess = static_cast<int>(config["game/webserver_access"].ui());
 	while (!m_stopRequested) {
 		// Wait for the setting to change, waking early on shutdown.
 		{
@@ -225,13 +224,10 @@ void WebServer::WatchAccess() {
 		}
 		if (m_stopRequested) break;
 		int const access = static_cast<int>(config["game/webserver_access"].ui());
-		if (access == lastAccess) continue;
-		lastAccess = access;
-		// Stop the current server so RunServer can rebind on the new setting. If the server
-		// is still starting (m_server null) or not yet serving, there is nothing to stop;
-		// RunServer's post-serve check then handles the change.
+		// Stop the current server so RunServer can rebind on the new setting. If it is not
+		// serving yet, stop() does nothing, and the next poll tries again.
 		std::lock_guard<std::mutex> lock(m_serverMutex);
-		if (m_server) {
+		if (m_server && m_runningAccess != access) {
 			try {
 				m_server->stop();
 			} catch (const std::exception& e) {
