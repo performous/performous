@@ -199,7 +199,7 @@ void WebServer::RunServer() {
 		// Serve on the current setting. This returns when the server is stopped — by the
 		// watcher when the setting changes, or by ~WebServer() during shutdown.
 		// StartServer() handles port retries and the fallback port.
-		StartServer(lastAccess, 0, false);
+		bool const gaveUp = StartServer(lastAccess, 0, false);
 		if (m_stopRequested) break;
 		// The serve loop returned without a shutdown request. If the setting changed, loop
 		// back to rebind on the new setting (the wait loop above only blocks while the
@@ -207,7 +207,7 @@ void WebServer::RunServer() {
 		// waits for re-enable). If it did not change, the server is unavailable for a reason
 		// a restart cannot fix (e.g. a taken port), so end the server thread, as before.
 		int const access = static_cast<int>(config["game/webserver_access"].ui());
-		if (access == lastAccess) break;
+		if (gaveUp && access == lastAccess) break;
 	}
 }
 
