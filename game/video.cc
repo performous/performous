@@ -37,7 +37,10 @@ bool Video::tryPop(Bitmap& f, double timestamp) {
 
 void Video::push(Bitmap&& f) {
 	std::unique_lock<std::mutex> l(m_mutex);
-	m_cond.wait(l, [this]{ return m_quit || m_seek_asked || m_queue.size() < m_max; });
+	auto const hasRoom = [this, bytes = f.buf.size()] {
+		return m_queue.empty() || (m_queue.size() < m_max && (m_queue.size() + 1) * bytes <= m_maxBytes);
+	};
+	m_cond.wait(l, [&]{ return m_quit || m_seek_asked || hasRoom(); });
 	if (m_quit || m_seek_asked) return; // Drop frame when seek/quit asked
 	m_queue.emplace_back(std::move(f));
 }
@@ -54,7 +57,8 @@ Video::~Video() {
 Video::Video(fs::path const& _videoFile, double videoGap): m_videoGap(videoGap), m_textureTime(), m_alpha(-0.5f, 1.5f) {
 	m_grabber = std::async(std::launch::async, [this, file = _videoFile] {
 		try {
-			auto ffmpeg = std::make_unique<VideoFFmpeg>(file, [this](auto f) { this->push(std::move(f)); });
+			auto const playPosition = [this] { std::lock_guard<std::mutex> l(m_mutex); return m_readPosition; };
+			auto ffmpeg = std::make_unique<VideoFFmpeg>(file, [this](auto f) { this->push(std::move(f)); }, playPosition, &m_quit);
 			int errors = 0;
 			std::unique_lock<std::mutex> l(m_mutex);
 			while (!m_quit) {
@@ -82,6 +86,7 @@ Video::Video(fs::path const& _videoFile, double videoGap): m_videoGap(videoGap),
 					}
 					m_cond.wait(l, [this] { return m_quit || m_seek_asked; });
 				} catch (std::exception& e) {
+					if (m_quit) break;  // Reading was interrupted
 					UnlockGuard<decltype(l)> unlocked(l);  // release lock for possibly blocking calls
 					SpdLogger::error(LogSystem::FFMPEG, "Error={}, reading file={}.", e.what(), file);
 					if (++errors > 2) {
@@ -91,6 +96,7 @@ Video::Video(fs::path const& _videoFile, double videoGap): m_videoGap(videoGap),
 				}
 			}
 		} catch (std::exception& e) {
+			if (m_quit) return;  // Opening was interrupted
 			SpdLogger::error(LogSystem::FFMPEG, "Error={}, reading file={}.", e.what(), file);
 		}
 	});
@@ -113,7 +119,7 @@ void Video::prepare(double time) {
 void Video::render(Window& window, double time) {
 	time += m_videoGap;
 	double tdist = std::abs(m_textureTime - time);
-	m_alpha.setTarget(!m_texture.empty() && tdist < 0.4 ? 1.2f : -0.5f);
+	m_alpha.setTarget(!m_texture.empty() && tdist < FrameDropper::hiddenAfter ? 1.2f : -0.5f);
 	float alpha = static_cast<float>(clamp(m_alpha.get()));
 	if (alpha == 0.0f) return;
 	ColorTrans c(window, Color::alpha(alpha));

@@ -274,17 +274,24 @@ std::string FFmpeg::Error::msgFmt(const FFmpeg &self, int errorValue, const char
 		return fmt::format("Error processing file={}, error={}({}), in function={}.", self.m_filename, errorValue, message, func);
 }
 
-FFmpeg::FFmpeg(fs::path const& _filename, int mediaType) : m_filename(_filename) {
+FFmpeg::FFmpeg(fs::path const& _filename, int mediaType, std::atomic<bool> const* abort) : m_filename(_filename), m_abort(abort) {
 	static std::once_flag static_infos;
 	std::call_once(static_infos, &printFFmpegInfo);
 
 	av_log_set_level(AV_LOG_ERROR);
 	{
-		AVFormatContext *avfctx = nullptr;
+		AVFormatContext *avfctx = avformat_alloc_context();
+		if (!avfctx) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
+		if (abort) {
+			avfctx->interrupt_callback.callback = [](void* flag) -> int { return static_cast<std::atomic<bool> const*>(flag)->load(); };
+			avfctx->interrupt_callback.opaque = const_cast<std::atomic<bool>*>(abort);
+		}
+		// Frees the context if it fails
 		FFMPEG_CHECKED(avformat_open_input, (&avfctx, m_filename.string().c_str(), nullptr, nullptr), __PRETTY_FUNCTION__);
 		m_formatContext.reset(avfctx);
 	}
 	FFMPEG_CHECKED(avformat_find_stream_info, (m_formatContext.get(), nullptr), __PRETTY_FUNCTION__);
+	checkAborted();
 	m_formatContext->flags |= AVFMT_FLAG_GENPTS;
 	// Find a track and open the codec
 #if (LIBAVFORMAT_VERSION_INT) >= (AV_VERSION_INT(59, 0, 100))
@@ -425,12 +432,18 @@ double FFmpeg::calculateLinearGain(double gainInDB) const {
 		return pow(10.0, gainInDB / 20.0);
 }
 
-VideoFFmpeg::VideoFFmpeg(fs::path const& filename, VideoCb videoCb) : FFmpeg(filename, AVMEDIA_TYPE_VIDEO), handleVideoData(videoCb) {
+VideoFFmpeg::VideoFFmpeg(fs::path const& filename, VideoCb videoCb, PositionCb playPosition, std::atomic<bool> const* abort) :
+	FFmpeg(filename, AVMEDIA_TYPE_VIDEO, abort), m_playPosition(playPosition), handleVideoData(videoCb) {
+	// The format can be unknown, e.g. if the file is damaged; sws_getContext() would then abort the whole program
+	if (m_codecContext->pix_fmt == AV_PIX_FMT_NONE || m_codecContext->width <= 0 || m_codecContext->height <= 0) {
+		throw std::runtime_error("Unknown picture format or size in video " + m_filename.string());
+	}
 	// Setup software scaling context for YUV to RGB conversion
 	m_swsContext.reset(sws_getContext(
 				m_codecContext->width, m_codecContext->height, m_codecContext->pix_fmt,
 				m_codecContext->width, m_codecContext->height, AV_PIX_FMT_RGB24,
 				SWS_POINT, nullptr, nullptr, nullptr));
+	if (!m_swsContext) throw std::runtime_error("Unsupported picture format in video " + m_filename.string());
 }
 
 AudioFFmpeg::AudioFFmpeg(fs::path const& filename, int rate, AudioCb audioCb) :
@@ -482,6 +495,7 @@ void FFmpeg::handleOneFrame() {
 				std::unique_ptr<AVPacket, std::function<void(AVPacket*)>> pkt(av_packet_alloc(), [] (auto *pkt) { av_packet_free(&pkt); });
 		if (!pkt) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
 		auto ret = av_read_frame(m_formatContext.get(), pkt.get());
+		checkAborted();
 		if(ret == AVERROR_EOF) {
 			// End of file: no more data to read, but the decoder may still hold frames (about one per thread).
 			// An empty packet makes it hand them over; it then takes no more packets until seek() flushes it.
@@ -493,6 +507,14 @@ void FFmpeg::handleOneFrame() {
 		}
 
 		if (pkt->stream_index != m_streamId) continue;
+
+		if (m_skipTo) {
+			auto const timestamp = pkt->pts != std::int64_t(AV_NOPTS_VALUE) ? pkt->pts : pkt->dts;
+			bool const tooEarly = timestamp != std::int64_t(AV_NOPTS_VALUE) && toSeconds(timestamp) < *m_skipTo;
+			if (tooEarly || !(pkt->flags & AV_PKT_FLAG_KEY)) return;  // One packet per call, so that the caller can still stop or seek
+			m_skipTo.reset();
+			avcodec_flush_buffers(m_codecContext.get());  // Frames before the gap are of no use to those after it
+		}
 
 				ret = avcodec_send_packet(m_codecContext.get(), pkt.get());
 				if(ret == AVERROR_EOF) {
@@ -517,11 +539,29 @@ void FFmpeg::seek(double time) {
 	av_seek_frame(m_formatContext.get(), -1, static_cast<std::int64_t>(time * AV_TIME_BASE), flags);
 	// Drop the frames the decoder still holds from the old position, and let it take packets again after an end of file
 	avcodec_flush_buffers(m_codecContext.get());
+	m_skipTo.reset();
+}
+
+void VideoFFmpeg::seek(double time) {
+	FFmpeg::seek(time);
+	m_dropper.reset();
+	m_codecContext->skip_frame = AVDISCARD_DEFAULT;
 }
 
 void AudioFFmpeg::seek(double time) {
 	FFmpeg::seek(time);
 	m_position_in_48k_frames = -1; //kill previous position
+}
+
+void FFmpeg::checkAborted() const {
+	if (m_abort && *m_abort) throw Error(*this, AVERROR_EXIT, __PRETTY_FUNCTION__);
+}
+
+double FFmpeg::toSeconds(std::int64_t timestamp) const {
+	auto const* stream = m_formatContext->streams[m_streamId];
+	double seconds = double(timestamp) * av_q2d(stream->time_base);
+	if (stream->start_time != std::int64_t(AV_NOPTS_VALUE)) seconds -= double(stream->start_time) * av_q2d(stream->time_base);
+	return seconds;
 }
 
 void FFmpeg::handleSomeFrames() {
@@ -541,16 +581,27 @@ void FFmpeg::handleSomeFrames() {
 		}
 		// frame is available here
 		if (frame->pts != std::int64_t(AV_NOPTS_VALUE)) {
-			auto new_position = double(frame->pts) * av_q2d(m_formatContext->streams[m_streamId]->time_base);
-			if (m_formatContext->streams[m_streamId]->start_time != std::int64_t(AV_NOPTS_VALUE))
-				new_position -= double(m_formatContext->streams[m_streamId]->start_time) * av_q2d(m_formatContext->streams[m_streamId]->time_base);
-			m_position = new_position;
+			m_position = toSeconds(frame->pts);
 		}
 		processFrame(std::move(frame));
 	} while (ret >= 0);
 }
 
+bool VideoFFmpeg::dropFrame() {
+	if (!m_playPosition) return false;
+	double const playPosition = m_playPosition();
+	auto const action = m_dropper.next(m_position, playPosition, Clock::now());
+	// While behind, leave out the frames that no other frame needs
+	m_codecContext->skip_frame = m_dropper.behind() ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
+	if (action == FrameDropper::Action::JUMP) {
+		SpdLogger::info(LogSystem::FFMPEG, "Decoding is too slow for this video, skipping ahead to a keyframe. File={}, position={:.1f}, late={:.1f} s.", m_filename, playPosition, playPosition - m_position);
+		m_skipTo = playPosition;
+	}
+	return action != FrameDropper::Action::SHOW;
+}
+
 void VideoFFmpeg::processFrame(uFrame frame) {
+	if (dropFrame()) return;
 	// Convert into RGB and scale the data
 	auto w = static_cast<unsigned>((m_codecContext->width + 15) & ~15);
 	auto h = static_cast<unsigned>(m_codecContext->height);

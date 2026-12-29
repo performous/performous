@@ -2,8 +2,12 @@
 
 #include "animvalue.hh"
 #include "texture.hh"
+#include <atomic>
+#include <condition_variable>
+#include <cstddef>
 #include <deque>
 #include <future>
+#include <mutex>
 #include <string>
 
 /// class for playing videos
@@ -24,7 +28,7 @@ class Video {
 	double m_textureTime;
 	double m_readPosition = 0.0;
 	AnimValue m_alpha;
-	bool m_quit{false};
+	std::atomic<bool> m_quit{false};  ///< Set with m_mutex held; also read without it, to stop reading the file
 	std::future<void> m_grabber;
 
 	/// trys to pop a video frame from queue
@@ -41,7 +45,8 @@ class Video {
 	std::deque<Bitmap> m_queue;
 	mutable std::mutex m_mutex;
 	std::condition_variable m_cond;
-	static const unsigned m_max = 20;
+	static constexpr std::size_t m_max = 20;  ///< Most frames to keep in the queue...
+	static constexpr std::size_t m_maxBytes = 256 * 1024 * 1024;  ///< ...and most memory for them (only 4K and such reach it)
 	bool m_seek_asked{false};
 };
 
