@@ -577,10 +577,13 @@ void ScreenSing::draw() {
 		// Background image
 		if (!m_background || m_background->empty()) m_background = std::make_unique<Texture>(m_backgrounds.getRandom());
 		ar = m_background->dimensions.ar();
-		if (ar > arMax || (m_video && ar > arMin)) fillBG(window);  // Fill white background to avoid black borders
-		m_background->draw(window);
-		// Black out the background image behind the video (fading with it), so it does not show in letterbox gaps
-		if (m_video) m_video->renderBackdrop(window);
+		// Once the video has faded in, the background is not drawn: the screen is already black, also in letterbox gaps
+		if (!m_video || !m_video->hidesBackground()) {
+			if (ar > arMax || (m_video && ar > arMin)) fillBG(window);  // Fill white background to avoid black borders
+			m_background->draw(window);
+			// Black out the background image behind the video (fading with it), so it does not show in letterbox gaps
+			if (m_video) m_video->renderBackdrop(window);
+		}
 		// Webcam
 		if (m_cam && config["graphic/webcam"].b())
 			m_cam->render();

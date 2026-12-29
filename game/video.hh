@@ -36,6 +36,7 @@ class Video {
 	void prepare(double time);  ///< Load the current video frame into a texture
 	void render(Window&, double time);  ///< Render the prepared video frame
 	void renderBackdrop(Window&) const;  ///< Black out the background behind the video, fading with it, so it does not show in letterbox gaps
+	bool hidesBackground() const { return m_alpha.get() >= 1.0; }  ///< Fully faded in: nothing behind the video, or behind black bars around it, needs drawing
 	/// returns Dimensions of video clip
 	Dimensions const& dimensions() const { return m_texture.dimensions; }
 

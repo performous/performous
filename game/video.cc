@@ -177,8 +177,8 @@ void Video::render(Window& window, double time) {
 void Video::renderBackdrop(Window& window) const {
 	float alpha = static_cast<float>(clamp(m_alpha.get()));
 	if (alpha == 0.0f) return;
-	// Cover a full-width 4:3 area, which fills the background at any wider aspect ratio
-	Dimensions dim(4.0f / 3.0f);
+	// Cover a full-width 5:4 area, which fills the background at any wider aspect ratio (Window::resize allows none narrower)
+	Dimensions dim(5.0f / 4.0f);
 	dim.fixedWidth(1.0f);
 	glutil::VertexArray va;
 	va.vertex(dim.x1(), dim.y1());

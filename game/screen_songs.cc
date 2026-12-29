@@ -273,7 +273,8 @@ void ScreenSongs::drawMultimedia() {
 		Transform ft(window, farTransform());  // 3D effect
 		double length = m_audio.getLength();
 		double time = clamp(m_audio.getPosition() - config["audio/video_delay"].f(), 0.0, length);
-		m_songbg_default->draw(window);   // Default bg
+		bool const drawBackground = !m_video || !m_video->hidesBackground();  // The screen is already black, also in letterbox gaps
+		if (drawBackground) m_songbg_default->draw(window);   // Default bg
 		if (m_songbg.get() && !m_video.get()) {
 			if (m_songbg->width() > 512 && m_songbg->dimensions.ar() > 1.1f) {
 				// Full screen mode
@@ -287,7 +288,7 @@ void ScreenSongs::drawMultimedia() {
 			}
 		}
 		if (m_video.get()) {
-			m_video->renderBackdrop(window);  // Black out the background in letterbox gaps
+			if (drawBackground) m_video->renderBackdrop(window);  // Black out the background in letterbox gaps
 			m_video->render(window, time);
 		}
 	}
