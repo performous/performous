@@ -35,6 +35,7 @@ set(SOURCE_FILES
 	"relativedatetest.cc"
 	"ringbuffertest.cc"
 	"utiltest.cc"
+	"videoframetest.cc"
 	"vocalenginetest.cc"
 	"xmlsongparsertest.cc"
 	"imagetypetest.cc"

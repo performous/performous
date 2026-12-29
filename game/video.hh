@@ -2,6 +2,8 @@
 
 #include "animvalue.hh"
 #include "texture.hh"
+#include "videoframe.hh"
+#include <array>
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
@@ -9,6 +11,21 @@
 #include <future>
 #include <mutex>
 #include <string>
+
+/// Shows a VideoFrame. The graphics card converts it to RGB, as that takes much less time than sending it an RGB picture.
+class VideoTexture {
+  public:
+	void load(VideoFrame const& frame);
+	void draw(Window&) const;
+	bool empty() const { return !m_width; }
+	Dimensions dimensions;
+
+  private:
+	std::array<OpenGLTexture<GL_TEXTURE_2D>, 3> m_planes;  ///< Y, U and V
+	std::array<VideoFrame::Plane, 3> m_allocated;  ///< Current size of each texture
+	int m_width = 0;
+	glmath::mat4 m_yuvToRgb{1.0f};
+};
 
 /// class for playing videos
 class Video {
@@ -24,7 +41,7 @@ class Video {
 
   private:
 	const double m_videoGap;
-	Texture m_texture;
+	VideoTexture m_texture;
 	double m_textureTime;
 	double m_readPosition = 0.0;
 	AnimValue m_alpha;
@@ -32,9 +49,9 @@ class Video {
 	std::future<void> m_grabber;
 
 	/// trys to pop a video frame from queue
-	bool tryPop(Bitmap& f, double timestamp);
+	bool tryPop(VideoFrame& f, double timestamp);
 	/// Add frame to queue
-	void push(Bitmap&& f);
+	void push(VideoFrame&& f);
 	/// Clear and unlock the queue
 	void reset();
 	/// return timestamp of next frame to read
@@ -42,7 +59,7 @@ class Video {
 	/// return timestamp of next frame to read
 	double backPosition() const { return m_queue.back().timestamp; }
 
-	std::deque<Bitmap> m_queue;
+	std::deque<VideoFrame> m_queue;
 	mutable std::mutex m_mutex;
 	std::condition_variable m_cond;
 	static constexpr std::size_t m_max = 20;  ///< Most frames to keep in the queue...

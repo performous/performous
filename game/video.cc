@@ -9,7 +9,55 @@
 
 #include <cmath>
 
-bool Video::tryPop(Bitmap& f, double timestamp) {
+void VideoTexture::load(VideoFrame const& frame) {
+	glutil::GLErrorChecker glerror("VideoTexture::load");
+	glActiveTexture(GL_TEXTURE0);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	// Making mipmaps takes longer than sending the picture, so only do it if bilinear filtering would skip pixels without them
+	bool const mipmaps = static_cast<float>(frame.width()) > 2.0f * screenW();
+	for (std::size_t i = 0; i < m_planes.size(); ++i) {
+		auto const& plane = frame.planes[i];
+		glBindTexture(GL_TEXTURE_2D, m_planes[i].id());
+		if (m_allocated[i].width != plane.width || m_allocated[i].height != plane.height) {
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 4);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, plane.width, plane.height, 0, GL_RED, GL_UNSIGNED_BYTE, nullptr);
+			m_allocated[i].width = plane.width;
+			m_allocated[i].height = plane.height;
+		}
+		glPixelStorei(GL_UNPACK_ROW_LENGTH, plane.stride);
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, plane.width, plane.height, GL_RED, GL_UNSIGNED_BYTE, plane.data);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, mipmaps ? GL_LINEAR_MIPMAP_NEAREST : GL_LINEAR);
+		if (mipmaps) glGenerateMipmap(GL_TEXTURE_2D);
+	}
+	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);  // Back to the defaults, which other textures rely on
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+	m_width = frame.width();
+	m_yuvToRgb = yuvToRgb(frame.fullRange);
+	dimensions = Dimensions(static_cast<float>(frame.width()) / static_cast<float>(frame.height())).fixedWidth(1.0f);
+}
+
+void VideoTexture::draw(Window& window) const {
+	if (empty()) return;
+	glutil::GLErrorChecker glerror("VideoTexture::draw");
+	for (std::size_t i = m_planes.size(); i-- > 0;) {  // Ends with GL_TEXTURE0 active, as other code expects
+		glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(i));
+		glBindTexture(GL_TEXTURE_2D, m_planes[i].id());
+	}
+	UseShader shader(getShader(window, "video"));
+	shader()["yuvToRgb"].setMat4(m_yuvToRgb);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glutil::VertexArray va;
+	va.texCoord(0.0f, 0.0f).vertex(dimensions.x1(), dimensions.y1());
+	va.texCoord(1.0f, 0.0f).vertex(dimensions.x2(), dimensions.y1());
+	va.texCoord(0.0f, 1.0f).vertex(dimensions.x1(), dimensions.y2());
+	va.texCoord(1.0f, 1.0f).vertex(dimensions.x2(), dimensions.y2());
+	va.draw();
+}
+
+bool Video::tryPop(VideoFrame& f, double timestamp) {
 	std::unique_lock<std::mutex> l(m_mutex);
 
 	// if timestamp is out of the queue's range, ask a seek
@@ -35,9 +83,9 @@ bool Video::tryPop(Bitmap& f, double timestamp) {
 	return true;
 }
 
-void Video::push(Bitmap&& f) {
+void Video::push(VideoFrame&& f) {
 	std::unique_lock<std::mutex> l(m_mutex);
-	auto const hasRoom = [this, bytes = f.buf.size()] {
+	auto const hasRoom = [this, bytes = f.bytes] {
 		return m_queue.empty() || (m_queue.size() < m_max && (m_queue.size() + 1) * bytes <= m_maxBytes);
 	};
 	m_cond.wait(l, [&]{ return m_quit || m_seek_asked || hasRoom(); });
@@ -81,7 +129,7 @@ Video::Video(fs::path const& _videoFile, double videoGap): m_videoGap(videoGap),
 				} catch (FFmpeg::Eof&) {
 					{
 						UnlockGuard<decltype(l)> unlocked(l);  // release lock for possibly blocking calls
-						push(Bitmap());						   // EOF marker
+						push(VideoFrame());					   // EOF marker
 						SpdLogger::debug(LogSystem::FFMPEG, "File={}, done loading.", file);
 					}
 					m_cond.wait(l, [this] { return m_quit || m_seek_asked; });
@@ -108,8 +156,8 @@ void Video::prepare(double time) {
 	// shift video timestamp if gap is declared in song config
 	time += m_videoGap;
 
-	Bitmap videoFrame;
-	if (tryPop(videoFrame, time) && !videoFrame.buf.empty()) {
+	VideoFrame videoFrame;
+	if (tryPop(videoFrame, time) && !videoFrame.empty()) {
 		if (m_texture.empty()) m_alpha.setValue(0.0);  // First frame: start fading in at once
 		m_texture.load(videoFrame);
 		m_textureTime = videoFrame.timestamp;

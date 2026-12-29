@@ -29,6 +29,7 @@ extern "C" {
 #include <libavutil/avutil.h>
 #include <libavutil/opt.h>
 #include <libavutil/mathematics.h>
+#include <libavutil/pixdesc.h>
 #include <libavutil/error.h>
 #include <libavutil/replaygain.h>
 #include <libavutil/channel_layout.h>
@@ -49,6 +50,24 @@ namespace {
 	/// Each thread adds a frame of delay and memory, and other threads need the CPU too, so there is a limit.
 	int videoDecoderThreads() {
 		return static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1u, 4u));  // hardware_concurrency() is 0 if unknown
+	}
+
+	/// Can the picture be used as it is in a VideoFrame? This is so for the usual 8-bit videos.
+	bool isPlanarYuv8(AVFrame const& frame) {
+		auto const* desc = av_pix_fmt_desc_get(static_cast<AVPixelFormat>(frame.format));
+		if (!desc || desc->nb_components != 3 || av_pix_fmt_count_planes(static_cast<AVPixelFormat>(frame.format)) != 3) return false;
+		if (!(desc->flags & AV_PIX_FMT_FLAG_PLANAR) || (desc->flags & (AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_HWACCEL))) return false;
+		for (int i = 0; i < 3; ++i) {
+			if (desc->comp[i].depth != 8 || desc->comp[i].plane != i) return false;
+			if (frame.linesize[i] <= 0) return false;  // Stored upside down
+		}
+		return true;
+	}
+
+	/// The formats made for JPEG use the full range. Other formats are taken as limited range.
+	bool isFullRange(AVPixelFormat format) {
+		return format == AV_PIX_FMT_YUVJ420P || format == AV_PIX_FMT_YUVJ422P || format == AV_PIX_FMT_YUVJ444P
+			|| format == AV_PIX_FMT_YUVJ440P || format == AV_PIX_FMT_YUVJ411P;
 	}
 }
 
@@ -433,18 +452,7 @@ double FFmpeg::calculateLinearGain(double gainInDB) const {
 }
 
 VideoFFmpeg::VideoFFmpeg(fs::path const& filename, VideoCb videoCb, PositionCb playPosition, std::atomic<bool> const* abort) :
-	FFmpeg(filename, AVMEDIA_TYPE_VIDEO, abort), m_playPosition(playPosition), handleVideoData(videoCb) {
-	// The format can be unknown, e.g. if the file is damaged; sws_getContext() would then abort the whole program
-	if (m_codecContext->pix_fmt == AV_PIX_FMT_NONE || m_codecContext->width <= 0 || m_codecContext->height <= 0) {
-		throw std::runtime_error("Unknown picture format or size in video " + m_filename.string());
-	}
-	// Setup software scaling context for YUV to RGB conversion
-	m_swsContext.reset(sws_getContext(
-				m_codecContext->width, m_codecContext->height, m_codecContext->pix_fmt,
-				m_codecContext->width, m_codecContext->height, AV_PIX_FMT_RGB24,
-				SWS_POINT, nullptr, nullptr, nullptr));
-	if (!m_swsContext) throw std::runtime_error("Unsupported picture format in video " + m_filename.string());
-}
+	FFmpeg(filename, AVMEDIA_TYPE_VIDEO, abort), m_playPosition(playPosition), handleVideoData(videoCb) {}
 
 AudioFFmpeg::AudioFFmpeg(fs::path const& filename, int rate, AudioCb audioCb) :
 	FFmpeg(filename, AVMEDIA_TYPE_AUDIO), m_rate(rate), handleAudioData(audioCb) {
@@ -600,20 +608,44 @@ bool VideoFFmpeg::dropFrame() {
 	return action != FrameDropper::Action::SHOW;
 }
 
+VideoFFmpeg::uFrame VideoFFmpeg::convert(uFrame frame) {
+	auto const format = static_cast<AVPixelFormat>(frame->format);
+	AVPixelFormat const targets[] = {AV_PIX_FMT_YUV420P, AV_PIX_FMT_YUV422P, AV_PIX_FMT_YUV444P, AV_PIX_FMT_NONE};
+	uFrame converted{av_frame_alloc()};
+	if (!converted) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
+	converted->format = avcodec_find_best_pix_fmt_of_list(targets, format, 0, nullptr);
+	converted->width = frame->width;
+	converted->height = frame->height;
+	FFMPEG_CHECKED(av_frame_get_buffer, (converted.get(), 0), __PRETTY_FUNCTION__);
+	// Creates a new context only if the picture format or size has changed
+	m_swsContext.reset(sws_getCachedContext(m_swsContext.release(),
+				frame->width, frame->height, format,
+				converted->width, converted->height, static_cast<AVPixelFormat>(converted->format),
+				SWS_POINT, nullptr, nullptr, nullptr));
+	if (!m_swsContext) throw std::runtime_error("Unsupported picture format in video " + m_filename.string());
+	sws_scale(m_swsContext.get(), frame->data, frame->linesize, 0, frame->height, converted->data, converted->linesize);
+	return converted;
+}
+
 void VideoFFmpeg::processFrame(uFrame frame) {
 	if (dropFrame()) return;
-	// Convert into RGB and scale the data
-	auto w = static_cast<unsigned>((m_codecContext->width + 15) & ~15);
-	auto h = static_cast<unsigned>(m_codecContext->height);
-	Bitmap f;
+	int const maxSize = static_cast<int>(Bitmap::maxDimension);
+	if (frame->width > maxSize || frame->height > maxSize) throw std::runtime_error("Picture too large in video " + m_filename.string());
+	if (!isPlanarYuv8(*frame)) frame = convert(std::move(frame));
+	auto const* desc = av_pix_fmt_desc_get(static_cast<AVPixelFormat>(frame->format));
+	VideoFrame f;
 	f.timestamp = m_position;
-	f.fmt = pix::Format::RGB;
-	f.resize(w, h);
-	{
-		std::uint8_t* data = f.data();
-		int linesize = static_cast<int>(w * 3);
-		sws_scale(m_swsContext.get(), frame->data, frame->linesize, 0, static_cast<int>(h), &data, &linesize);
+	f.fullRange = isFullRange(static_cast<AVPixelFormat>(frame->format));
+	for (unsigned i = 0; i < f.planes.size(); ++i) {
+		bool const chroma = i > 0;
+		f.planes[i] = {
+			frame->data[i], frame->linesize[i],
+			AV_CEIL_RSHIFT(frame->width, chroma ? desc->log2_chroma_w : 0),
+			AV_CEIL_RSHIFT(frame->height, chroma ? desc->log2_chroma_h : 0)
+		};
 	}
+	for (auto const* buf : frame->buf) if (buf) f.bytes += static_cast<std::size_t>(buf->size);
+	f.buffer = std::shared_ptr<AVFrame const>(std::move(frame));  // Not copied: the decoder leaves the data alone while it is in use
 	handleVideoData(std::move(f));  // Takes ownership and may block until there is space
 }
 

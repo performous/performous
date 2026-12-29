@@ -14,7 +14,7 @@ namespace pix {
 	enum class Format {
 		INT_ARGB,  // Cairo's pixel format (SVG, text): premultiplied linear RGB (BGRA byte order)
 		CHAR_RGBA,  // libpng w/ alpha: non-premul sRGB (RGBA byte order)
-		RGB,  // libpng w/o alpha, libjpeg, ffmpeg: sRGB (RGB byte order, no padding)
+		RGB,  // libpng w/o alpha, libjpeg: sRGB (RGB byte order, no padding)
 		BGR  // OpenCV/webcam: sRGB (BGR byte order, no padding)
 	}; 
 }
@@ -26,11 +26,10 @@ struct Bitmap {
 	unsigned char* ptr;  // Pixel data if owned by someone else
 	unsigned width, height;
 	float ar;  // Aspect ratio
-	double timestamp;  // Used for video frames
 	pix::Format fmt;
 	bool linearPremul;  // Is the data linear RGB and premultiplied (as opposed to sRGB and non-premultiplied)
 	bool bottomFirst;  // Upside-down (only used for taking screenshots)
-	Bitmap(unsigned char* ptr = nullptr): ptr(ptr), width(), height(), ar(), timestamp(), fmt(pix::Format::CHAR_RGBA), linearPremul(), bottomFirst() {}
+	Bitmap(unsigned char* ptr = nullptr): ptr(ptr), width(), height(), ar(), fmt(pix::Format::CHAR_RGBA), linearPremul(), bottomFirst() {}
 	void resize(unsigned w, unsigned h) {
 		if (w > maxDimension || h > maxDimension) throw std::runtime_error("Image too large: " + std::to_string(w) + "x" + std::to_string(h));
 		if (!ptr) buf.resize(std::size_t{w} * h * 4); else buf.clear();
@@ -44,7 +43,6 @@ struct Bitmap {
 		std::swap(width, b.width);
 		std::swap(height, b.height);
 		std::swap(ar, b.ar);
-		std::swap(timestamp, b.timestamp);
 		std::swap(fmt, b.fmt);
 	}
 	unsigned char const* data() const { return ptr ? ptr : buf.data(); }

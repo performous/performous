@@ -4,6 +4,7 @@
 #include "framedropper.hh"
 #include "texture.hh"
 #include "util.hh"
+#include "videoframe.hh"
 #include "libda/sample.hpp"
 
 #include "aubio/aubio.h"
@@ -133,7 +134,7 @@ class AudioFFmpeg : public FFmpeg {
 
 class VideoFFmpeg : public FFmpeg {
   public:
-	using VideoCb = std::function<void(Bitmap)>;
+	using VideoCb = std::function<void(VideoFrame)>;
 	using PositionCb = std::function<double()>;
 	/// If playPosition is given, frames too late for the position it returns are dropped instead of passed to videoCb
 	VideoFFmpeg(fs::path const& file, VideoCb videoCb, PositionCb playPosition = nullptr, std::atomic<bool> const* abort = nullptr);
@@ -143,11 +144,11 @@ class VideoFFmpeg : public FFmpeg {
 	void processFrame(uFrame frame) override;
   private:
 	bool dropFrame();  ///< Is the frame at m_position too late to show? Also speeds up the decoder as needed.
+	uFrame convert(uFrame frame);  ///< Convert a frame of any format into one that VideoFrame can hold
 	PositionCb m_playPosition;
 	FrameDropper m_dropper;
-	std::unique_ptr<SwsContext, void(*)(SwsContext*)> m_swsContext{nullptr, sws_freeContext};
-		VideoCb handleVideoData;
-
+	std::unique_ptr<SwsContext, void(*)(SwsContext*)> m_swsContext{nullptr, sws_freeContext};  ///< Only created if convert() is needed
+	VideoCb handleVideoData;
 };
 
 class AudioBuffer {

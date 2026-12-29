@@ -225,6 +225,7 @@ void Window::createShaders() {
 			// Compile geometry shaders when stereo is requested
 			shader("color").compileFile(findFile("shaders/stereo3d.geom"));
 			shader("texture").compileFile(findFile("shaders/stereo3d.geom"));
+			shader("video").compileFile(findFile("shaders/stereo3d.geom"));
 			shader("3dobject").compileFile(findFile("shaders/stereo3d.geom"));
 			shader("dancenote").compileFile(findFile("shaders/stereo3d.geom"));
 		}
@@ -247,6 +248,15 @@ void Window::createShaders() {
 	  .compileFile(findFile("shaders/core.frag"))
 	  .link()
 	  .bindUniformBlocks();
+	shader("video")
+	  .addDefines("#define ENABLE_VIDEO\n")
+	  .compileFile(findFile("shaders/core.vert"))
+	  .compileFile(findFile("shaders/core.frag"))
+	  .link()
+	  .bindUniformBlocks();
+	shader("video")["planeY"].set(0);  // Texture units used by VideoTexture::draw
+	shader("video")["planeU"].set(1);
+	shader("video")["planeV"].set(2);
 	shader("3dobject")
 	  .addDefines("#define ENABLE_LIGHTING\n")
 	  .compileFile(findFile("shaders/core.vert"))

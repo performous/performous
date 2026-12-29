@@ -27,9 +27,23 @@ layout (std140) uniform lyricColors {
 
 const vec4 epsilon = vec4(1.96e-3);
 
-#ifdef ENABLE_TEXTURING
+#if defined(ENABLE_TEXTURING)
 uniform sampler2D tex;
 #define TEXFUNC texture(tex, fragIn.texCoord)
+#elif defined(ENABLE_VIDEO)
+uniform sampler2D planeY;
+uniform sampler2D planeU;
+uniform sampler2D planeV;
+uniform mat4 yuvToRgb;
+
+// Colour of a video frame, made linear as OpenGL does for the sRGB textures of other images
+vec4 videoColor(vec2 pos) {
+	vec4 yuv = vec4(texture(planeY, pos).r, texture(planeU, pos).r, texture(planeV, pos).r, 1.0);
+	vec3 srgb = clamp((yuvToRgb * yuv).rgb, 0.0, 1.0);
+	vec3 linear = mix(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3(2.4)), greaterThan(srgb, vec3(0.04045)));
+	return vec4(linear, 1.0);
+}
+#define TEXFUNC videoColor(fragIn.texCoord)
 #else
 #define TEXFUNC vec4(1.0)
 #endif
