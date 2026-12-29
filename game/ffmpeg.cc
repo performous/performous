@@ -8,6 +8,7 @@
 
 #include "aubio/aubio.h"
 
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -42,6 +43,12 @@ namespace {
 		unsigned minor = (ver >> 8) & 0xFF;
 		unsigned micro = ver & 0xFF;
 		return fmt::format("{}.{}.{}", major, minor, micro);
+	}
+
+	/// How many threads to decode a video with. libavcodec uses only one unless told otherwise, which is too slow for e.g. 4K.
+	/// Each thread adds a frame of delay and memory, and other threads need the CPU too, so there is a limit.
+	int videoDecoderThreads() {
+		return static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1u, 4u));  // hardware_concurrency() is 0 if unknown
 	}
 }
 
@@ -296,6 +303,7 @@ FFmpeg::FFmpeg(fs::path const& _filename, int mediaType) : m_filename(_filename)
 	decltype(m_codecContext) pCodecCtx{avcodec_alloc_context3(codec), avcodec_free_context};
 	if (!pCodecCtx) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
 	FFMPEG_CHECKED(avcodec_parameters_to_context, (pCodecCtx.get(), m_formatContext->streams[m_streamId]->codecpar), __PRETTY_FUNCTION__);
+	if (mediaType == AVMEDIA_TYPE_VIDEO) pCodecCtx->thread_count = videoDecoderThreads();  // Must be set before avcodec_open2
 	{
 		static std::mutex s_avcodec_mutex;
 		// ffmpeg documentation is clear on the fact that avcodec_open2 is not thread safe.
@@ -475,7 +483,10 @@ void FFmpeg::handleOneFrame() {
 		if (!pkt) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
 		auto ret = av_read_frame(m_formatContext.get(), pkt.get());
 		if(ret == AVERROR_EOF) {
-			// End of file: no more data to read.
+			// End of file: no more data to read, but the decoder may still hold frames (about one per thread).
+			// An empty packet makes it hand them over; it then takes no more packets until seek() flushes it.
+			avcodec_send_packet(m_codecContext.get(), nullptr);
+			handleSomeFrames();
 			throw Eof();
 		} else if(ret < 0) {
 			throw Error(*this, ret, __PRETTY_FUNCTION__);
@@ -504,6 +515,8 @@ void FFmpeg::seek(double time) {
 	// exact point where asked to seek
 	int flags = AVSEEK_FLAG_BACKWARD;
 	av_seek_frame(m_formatContext.get(), -1, static_cast<std::int64_t>(time * AV_TIME_BASE), flags);
+	// Drop the frames the decoder still holds from the old position, and let it take packets again after an end of file
+	avcodec_flush_buffers(m_codecContext.get());
 }
 
 void AudioFFmpeg::seek(double time) {
