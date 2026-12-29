@@ -64,6 +64,19 @@ namespace {
 		return true;
 	}
 
+	/// Which standard to convert the colours of the picture with. HD videos use another one than older, smaller videos:
+	/// treating them all as BT.601, as swscale does unless told otherwise, gives HD videos slightly wrong colours.
+	YuvStandard yuvStandard(AVFrame const& frame) {
+		switch (frame.colorspace) {
+			case AVCOL_SPC_BT709: return YuvStandard::BT709;
+			case AVCOL_SPC_BT470BG: case AVCOL_SPC_SMPTE170M: return YuvStandard::BT601;  // The same colours, named after PAL and NTSC
+			case AVCOL_SPC_BT2020_NCL: case AVCOL_SPC_BT2020_CL: return YuvStandard::BT2020;
+			default: break;
+		}
+		// Many files do not say. Go by the size then, as video players do: HD is BT.709, and anything up to DVD size is BT.601.
+		return frame.width >= 1280 || frame.height > 576 ? YuvStandard::BT709 : YuvStandard::BT601;
+	}
+
 	/// The formats made for JPEG use the full range. Other formats are taken as limited range.
 	bool isFullRange(AVPixelFormat format) {
 		return format == AV_PIX_FMT_YUVJ420P || format == AV_PIX_FMT_YUVJ422P || format == AV_PIX_FMT_YUVJ444P
@@ -616,6 +629,9 @@ VideoFFmpeg::uFrame VideoFFmpeg::convert(uFrame frame) {
 	converted->format = avcodec_find_best_pix_fmt_of_list(targets, format, 0, nullptr);
 	converted->width = frame->width;
 	converted->height = frame->height;
+	// From RGB (also with a palette), swscale always makes BT.601. From YUV, it leaves the colours as they are.
+	bool const fromRgb = av_pix_fmt_desc_get(format)->flags & (AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_PAL);
+	converted->colorspace = fromRgb ? AVCOL_SPC_SMPTE170M : frame->colorspace;
 	FFMPEG_CHECKED(av_frame_get_buffer, (converted.get(), 0), __PRETTY_FUNCTION__);
 	// Creates a new context only if the picture format or size has changed
 	m_swsContext.reset(sws_getCachedContext(m_swsContext.release(),
@@ -635,6 +651,7 @@ void VideoFFmpeg::processFrame(uFrame frame) {
 	auto const* desc = av_pix_fmt_desc_get(static_cast<AVPixelFormat>(frame->format));
 	VideoFrame f;
 	f.timestamp = m_position;
+	f.standard = yuvStandard(*frame);
 	f.fullRange = isFullRange(static_cast<AVPixelFormat>(frame->format));
 	for (unsigned i = 0; i < f.planes.size(); ++i) {
 		bool const chroma = i > 0;

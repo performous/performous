@@ -35,7 +35,7 @@ void VideoTexture::load(VideoFrame const& frame) {
 	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);  // Back to the defaults, which other textures rely on
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 	m_width = frame.width();
-	m_yuvToRgb = yuvToRgb(frame.fullRange);
+	m_yuvToRgb = yuvToRgb(frame.standard, frame.fullRange);
 	dimensions = Dimensions(static_cast<float>(frame.width()) / static_cast<float>(frame.height())).fixedWidth(1.0f);
 }
 
