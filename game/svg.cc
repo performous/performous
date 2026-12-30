@@ -17,9 +17,10 @@
 #endif
 
 void loadSVG(Bitmap& bitmap, fs::path const& filename) {
+	const float hiDPIScale = Window::hiDPIScale();
 	const float factor = config["graphic/svg_lod"].f();
 	// Try to load a cached PNG instead
-	if (svgCache::loadSVG(bitmap, filename, factor)) return;
+	if (svgCache::loadSVG(bitmap, filename, factor, hiDPIScale)) return;
 	SpdLogger::debug(LogSystem::IMAGE, "Loading SVG file, path={}.", filename);
 	// Open the SVG file in librsvg
 #if !GLIB_CHECK_VERSION(2, 36, 0)   // Avoid deprecation warnings
@@ -54,7 +55,7 @@ void loadSVG(Bitmap& bitmap, fs::path const& filename) {
 	const float svg_width = static_cast<float>(svgDimension.width);
 	const float svg_height = static_cast<float>(svgDimension.height);
 #endif
-	const float cairoScale = Window::hiDPIScale() * factor;
+	const float cairoScale = hiDPIScale * factor;
 	bitmap.resize(static_cast<unsigned>(std::ceil(svg_width * cairoScale)), static_cast<unsigned>(std::ceil(svg_height * cairoScale)));
 	bitmap.fmt = pix::Format::INT_ARGB;
 	bitmap.linearPremul = true;
@@ -79,7 +80,7 @@ void loadSVG(Bitmap& bitmap, fs::path const& filename) {
 	bitmap.renderScale = cairoScale;
 	bitmap.fmt = pix::Format::CHAR_RGBA;
 	// Write to cache so that it can be loaded faster the next time
-	fs::path cache_filename = svgCache::constructSVGCacheFileName(filename, factor);
+	fs::path cache_filename = svgCache::constructSVGCacheFileName(filename, factor, hiDPIScale);
 	SpdLogger::debug(LogSystem::IMAGE, "SVG file={}, caching premultiplied PNG at path={}", filename, cache_filename); 
 	fs::create_directories(cache_filename.parent_path());
 	writePNG(cache_filename, bitmap);

@@ -32,7 +32,7 @@ namespace {
 
 		// Matches: <filename>.cache_<lod:.2f>@<scale:d>x.premul.png
 		static const std::regex pattern{
-			R"(.+\.cache_(\d+\.\d)@(\d+)x\.premul\.png)"
+			R"(.+\.cache_(\d+\.\d)@(\d\.?\d+)x\.premul\.png)"
 		};
 
 		std::cmatch match;
@@ -42,14 +42,15 @@ namespace {
 
 		CacheInfo info{};
 		try {
-			info.factor = sconv<float>(match[1].second);
-			info.hiDPIScale = sconv<float>(match[2].second);
+			info.factor = sconv<float>(match[1].str());
+			info.hiDPIScale = sconv<float>(match[2].str());
 		}
 		catch (std::invalid_argument const&) {
-			return std::nullopt;		
+			return std::nullopt;
 		}
 		return info;
 	}
+
 	void writePngHelper(png_structp pngPtr, png_bytep data, png_size_t length) {
 		static_cast<std::ostream*>(png_get_io_ptr(pngPtr))->write((char*)data, static_cast<std::streamsize>(length));
 	}
