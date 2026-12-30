@@ -8,15 +8,48 @@
 #include <png.h>
 #include <webp/decode.h>
 
-#include <fstream>
-#include <iostream>
-#include <sstream>
-#include <string>
-#include <cstring>
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <regex>
+#include <sstream>
+#include <string>
+#include <string_view>
 
 namespace {
+	struct CacheInfo {
+		float factor;
+		float hiDPIScale;
+	};
+
+	std::optional<CacheInfo> parseCacheFilename(std::string_view filename) {
+		if (filename.empty()) {
+			return std::nullopt;
+		}
+
+		// Matches: <filename>.cache_<lod:.2f>@<scale:d>x.premul.png
+		static const std::regex pattern{
+			R"(.+\.cache_(\d+\.\d)@(\d+)x\.premul\.png)"
+		};
+
+		std::cmatch match;
+		if (!std::regex_match(filename.data(), filename.data() + filename.size(), match, pattern)) {
+			return std::nullopt;
+		}
+
+		CacheInfo info{};
+		try {
+			info.factor = sconv<float>(match[1].second);
+			info.hiDPIScale = sconv<float>(match[2].second);
+		}
+		catch (std::invalid_argument const&) {
+			return std::nullopt;		
+		}
+		return info;
+	}
 	void writePngHelper(png_structp pngPtr, png_bytep data, png_size_t length) {
 		static_cast<std::ostream*>(png_get_io_ptr(pngPtr))->write((char*)data, static_cast<std::streamsize>(length));
 	}
@@ -234,9 +267,17 @@ void writePNG(fs::path const& filename, Bitmap const& img, unsigned stride) {
 
 void loadPNG(Bitmap& bitmap, fs::path const& filename) {
 	SpdLogger::debug(LogSystem::IMAGE, "Loading PNG file, path={}", filename);
+	float renderScale = 1.0f;
 	// A hack to assume linear premultiplied data if file extension is .premul.png (used for cached SVGs)
-	if (filename.stem().extension() == ".premul") bitmap.linearPremul = true;
+	if (filename.stem().extension() == ".premul") {
+		bitmap.linearPremul = true;
+		const auto scaleData = parseCacheFilename(filename.filename().string());
+		if (scaleData) {
+			renderScale = scaleData.value().factor * scaleData.value().hiDPIScale;
+		}
+	}
 	std::ifstream file(filename.string(), std::ios::binary);
+	bitmap.renderScale = renderScale;
 	loadPNG(bitmap, file);
 }
 

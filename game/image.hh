@@ -50,6 +50,7 @@ struct Bitmap {
 		std::swap(fmt, b.fmt);
 		std::swap(m_isText, b.m_isText);
 		std::swap(linearPremul, b.linearPremul);
+		std::swap(renderScale, b.renderScale);
 	}
 	unsigned char const* data() const { return ptr ? ptr : buf.data(); }
 	unsigned char* data() { return ptr ? ptr : buf.data(); }
