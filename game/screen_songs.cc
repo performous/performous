@@ -40,6 +40,10 @@ void ScreenSongs::enter() {
 	m_infoPos = 0;
 	m_jukebox = false;
 	reloadGL();
+	// Time spent on other screens is not idle time here: without this, update() sees an idle user and no music, and
+	// advances to the next song. The get() is needed: it uses up the time passed, which would be added after setValue()
+	m_idleTimer.get();
+	m_idleTimer.setValue(0.0);
 }
 
 void ScreenSongs::reloadGL() {
