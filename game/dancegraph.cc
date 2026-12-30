@@ -24,7 +24,7 @@ namespace {
 	const float timescale = 12.0f; // Multiplier to get graphics units from time
 	const float texCoordStep = -0.25f; // Four beat lines per beat texture
 	// Note: t is difference from playback time so it must be in range [past, future]
-	YScreenPos time2y(double t) { return timescale * (static_cast<float>(t) - past) / (future - past); }
+	float time2y(double t) { return timescale * (static_cast<float>(t) - past) / (future - past); }
 	float time2a(double t) {
 		float a = static_cast<float>(clamp(1.0 - t / future)); // Note: we want 1.0 alpha already at zero t.
 		return std::pow(a, 0.8f); // Nicer curve
@@ -295,7 +295,7 @@ namespace {
 	const float one_arrow_tex_w = 1.0f / 8.0f; // Width of a single arrow in texture coordinates
 
 	/// Create a symmetric vertex pair for arrow drawing
-	void vertexPair(glutil::VertexArray& va, float arrow_i, YScreenPos y, float ty) {
+	void vertexPair(glutil::VertexArray& va, float arrow_i, float y, float ty) {
 		if (arrow_i < 0.0f) {
 			// Single thing in a texture (e.g. mine)
 			va.texCoord(0.0f, ty).vertex(-arrowSize, y);
@@ -327,8 +327,8 @@ void DanceGraph::draw(double time) {
 	}
 
 	auto& window = m_game.getWindow();
-	Dimensions dimensions(1.0f); // FIXME: bogus aspect ratio (is this fixable?)
-	dimensions.screenTop().middle(static_cast<float>(m_cx.get())).stretch(static_cast<float>(m_width.get()), 1.0f);
+	Dimensions dimensions; // FIXME: bogus aspect ratio (is this fixable?)
+	dimensions.screenTop().middle(static_cast<float>(m_cx.get())).stretch(static_cast<float>(m_width.get()), YScreenPos(1.0f));
 	ViewTrans view(window, 0.5f * (dimensions.x1() + dimensions.x2()).rawValue(), 0.0f, 0.75f);  // Apply a per-player local perspective
 	{
 		using namespace glmath;
@@ -395,9 +395,9 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 	double tEnd = note.note.end - time;
 	float arrow_i = note.note.note;
 	bool mine = note.note.type == Note::Type::MINE;
-	XScreenPos x = panel2x(arrow_i);
-	YScreenPos yBeg = time2y(tBeg);
-	YScreenPos yEnd = time2y(tEnd);
+	float x = panel2x(arrow_i);
+	float yBeg = time2y(tBeg);
+	float yEnd = time2y(tEnd);
 
 	// Did we hit it?
 	if (note.isHit && (note.releaseTime || std::abs(tEnd) < maxTolerance) && note.hitAnim.getTarget() == 0.0) {
@@ -430,8 +430,8 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 				glutil::VertexArray va;
 				// Middle
 				vertexPair(va, arrow_i, arrowSize, 1.0f/3.0f);
-				YScreenPos l = (yEnd - yBeg) / getScale();
-				YScreenPos yMid = std::max(l-arrowSize, YScreenPos(arrowSize));
+				float l = (yEnd - yBeg) / getScale();
+				float yMid = std::max(l-arrowSize, arrowSize);
 				vertexPair(va, arrow_i, yMid, 2.0f/3.0f);
 				// End
 				vertexPair(va, arrow_i, l, 1.0f);
@@ -462,7 +462,7 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 			Transform trans(window, glmath::translate(glmath::vec3(0.0f, 0.0f, 0.5f * static_cast<float>(glow)))); // Slightly elevated
 			ColorTrans c(window, Color::alpha(static_cast<float>(std::sqrt(alpha))));
 			m_popupText->render(_(text));
-			m_popupText->dimensions().middle(x).center(time2y(0.0f)).stretch(static_cast<float>(sc), static_cast<float>(sc/2.0));
+			m_popupText->dimensions().middle(x).center(time2y(0.0f) / Window::virtH()).stretch(static_cast<float>(sc), YScreenPos(static_cast<float>(sc/2.0) / Window::virtH()));
 			m_popupText->draw(window);
 		}
 	}
@@ -473,9 +473,9 @@ void DanceGraph::drawInfo(double /*time*/, Dimensions dimensions) {
 	if (!menuOpen()) {
 		auto& window = m_game.getWindow();
 		// Draw scores
-		m_text.dimensions.screenBottom(-0.35f).middle(0.32f * dimensions.w());
+		m_text.dimensions.screenCenter(0.1).left(dimensions.x2() + 0.02f).fixedHeight(0.08f);
 		m_text.draw(window, std::to_string(unsigned(getScore())));
-		m_text.dimensions.screenBottom(-0.32f).middle(0.32f * dimensions.w());
+		m_text.dimensions.top(m_text.dimensions.y2() - m_text.dimensions.h() * .2f).middle(m_text.dimensions.xc()).fixedHeight(0.06f);
 		m_text.draw(window, std::to_string(unsigned(m_engine.streak())) + "/"
 		  + std::to_string(unsigned(m_engine.longestStreak())));
 	}
