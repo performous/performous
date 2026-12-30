@@ -146,7 +146,7 @@ namespace TextRenderer {
 
 		// Load into OpenGL texture
 
-		Bitmap bitmap(cairo_image_surface_get_data(surface.get()));
+		Bitmap bitmap(cairo_image_surface_get_data(surface.get()), true);
 		bitmap.fmt = pix::Format::INT_ARGB;
 		bitmap.linearPremul = true;
 		bitmap.renderScale = cairoScale * pangoBaseScale;
