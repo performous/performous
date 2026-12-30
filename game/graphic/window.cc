@@ -19,6 +19,7 @@ GLuint Window::m_vbo = 0;
 GLint Window::bufferOffsetAlignment = -1;
 float Window::s_width = 0.0f;
 float Window::s_height = 0.0f;
+std::atomic<float> Window::s_hiDPIScale = 1.0f;
 
 std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> Window::screen = {nullptr, &SDL_DestroyWindow};
 
@@ -80,20 +81,11 @@ float Window::logicalW() { return Window::screenW() / Window::hiDPIScale(); }
 float Window::logicalH() { return Window::screenH() / Window::hiDPIScale(); }
 
 bool Window::isHiDPI() {
-	int w, h;
-	SDL_GetWindowSize(screen.get(), &w, &h);
-	bool ret = (!almostEqual(static_cast<float>(w), Window::s_width, 1.0f) && !almostEqual(static_cast<float>(h), s_height, 1.0f)); // In practice, I don't think there are any displays that are HiDPI on only one axis. 
-	SpdLogger::notice(LogSystem::TEXT, "Window::isHiDPI()... w: {}, h: {}, s_width: {}, s_height: {}, result: {}", w, h, Window::s_width, Window::s_height, ret);
-	return ret;
+	return !almostEqual(hiDPIScale(), 1.0f);
 }
 
 float Window::hiDPIScale() {
-	if (!isHiDPI()) return 1.0f;
-	int w, h;
-	SDL_GetWindowSize(screen.get(), &w, &h);
-	float ret = Window::screenH() / static_cast<float>(h);
-	SpdLogger::notice(LogSystem::TEXT, "Window::hiDPIScale()... w: {}, h: {}, nativeW: {}, nativeH: {}, result: {}, scale: {}", w, h, Window::screenW(), Window::screenH(), Window::isHiDPI(), ret);
-	return ret;
+	return s_hiDPIScale.load(std::memory_order_relaxed);
 }
 
 Window::Window(): glContext(nullptr, &SDL_GL_DeleteContext) {
@@ -103,7 +95,7 @@ Window::Window(): glContext(nullptr, &SDL_GL_DeleteContext) {
 void Window::start() {
 	SDL_JoystickEventState(SDL_ENABLE);
 	{ // Setup GL attributes for context creation
-		SDL_SetHintWithPriority("SDL_HINT_VIDEO_HIGHDPI_DISABLED", "0", SDL_HINT_DEFAULT);
+		SDL_SetHintWithPriority(SDL_HINT_VIDEO_HIGHDPI_DISABLED, "0", SDL_HINT_DEFAULT);
 		GLattrSetter attr_hw(SDL_GL_ACCELERATED_VISUAL, 1);
 		GLattrSetter attr_glmaj(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 		GLattrSetter attr_glmin(SDL_GL_CONTEXT_MINOR_VERSION, 3);
@@ -121,7 +113,7 @@ void Window::start() {
 			flags |= SDL_WINDOW_ALLOW_HIGHDPI;
 		}
 		else {
-			SDL_SetHintWithPriority("SDL_HINT_VIDEO_HIGHDPI_DISABLED", "1", SDL_HINT_OVERRIDE);
+			SDL_SetHintWithPriority(SDL_HINT_VIDEO_HIGHDPI_DISABLED, "1", SDL_HINT_OVERRIDE);
 		}
 		int width = config["graphic/window_width"].i();
 		int height = config["graphic/window_height"].i();
@@ -451,7 +443,7 @@ void Window::view(unsigned num) {
 	// Setup views (with black bars for cropping)
 	int nativeW;
 	int nativeH;
-	if (std::stoi(SDL_GetHint("SDL_HINT_VIDEO_HIGHDPI_DISABLED")) == 1) {
+	if (std::stoi(SDL_GetHint(SDL_HINT_VIDEO_HIGHDPI_DISABLED)) == 1) {
 		SDL_GetWindowSize(screen.get(), &nativeW, &nativeH);
 	}
 	else { SDL_GL_GetDrawableSize(screen.get(), &nativeW, &nativeH); }
@@ -506,6 +498,8 @@ void Window::event(Uint8 const& eventID, Sint32 const& data1, Sint32 const& data
 			[[fallthrough]];
 		case SDL_WINDOWEVENT_SIZE_CHANGED:
 			[[fallthrough]];
+		case SDL_WINDOWEVENT_DISPLAY_CHANGED:
+			[[fallthrough]];
 		case SDL_WINDOWEVENT_RESIZED:
 			m_needResize = true;
 			break;
@@ -547,7 +541,7 @@ void Window::resize() {
 	if (!m_needResize) return;
 	m_needResize = false;
 	// Get nominal window dimensions
-	int w, h;
+	int w = 0, h = 0;
 	SDL_GetWindowSize(screen.get(), &w, &h);
 	if (m_fullscreen) {
 		SDL_ShowCursor(SDL_DISABLE);
@@ -562,7 +556,7 @@ void Window::resize() {
 	// Get actual resolution
 	int nativeW, nativeH;
 
-	if (std::stoi(SDL_GetHint("SDL_HINT_VIDEO_HIGHDPI_DISABLED")) == 1) {
+	if (std::stoi(SDL_GetHint(SDL_HINT_VIDEO_HIGHDPI_DISABLED)) == 1) {
 		SDL_GetWindowSize(screen.get(), &nativeW, &nativeH);
 	}
 	else {
@@ -570,6 +564,9 @@ void Window::resize() {
 	}
 	Window::s_width = nativeW;
 	Window::s_height = nativeH;
+	if (w > 0 && h > 0) {
+		s_hiDPIScale.store(static_cast<float>(nativeH) / static_cast<float>(h), std::memory_order_relaxed);
+	}
 	// Enforce aspect ratio limits
 	if (Window::s_height < 0.429f * Window::s_width) Window::s_width = round(Window::s_height / 0.429f);
 	if (Window::s_height > 0.8f * Window::s_width) Window::s_height = round(0.8f * Window::s_width);
@@ -588,7 +585,7 @@ void Window::screenshot() {
 	Bitmap img;
 	int nativeW;
 	int nativeH;
-	if (std::stoi(SDL_GetHint("SDL_HINT_VIDEO_HIGHDPI_DISABLED")) == 1) {
+	if (std::stoi(SDL_GetHint(SDL_HINT_VIDEO_HIGHDPI_DISABLED)) == 1) {
 		SDL_GetWindowSize(screen.get(), &nativeW, &nativeH);
 	}
 	else {

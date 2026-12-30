@@ -8,6 +8,7 @@
 
 #include <SDL_events.h>
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
@@ -116,4 +117,5 @@ class Window {
 	std::unique_ptr<ShaderManager> m_shaderManager;
 	static float s_width;
 	static float s_height;
+	static std::atomic<float> s_hiDPIScale;
 };
