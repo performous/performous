@@ -9,7 +9,9 @@
 #include <fmt/format.h>
 
 #include <algorithm>
+#include <iterator>
 #include <stdexcept>
+#include <vector>
 
 /// @file
 /// Functions used for parsing the UltraStar TXT song format
@@ -58,6 +60,96 @@ void TxtSongParser::txtParseHeader(Song& song) {
 		addBPM(song, 0, m_bpm, m_gap);
 }
 
+namespace {
+	/// The sung notes of a lyrics line, and the period they span
+	struct Line {
+		Notes notes;
+		double begin() const { return notes.front().begin; }
+		double end() const { return std::max_element(notes.begin(), notes.end(), Note::ltEnd)->end; }
+	};
+
+	std::vector<Line> splitLines(Notes const& notes) {
+		std::vector<Line> lines;
+		bool lineStart = true;
+		for (auto const& n: notes) {
+			if (n.type == Note::Type::SLEEP) { lineStart = true; continue; }
+			if (lineStart) lines.emplace_back();
+			lines.back().notes.push_back(n);
+			lineStart = false;
+		}
+		return lines;
+	}
+
+	/// Merge the parts of a duet into one that a single player can sing. The lead's part is kept as it is. What the
+	/// second singer sings at the same time is shortened if it only overlaps the edge of a line, and discarded otherwise.
+	/// A line that would lose more than half of its notes is discarded whole, as the words left would make no sense.
+	Notes mergeDuet(Song const& song, Notes const& leadNotes, Notes const& secondNotes) {
+		struct PlacedNote { Note note; std::size_t line; };
+		std::vector<PlacedNote> placed;
+		auto const leadLines = splitLines(leadNotes);
+		for (std::size_t i = 0; i < leadLines.size(); ++i) {
+			for (auto const& n: leadLines[i].notes) placed.push_back({n, i});
+		}
+		auto overlapsLead = [&](Note const& n) {
+			return std::any_of(leadNotes.begin(), leadNotes.end(), [&](Note const& l) {
+				return l.type != Note::Type::SLEEP && l.begin < n.end && n.begin < l.end;
+			});
+		};
+		// Whether a note in a pause of a line has the same syllable as the note before or after the pause
+		auto repeatsLead = [](Line const& line, Note const& n) {
+			auto same = [&](Note const& l) { return UnicodeUtil::toUpper(trim(l.syllable)) == UnicodeUtil::toUpper(trim(n.syllable)); };
+			auto const next = std::find_if(line.notes.begin(), line.notes.end(), [&](Note const& l) { return l.begin >= n.end; });
+			return (next != line.notes.end() && same(*next)) || (next != line.notes.begin() && same(*std::prev(next)));
+		};
+		std::size_t shortened = 0, discarded = 0;
+		std::size_t lineId = leadLines.size();
+		for (auto const& line: splitLines(secondNotes)) {
+			std::vector<PlacedNote> kept;
+			std::size_t own = 0, cut = 0;
+			bool const free = std::none_of(line.notes.begin(), line.notes.end(), overlapsLead);
+			for (Note n: line.notes) {
+				// Sung by both: the lead's part has it already
+				if (std::any_of(leadNotes.begin(), leadNotes.end(), [&](Note const& l) { return Note::equal(l, n); })) continue;
+				++own;
+				auto const at = std::find_if(leadLines.begin(), leadLines.end(), [&](Line const& l) { return l.begin() < n.end && n.begin < l.end(); });
+				if (at == leadLines.end()) { kept.push_back({n, lineId}); continue; }
+				if (!overlapsLead(n)) {  // Sung in a pause of the lead's line, so it becomes part of that line
+					if (!free && repeatsLead(*at, n)) continue;  // Not an echo, but the same words sung slightly out of step
+					kept.push_back({n, static_cast<std::size_t>(at - leadLines.begin())});
+					continue;
+				}
+				double const half = 0.5 * (n.end - n.begin);
+				if (at->begin() - n.begin >= half) n.end = at->begin();
+				else if (n.end - at->end() >= half) n.begin = at->end();
+				if (overlapsLead(n)) continue;
+				kept.push_back({n, lineId});
+				++cut;
+			}
+			if (2 * kept.size() < own) { kept.clear(); cut = 0; }
+			placed.insert(placed.end(), kept.begin(), kept.end());
+			shortened += cut;
+			discarded += own - kept.size();
+			++lineId;
+		}
+		std::stable_sort(placed.begin(), placed.end(), [](PlacedNote const& a, PlacedNote const& b) { return a.note.begin < b.note.begin; });
+
+		Notes merged;
+		for (std::size_t i = 0; i < placed.size(); ++i) {
+			if (i > 0 && placed[i].line != placed[i - 1].line) {
+				Note lineBreak;
+				lineBreak.type = Note::Type::SLEEP;
+				lineBreak.begin = lineBreak.end = merged.back().end;
+				merged.push_back(lineBreak);
+			}
+			merged.push_back(placed[i].note);
+		}
+		if (shortened + discarded > 0) {
+			SpdLogger::info(LogSystem::SONGPARSER, "TXT Parser ({}) -- Merged both singers into one track, notes of the second singer that overlap the first: shortened={}, discarded={}.", song.filename, shortened, discarded);
+		}
+		return merged;
+	}
+}
+
 /// Parse notes
 void TxtSongParser::txtParse(Song& song) {
 	std::string line;
@@ -79,51 +171,16 @@ void TxtSongParser::txtParse(Song& song) {
 	}
 
 	if (song.hasDuet()) {
-		bool skip;
-		Notes s1, s2, merged, finalDuet;
-		s1 = song.getVocalTrack(TrackName::VOCAL_LEAD).notes;
-		s2 = song.getVocalTrack(SongParserUtil::DUET_P2).notes;
-		std::merge(s1.begin(), s1.end(), s2.begin(), s2.end(), std::back_inserter(merged), Note::ltBegin);
-		VocalTracks const& tracks = song.vocalTracks;
-		std::string duetName = tracks.at(TrackName::VOCAL_LEAD).name + " & " + tracks.at(SongParserUtil::DUET_P2).name;
-		song.insertVocalTrack(SongParserUtil::DUET_BOTH, duetName);
-		VocalTrack& duetTrack = song.getVocalTrack(SongParserUtil::DUET_BOTH);
-		Notes& duetNotes = duetTrack.notes;
-		duetNotes.clear();
-
-		for (auto currentNote: merged) {
-			skip = false;
-			if (!finalDuet.empty()) {
-				if (currentNote.type == Note::Type::SLEEP) {
-					auto prevToLast = ++(finalDuet.rbegin());
-					if (finalDuet.size() >= 2 && prevToLast->type == Note::Type::SLEEP) {
-						SpdLogger::info(LogSystem::SONGPARSER, "TXT Parser ({}) -- Phrase formed by a single syllable is most likely our fault, We'll skip the break.", song.filename);
-						skip = true;
-					}
-				}
-				else {
-					if (Note::overlapping(finalDuet.back(),currentNote)) {
-						SpdLogger::info(LogSystem::SONGPARSER, "TXT Parser ({}) -- Will try to fix overlap (most likely between both singers) with a linebreak.", song.filename);
-						Note lineBreak = Note();
-						lineBreak.type = Note::Type::SLEEP;
-						double beatDur = getBPM(song, finalDuet.back().begin).step;
-						double newEnd = (currentNote.begin - 2*beatDur);
-						lineBreak.begin = lineBreak.end = newEnd;
-						if (finalDuet.back().type != Note::Type::SLEEP) {
-							finalDuet.back().end = newEnd;
-							if (currentNote.type == Note::Type::SLEEP) { skip = true; }
-							if (!skip) { finalDuet.push_back(lineBreak); }
-						}
-					}
-				}
-			}
-			if (!skip) { finalDuet.push_back(currentNote); }
+		VocalTrack const& lead = song.getVocalTrack(TrackName::VOCAL_LEAD);
+		VocalTrack const& second = song.getVocalTrack(DUET_P2);
+		VocalTrack merged(lead.name + " & " + second.name);
+		merged.notes = mergeDuet(song, lead.notes, second.notes);
+		for (auto const& n: merged.notes) {
+			if (n.type == Note::Type::SLEEP) continue;
+			merged.noteMin = std::min(merged.noteMin, n.note);
+			merged.noteMax = std::max(merged.noteMax, n.note);
 		}
-		auto finalNote = std::unique(finalDuet.begin(), finalDuet.end(), Note::equal);
-		finalDuet.erase(finalNote, finalDuet.end());
-		duetNotes.swap(finalDuet);
-		duetTrack.noteMin = std::min(song.getVocalTrack(TrackName::VOCAL_LEAD).noteMin, song.getVocalTrack(SongParserUtil::DUET_P2).noteMin);
-		duetTrack.noteMax = std::max(song.getVocalTrack(TrackName::VOCAL_LEAD).noteMax, song.getVocalTrack(SongParserUtil::DUET_P2).noteMax);
+		song.insertVocalTrack(DUET_BOTH, merged);
 	}
 }
 
