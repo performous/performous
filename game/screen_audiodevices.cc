@@ -66,7 +66,7 @@ void ScreenAudioDevices::enter() {
 	int bend = getBackend();
 	SpdLogger::debug(LogSystem::AUDIO, "Entering Audio Devices... detected backend={}", bend);
 	m_theme = std::make_unique<ThemeAudioDevices>();
-	m_theme->bg.dimensions.fitInside();
+	m_theme->bg.dimensions.fitOutside();
 	PaHostApiTypeId backend = PaHostApiTypeId(bend);
 	portaudio::AudioDevices ads(backend);
 	m_devs = ads.devices;

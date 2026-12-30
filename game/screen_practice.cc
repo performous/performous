@@ -63,7 +63,7 @@ void ScreenPractice::manageEvent(input::NavEvent const& event) {
 
 void ScreenPractice::draw() {
 	auto& window = getGame().getWindow();
-	m_theme->bg.dimensions.fitInside();
+	m_theme->bg.dimensions.fitOutside();
 	SpdLogger::notice(LogSystem::OPENGL, "ScreenAudioDevices::draw() m_theme->bg.dimensions:(): {}, screenW={}, screenH={}", m_theme->bg.dimensions, Window::screenW(), Window::screenH());
 	m_theme->bg.draw(window);
 	this->draw_analyzers();
