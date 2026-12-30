@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg
-   xmlns:dc="http://purl.org/dc/elements/1.1/"
-   xmlns:cc="http://creativecommons.org/ns#"
-   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-   xmlns:svg="http://www.w3.org/2000/svg"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    width="800"
    height="400"
    id="svg1901"
    sodipodi:version="0.32"
-   inkscape:version="1.0.2 (1.0.2+r75+1)"
+   inkscape:version="1.4 (e7c3feb100, 2024-10-09)"
    sodipodi:docname="warning.svg"
    version="1.0"
-   inkscape:output_extension="org.inkscape.output.svg.inkscape">
+   inkscape:output_extension="org.inkscape.output.svg.inkscape"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:dc="http://purl.org/dc/elements/1.1/">
   <defs
      id="defs1903">
     <linearGradient
@@ -57,7 +57,11 @@
        id="perspective7" />
     <filter
        inkscape:collect="always"
-       id="filter4825">
+       id="filter4825"
+       x="-0.028642104"
+       y="-0.060466665"
+       width="1.0572842"
+       height="1.1209333">
       <feGaussianBlur
          inkscape:collect="always"
          stdDeviation="8.445"
@@ -72,23 +76,31 @@
      inkscape:pageopacity="0.0"
      inkscape:pageshadow="2"
      inkscape:zoom="0.92658226"
-     inkscape:cx="-194.1015"
-     inkscape:cy="321.93945"
+     inkscape:cx="366.9399"
+     inkscape:cy="322.15165"
      inkscape:document-units="px"
      inkscape:current-layer="layer1"
      gridtolerance="10000"
-     inkscape:window-width="2560"
-     inkscape:window-height="1367"
-     inkscape:window-x="0"
-     inkscape:window-y="368"
-     showgrid="true"
-     inkscape:window-maximized="1"
-     inkscape:document-rotation="0">
+     inkscape:window-width="1543"
+     inkscape:window-height="1010"
+     inkscape:window-x="985"
+     inkscape:window-y="323"
+     showgrid="false"
+     inkscape:window-maximized="0"
+     inkscape:document-rotation="0"
+     inkscape:showpageshadow="2"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1">
     <inkscape:grid
        type="xygrid"
        id="grid4789"
-       visible="true"
-       enabled="true" />
+       visible="false"
+       enabled="true"
+       originx="0"
+       originy="0"
+       spacingy="1"
+       spacingx="1"
+       units="px" />
   </sodipodi:namedview>
   <metadata
      id="metadata1906">
@@ -107,7 +119,7 @@
      id="layer1"
      style="opacity:1">
     <rect
-       style="opacity:0.69771818;fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;filter:url(#filter4825)"
+       style="opacity:0.69771818;fill:#000000;fill-opacity:1;stroke:#66e269;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;filter:url(#filter4825)"
        id="rect4791"
        width="760"
        height="360"
