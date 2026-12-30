@@ -2,22 +2,22 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   xmlns:dc="http://purl.org/dc/elements/1.1/"
-   xmlns:cc="http://creativecommons.org/ns#"
-   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-   xmlns:svg="http://www.w3.org/2000/svg"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:xlink="http://www.w3.org/1999/xlink"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    width="800"
    height="400"
    id="svg1901"
    sodipodi:version="0.32"
-   inkscape:version="0.92.4 (5da689c313, 2019-01-14)"
+   inkscape:version="1.4 (e7c3feb100, 2024-10-09)"
    sodipodi:docname="warning.svg"
    version="1.0"
-   inkscape:output_extension="org.inkscape.output.svg.inkscape">
+   inkscape:output_extension="org.inkscape.output.svg.inkscape"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:dc="http://purl.org/dc/elements/1.1/">
   <defs
      id="defs1903">
     <linearGradient
@@ -67,22 +67,30 @@
      inkscape:pageopacity="0.0"
      inkscape:pageshadow="2"
      inkscape:zoom="1.3103852"
-     inkscape:cx="406.65125"
-     inkscape:cy="199.99998"
+     inkscape:cx="407.13219"
+     inkscape:cy="200.70434"
      inkscape:document-units="px"
      inkscape:current-layer="layer1"
      gridtolerance="10000"
-     inkscape:window-width="1920"
-     inkscape:window-height="1017"
-     inkscape:window-x="-8"
-     inkscape:window-y="-8"
+     inkscape:window-width="2560"
+     inkscape:window-height="1389"
+     inkscape:window-x="0"
+     inkscape:window-y="27"
      showgrid="true"
-     inkscape:window-maximized="1">
+     inkscape:window-maximized="1"
+     inkscape:showpageshadow="2"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1">
     <inkscape:grid
        type="xygrid"
        id="grid4789"
        visible="true"
-       enabled="true" />
+       enabled="true"
+       originx="0"
+       originy="0"
+       spacingy="1"
+       spacingx="1"
+       units="px" />
   </sodipodi:namedview>
   <metadata
      id="metadata1906">
@@ -102,7 +110,7 @@
      id="layer1"
      style="opacity:1">
     <rect
-       style="fill:#000000;fill-opacity:0.62745098;stroke:none;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+       style="fill:#000000;fill-opacity:0.62745098;stroke:#e5e5e5;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        id="rect2380"
        width="760"
        height="360"
@@ -114,23 +122,7 @@
        y="60"
        x="50"
        id="image831"
-       xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAQAAAD2e2DtAAADLElEQVR42u3cEVeDcRjG4ReCIAiC
-IBiEwSAMBkEYhoMgCMJwNgjCcBiGgyAIgyAYBEEwCIJBMHj6EG9r27mv3/sF6j7XOUHP+Tc18iV/
-TSk6AAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAA
-EADLa1j9Vt8EgPWu17SqngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-AAAAAAAAAAAAAAAAAAAAAAAAAACyAIxr1OqbAiAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAE
-gAAQAAJAAAgAAbCsei0/ANb8F2wZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-AAAAAAAAAAAAAAAAsCJ1Wn4ACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAA
-CAABIAAEgAAQAAJAAAgAASAABIAAEAD6RwB/X/UX+hMPG612CwXwXBsWzgUwrV375gKY17F1kwFc
-2zYZwNiyyQA+atuyuQDmdWjXZAAXVk0GcG/TZABvtWXTXACzOrBoMoAzeyYDuLNmMoAX//hJBvBd
-HVsmAzixZDIAZx/RAB799U8G4OwjGsC8jmyYDMDZRzSAB/slA3D2EQ3gp7rWSwZwbrtkACPLJQNw
-9hENYFb7dksG4OwjGsCtzZIBOPuIBvBVexbLBTB39pENYGCtZADOPqIBfNaOrXIBOPsIB3Blp2QA
-zj6iAbz7x08ygJmzj2wAfQslA3D2EQ3gtTbtkwvA2Uc4gFPbJAO4sUwyAM+8RwOYOvtIBuCZ93AA
-A5skA/DMezQAZx/RADzzHg7g0hrJADzzHg1g4uwjGYBn3sMB9O2QDMAz79EAus4+1qdfHYYv7l7V
-XLsAAAAASUVORK5CYII=
-"
+       xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAQAAAD2e2DtAAADLElEQVR42u3cEVeDcRjG4ReCIAiC IBiEwSAMBkEYhoMgCMJwNgjCcBiGgyAIgyAYBEEwCIJBMHj6EG9r27mv3/sF6j7XOUHP+Tc18iV/ TSk6AAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAA EADLa1j9Vt8EgPWu17SqngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAAAAAAAAAACyAIxr1OqbAiAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAE gAAQAAJAAAgAAbCsei0/ANb8F2wZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAsCJ1Wn4ACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAA CAABIAAEgAAQAAJAAAgAASAABIAAEAD6RwB/X/UX+hMPG612CwXwXBsWzgUwrV375gKY17F1kwFc 2zYZwNiyyQA+atuyuQDmdWjXZAAXVk0GcG/TZABvtWXTXACzOrBoMoAzeyYDuLNmMoAX//hJBvBd HVsmAzixZDIAZx/RAB799U8G4OwjGsC8jmyYDMDZRzSAB/slA3D2EQ3gp7rWSwZwbrtkACPLJQNw 9hENYFb7dksG4OwjGsCtzZIBOPuIBvBVexbLBTB39pENYGCtZADOPqIBfNaOrXIBOPsIB3Blp2QA zj6iAbz7x08ygJmzj2wAfQslA3D2EQ3gtTbtkwvA2Uc4gFPbJAO4sUwyAM+8RwOYOvtIBuCZ93AA A5skA/DMezQAZx/RADzzHg7g0hrJADzzHg1g4uwjGYBn3sMB9O2QDMAz79EAus4+1qdfHYYv7l7V XLsAAAAASUVORK5CYII= "
        style="image-rendering:optimizeQuality"
        preserveAspectRatio="none"
        height="90"
