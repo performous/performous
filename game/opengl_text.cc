@@ -5,10 +5,11 @@
 #include "graphic/text_renderer.hh"
 #include "graphic/lyrics_color_trans.hh"
 #include "graphic/video_driver.hh"
+#include "graphic/window.hh"
 #include "fontconfig/fontconfig.h"
 #include "libxml++.hh"
 #include "log.hh"
-#include "util.hh"
+#include "screenpos.hh"
 
 #include <pango/pangocairo.h>
 
@@ -16,6 +17,7 @@
 #include <cmath>
 #include <iostream>
 #include <locale>
+#include <optional>
 #include <sstream>
 
 void loadFonts() {
@@ -129,9 +131,7 @@ void SvgTxtThemeSimple::render(std::string const& text) {
 	if (!m_opengl_text.get() || m_cache_text != text) {
 		m_cache_text = text;
 
-		static TextRenderer renderer;
-
-		m_opengl_text = std::make_unique<OpenGLText>(renderer.render(text, m_text, m_factor));
+		m_opengl_text = std::make_unique<OpenGLText>(TextRenderer::render(text, m_text, m_factor));
 	}
 }
 
@@ -161,6 +161,9 @@ void SvgTxtTheme::setHighlight(fs::path const& themeFile) {
 }
 
 void SvgTxtTheme::draw(Window& window, std::string _text) {
+	if (_text.empty()) {
+		return;
+	}
 	std::vector<TZoomText> tmp;
 	TZoomText t;
 	t.string = _text;
@@ -170,67 +173,141 @@ void SvgTxtTheme::draw(Window& window, std::string _text) {
 }
 
 void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyrics) {
-	std::string tmp;
+	if (_text.empty()) {
+		return;
+	}
 
-	for (auto& zt: _text) {
+	std::string tmp;
+	for (const auto& zt : _text) {
 		tmp += zt.string;
 	}
 
-	if (m_opengl_text.size() != _text.size() || m_cache_text != tmp) {
+	const bool textChanged = (m_opengl_text.size() != _text.size() || m_cache_text != tmp);
+	if (textChanged) {
 		m_cache_text = tmp;
 		m_opengl_text.clear();
-		auto renderer = TextRenderer();
-		for (const auto& zt: _text) {
-			// A colored piece is rendered with that color as its fill (not tinted, which would multiply by the theme's fill color)
-			m_opengl_text.emplace_back(std::make_unique<OpenGLText>(renderer.render(zt.string, style, m_factor)));
+		for (const auto& zt : _text) {
+			m_opengl_text.emplace_back(std::make_unique<OpenGLText>(
+				TextRenderer::render(zt.string, m_textstyle, m_factor)));
 		}
 	}
-	float text_x = 0.0f;
-	float text_y = 0.0f;
-	// First compute maximum height and whole length
-	for (size_t i = 0; i < _text.size(); i++ ) {
-		text_x += m_opengl_text[i]->getWidth();
-		text_y = std::max(text_y, m_opengl_text[i]->getHeight());
+
+	// Whole-line extents in logical pixels (identical for 1-piece or multi-syllable text)
+	float totalLogicalWidth = 0.0f;
+	float maxLogicalHeight = 0.0f;
+	for (const auto& glText : m_opengl_text) {
+		totalLogicalWidth += glText->getWidth();
+		maxLogicalHeight = std::max(maxLogicalHeight, glText->getHeight());
+	}
+	if (!(totalLogicalWidth > 0.0f) || !(maxLogicalHeight > 0.0f)) {
+		return;
 	}
 
-	float texture_ar = text_x / text_y;
-	m_texture_width = std::min(0.96f, text_x / Window::screenW()); // targetWidth is defined in video_driver.cc, it's the base rendering width, used to project the svg onto a gltexture. currently we're targeting 1366x768 as base resolution.
-	float position_x = dimensions.x1();
-
-	if (m_align == Align::CENTER) position_x -= 0.5f * m_texture_width;
-	if (m_align == Align::RIGHT) position_x -= m_texture_width;
-
-	if ((position_x + m_texture_width > 0.48f)) {
-		m_texture_width = (0.48f - position_x) ;
+	// Single source of truth for whole-line Dimensions:
+	// preserves caller's explicit sizing if set, otherwise auto-fits from logical pixels.
+	if (textChanged || !dimensions.hasSize() || dimensions.hasExplicitSize()) {
+		dimensions.autoSizeFromPixels(totalLogicalWidth, maxLogicalHeight, 1.0f, 0.0f, XScreenPos(0.96f));
 	}
-	m_texture_height = m_texture_width / texture_ar; // Keep aspect ratio.
-	for (size_t i = 0; i < _text.size(); i++) {
-		float syllable_x = m_opengl_text[i]->getWidth();
-		float syllable_width = syllable_x *  m_texture_width / text_x * _text[i].factor;
-		float syllable_height = m_texture_height * _text[i].factor;
-		float syllable_ar = syllable_width / syllable_height;
-		Dimensions dim(syllable_ar);
-		dim.fixedHeight(m_texture_height).center(dimensions.y1());
-		dim.middle(position_x + 0.5f * dim.w());
-		TexCoords tex;
-		float factor = _text[i].factor;
+
+	XScreenPos lineWidth = dimensions.w();
+	if (!(lineWidth > 0.0f)) {
+		return;
+	}
+
+	const float spacing = lyrics ? 1.1f : 1.0f;
+	const float lastRatio = m_opengl_text.back()->getWidth() / totalLogicalWidth;
+
+	auto calcSpan = [&](XScreenPos w) -> XScreenPos {
+		return w * (spacing - lastRatio * (spacing - 1.0f));
+	};
+
+	auto calcStartX = [&](XScreenPos span) -> XScreenPos {
+		switch (m_align) {
+			case Align::LEFT:   return dimensions.x1();
+			case Align::CENTER: return dimensions.xc() - 0.5f * span;
+			case Align::RIGHT:  return dimensions.x2() - span;
+			default:break;
+		}
+		return dimensions.x1();
+	};
+
+	XScreenPos totalSpan = calcSpan(lineWidth);
+	XScreenPos position_x = calcStartX(totalSpan);
+
+	// Uniform clamp to [-0.48, 0.48] so off-center long lines shrink without distorting AR
+	constexpr XScreenPos kLeftLimit(-0.48f);
+	constexpr XScreenPos kRightLimit(0.48f);
+
+	XScreenPos availableWidth = totalSpan;
+	if (m_align == Align::LEFT) {
+		availableWidth = kRightLimit - position_x;
+	} else if (m_align == Align::CENTER) {
+		availableWidth = 2.0f * std::min(kRightLimit - dimensions.xc(), dimensions.xc() - kLeftLimit);
+	} else if (m_align == Align::RIGHT) {
+		availableWidth = dimensions.x2() - kLeftLimit;
+	}
+
+	if (availableWidth > 0.0f && totalSpan > availableWidth) {
+		lineWidth *= (availableWidth / totalSpan);
+		totalSpan = calcSpan(lineWidth);
+		position_x = calcStartX(totalSpan);
+	}
+
+	const YScreenPos lineCenterY = dimensions.yc();
+
+	for (size_t i = 0; i < _text.size(); ++i) {
+		const float syllableWidth = m_opengl_text[i]->getWidth();
+		const float syllableHeight = m_opengl_text[i]->getHeight();
+		if (!(syllableWidth > 0.0f) || !(syllableHeight > 0.0f)) {
+			continue;
+		}
+
+		const float syllableAR = syllableWidth / syllableHeight;
+		const XScreenPos baseWidth = lineWidth * (syllableWidth / totalLogicalWidth);
+		const float factor = _text[i].factor;
+
+		Dimensions dim(syllableAR);
+
+		dim.fixedWidth(baseWidth * factor)
+			.middle(position_x + 0.5f * baseWidth)
+			.center(lineCenterY);
+
+		std::optional<LyricColorTrans> lc;
 		if (factor > 1.0f) {
-			LyricColorTrans lc(window, m_textstyle.fill_col, m_textstyle.stroke_col, m_textstyle_highlight.fill_col, m_textstyle_highlight.stroke_col);
-			dim.fixedWidth(dim.w() * factor);
-			m_opengl_text[i]->draw(window, dim, tex);
+			lc.emplace(window,
+				m_textstyle.fill_col, m_textstyle.stroke_col,
+				m_textstyle_highlight.fill_col, m_textstyle_highlight.stroke_col);
 		}
-		else {
-			m_opengl_text[i]->draw(window, dim, tex);
-		}
-		position_x += (syllable_width / factor) * (lyrics ? 1.1f : 1.0f);
+
+		TexCoords tex;
+		m_opengl_text[i]->draw(window, dim, tex);
+
+		position_x += baseWidth * spacing;
 	}
 }
 
-Size SvgTxtTheme::measure(std::string const& text) {
-	auto width = 0.0f;
+ScreenSize SvgTxtTheme::measure(std::string const& text, bool updateDimensions) {
+	float logicalW = 0.0f;
+	float logicalH = 0.0f;
 
-	for (auto&& t : m_opengl_text)
-		width += t->getWidth();
-	return TextRenderer().measure(text, m_textstyle, m_factor) / width;
+	if (text == m_cache_text && !m_opengl_text.empty()) {
+		// OpenGLText stores logical pixels (pangoSize / pangoBaseScale)
+		for (auto const& t : m_opengl_text) {
+			logicalW += t->getWidth();
+			logicalH = std::max(logicalH, t->getHeight());
+		}
+	} else {
+		const Size pango = TextRenderer::measure(text, m_textstyle);
+		logicalW = pango.width / TextRenderer::pangoBaseScale;
+		logicalH = pango.height / TextRenderer::pangoBaseScale;
+	}
+
+	if (updateDimensions) {
+		dimensions.autoSizeFromPixels(logicalW, logicalH, 1.0f, 0.0f, XScreenPos(0.96f));
+		return { dimensions.w(), dimensions.h() };
+	}
+
+	Dimensions tmp = dimensions;
+	tmp.autoSizeFromPixels(logicalW, logicalH, 1.0f, 0.0f, XScreenPos(0.96f));
+	return { tmp.w(), tmp.h() };
 }
-

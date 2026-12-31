@@ -4,6 +4,7 @@
 #include "texture.hh"
 #include "unicode.hh"
 #include "graphic/size.hh"
+#include "graphic/window.hh"
 #include <memory>
 #include <optional>
 #include <string>
@@ -141,7 +142,7 @@ public:
 	 */
 	/// TODO anchors
 	/// horizontal align
-	enum class Align { A_ASIS, LEFT, CENTER, RIGHT };
+	enum class Align { LEFT, CENTER, RIGHT };
 	/// dimensions, what else
 	Dimensions dimensions;
 
@@ -150,28 +151,18 @@ public:
 	void draw(Window&, std::vector<TZoomText>& _text, bool lyrics = false);
 	/// draw text with alpha
 	void draw(Window&, std::string _text);
-	Size measure(std::string const& text);
+	/// Returns text measurements in Dimensions/screen coordinate units.
+	ScreenSize measure(std::string const& text, bool updateDimensions);
 	/// sets highlight
 	void setHighlight(fs::path const& themeFile);
-	/// width
-	float getWidth() const { return m_texture_width; }
-	float w() const { return m_texture_width; }
-	/// height
-	float getHeight() const { return m_texture_height; }
-	float h() const { return m_texture_height; }
 	/// set align
 	void setAlign(Align align) { m_align = align; }
+	std::string const& getText() const { return m_cache_text; }
 
 private:
 	std::vector<std::unique_ptr<OpenGLText>> m_opengl_text;
 	Align m_align;
-	float m_x;
-	float m_y;
-	float m_width;
-	float m_height;
 	float m_factor;
-	float m_texture_width;
-	float m_texture_height;
 	std::string m_cache_text;
 	TextStyle m_textstyle;
 	TextStyle m_textstyle_highlight;
