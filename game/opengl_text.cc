@@ -80,12 +80,22 @@ void OpenGLText::draw(Window& window, Dimensions &_dim, TexCoords &_tex) {
 }
 
 namespace {
-	void parseTheme(fs::path const& themeFile, TextStyle &_theme, TextAlign& _align) {
+	void parseTheme(fs::path const& themeFile, TextStyle &_theme, float &_width, float &_height, float &_x, float &_y, TextAlign& _align) {
 		xmlpp::Node::PrefixNsMap nsmap;
 		nsmap["svg"] = "http://www.w3.org/2000/svg";
 		xmlpp::DomParser dom(themeFile.string());
+		// Parse width attribute
+		auto n = dom.get_document()->get_root_node()->find("/svg:svg/@width",nsmap);
+		if (n.empty()) throw std::runtime_error("Unable to find text theme info width in "+themeFile.string());
+		xmlpp::Attribute& width = dynamic_cast<xmlpp::Attribute&>(*n[0]);
+		_width = sconv<float>(width.get_value());
+		// Parse height attribute
+		n = dom.get_document()->get_root_node()->find("/svg:svg/@height",nsmap);
+		if (n.empty()) throw std::runtime_error("Unable to find text theme info height in "+themeFile.string());
+		xmlpp::Attribute& height = dynamic_cast<xmlpp::Attribute&>(*n[0]);
+		_height = sconv<float>(height.get_value());
 		// Parse text style attribute (CSS rules)
-		auto n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@style",nsmap);
+		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@style",nsmap);
 		if (n.empty()) throw std::runtime_error("Unable to find text theme info style in "+themeFile.string());
 		xmlpp::Attribute& style = dynamic_cast<xmlpp::Attribute&>(*n[0]);
 		std::istringstream iss(style.get_value());
@@ -120,12 +130,22 @@ namespace {
 				_theme.fontalign = _align;
 			}
 		}
+		// Parse x and y attributes
+		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@x",nsmap);
+		if (n.empty()) throw std::runtime_error("Unable to find text theme info x in "+themeFile.string());
+		xmlpp::Attribute& x = dynamic_cast<xmlpp::Attribute&>(*n[0]);
+		_x = sconv<float>(x.get_value());
+		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@y",nsmap);
+		if (n.empty()) throw std::runtime_error("Unable to find text theme info y in "+themeFile.string());
+		xmlpp::Attribute& y = dynamic_cast<xmlpp::Attribute&>(*n[0]);
+		_y = sconv<float>(y.get_value());
 	}
 }
 
 SvgTxtThemeSimple::SvgTxtThemeSimple(fs::path const& themeFile, float factor) : m_factor(factor) {
-	TextAlign a;
-	parseTheme(themeFile, m_text, a);
+	TextAlign a = TextAlign::LEFT;
+	float tmp;
+	parseTheme(themeFile, m_text, tmp, tmp, tmp, tmp, a);
 }
 
 void SvgTxtThemeSimple::render(std::string const& text) {
@@ -140,20 +160,42 @@ void SvgTxtThemeSimple::draw(Window& window) {
 	m_opengl_text->draw(window);
 }
 
-SvgTxtTheme::SvgTxtTheme(fs::path const& themeFile, float factor): m_align(), m_factor(factor) {
-	parseTheme(themeFile, m_textstyle, m_align);
-	switch (m_align) {
+SvgTxtTheme::SvgTxtTheme(fs::path const& themeFile, float factor)
+  : m_align(TextAlign::LEFT)
+  , m_cached_align(TextAlign::LEFT)
+  , m_factor(factor)
+  , m_origPos([&]() -> InitialPosition {
+		float svgWidth = 0.0f, svgHeight = 0.0f, svgX = 0.0f, svgY = 0.0f;
+		TextAlign align = TextAlign::LEFT;
+		parseTheme(themeFile, m_textstyle, svgWidth, svgHeight, svgX, svgY, align);
+		return {
+			(svgWidth > 0.0f) ? XScreenPos(-0.5f + svgX / svgWidth) : XScreenPos(0.0f),
+			(svgHeight > 0.0f) ? YScreenPos(-0.5f + svgY / svgHeight) : YScreenPos(0.0f),
+			align
+		};
+	}())
+{
+	resetToInitialPosition();
+	m_cached_align = m_align;
+}
+
+void SvgTxtTheme::resetToInitialPosition() {
+	setAlign(m_origPos.alignment);
+	switch (m_origPos.alignment) {
 		case TextAlign::LEFT:
-			dimensions.left();
+			dimensions.left(m_origPos.x);
 			break;
 		case TextAlign::MIDDLE:
-			dimensions.middle();
+			dimensions.middle(m_origPos.x);
 			break;
 		case TextAlign::RIGHT:
-			dimensions.right();
+			dimensions.right(m_origPos.x);
 			break;
-		default:break;
 	}
+	// SVG <text y> is the first-line alphabetic baseline (needs baseline offset for exact fidelity):
+	// bottom() fits single-line closely but grows multi-line upward; top() flows downward but sits
+	// ~1 cap-height lower; center() keeps compatibility with existing themes.
+	dimensions.center(m_origPos.y);
 }
 
 void SvgTxtTheme::setAlign(TextAlign align) {
@@ -162,8 +204,9 @@ void SvgTxtTheme::setAlign(TextAlign align) {
 }
 
 void SvgTxtTheme::setHighlight(fs::path const& themeFile) {
-	TextAlign _align;
-	parseTheme(themeFile, m_textstyle_highlight, _align);
+	float a, b, c, d;
+	TextAlign align = TextAlign::LEFT;
+	parseTheme(themeFile, m_textstyle_highlight, a, b, c, d, align);
 	m_textstyle_highlight.fontalign = m_align;
 }
 
@@ -187,6 +230,7 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 	std::string tmp;
 	for (const auto& zt : _text) {
 		tmp += zt.string;
+		if (zt.color) tmp += fmt::format("\x1F{},{},{},{}", zt.color->r, zt.color->g, zt.color->b, zt.color->a); // re-render when only the color changes
 	}
 
 	const bool textChanged = (m_opengl_text.size() != _text.size() || m_cache_text != tmp || m_align != m_cached_align);
@@ -195,8 +239,11 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 		m_cached_align = m_align;
 		m_opengl_text.clear();
 		for (const auto& zt : _text) {
+			// A colored piece is rendered with that color as its fill (not tinted, which would multiply by the theme's fill color)
+			TextStyle style = m_textstyle;
+			if (zt.color) style.fill_col = *zt.color;
 			m_opengl_text.emplace_back(std::make_unique<OpenGLText>(
-				TextRenderer::render(zt.string, m_textstyle, m_factor)));
+				TextRenderer::render(zt.string, style, m_factor)));
 		}
 	}
 

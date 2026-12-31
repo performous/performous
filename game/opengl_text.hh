@@ -1,6 +1,7 @@
 #pragma once
 
 #include "color.hh"
+#include "screenpos.hh"
 #include "texture.hh"
 #include "unicode.hh"
 #include "graphic/size.hh"
@@ -51,7 +52,7 @@ struct TextStyle {
 	std::string fontfamily; ///< fontfamily
 	std::string fontstyle; ///< fontstyle
 	std::string fontweight; ///< fontweight
-	TextAlign fontalign; ///< alignment
+	TextAlign fontalign = TextAlign::LEFT; ///< alignment
 	std::string	stroke_linejoin; ///< stroke line-join type
 	std::string	stroke_linecap; ///< stroke line-join type
 };
@@ -157,6 +158,8 @@ public:
 	void setHighlight(fs::path const& themeFile);
 	/// set align
 	void setAlign(TextAlign align);
+	/// reset dimensions and alignment to the SVG's initial position
+	void resetToInitialPosition();
 	std::string const& getText() const { return m_cache_text; }
 private:
 	std::vector<std::unique_ptr<OpenGLText>> m_opengl_text;
@@ -166,4 +169,12 @@ private:
 	std::string m_cache_text;
 	TextStyle m_textstyle;
 	TextStyle m_textstyle_highlight;
+
+	/// Initial position and alignment parsed from the SVG.
+	struct InitialPosition {
+		XScreenPos x;
+		YScreenPos y;
+		TextAlign alignment;
+	};
+	InitialPosition const m_origPos;
 };
