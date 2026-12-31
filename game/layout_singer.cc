@@ -32,6 +32,7 @@ void LayoutSinger::reset() {
 void LayoutSinger::drawScore(Window& window, PositionMode position) {
 	unsigned int i = 0;
 	float j = 0.0f;
+	updateDimensions(position);
 	for (std::list<Player>::const_iterator p = m_database.cur.begin(); p != m_database.cur.end(); ++p, ++i) {
 		if (p->m_engine.vocal().name != m_vocal.name) continue;
 		Color color(p->m_color.r, p->m_color.g, p->m_color.b, p->activity());

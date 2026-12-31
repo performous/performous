@@ -67,6 +67,26 @@ namespace {
 const float baseLine = -0.2f;
 const float pixUnit = 0.2f;
 
+void NoteGraph::updateDimensions(Position position) {
+	switch(position) {
+		case NoteGraph::Position::FULLSCREEN:
+			dimensions.stretch(1.0f, 0.50f).center().middle();
+			break;
+		case NoteGraph::Position::TOP:
+			dimensions.stretch(1.0f, 0.32f).top(-0.415f).middle(); // On some extra-wide aspect ratios, the progress bar's bottom edge can go to -0.425
+			break;
+		case NoteGraph::Position::BOTTOM:
+			dimensions.stretch(1.0f, 0.32f).bottom(0.355f).middle(); // Try to prevent bottom notegraph overlapping with top lyrics. We need to implement positioning depending on notegraph size.
+			break;
+		case NoteGraph::Position::LEFT:
+			dimensions.stretch(0.50f, 0.50f).center().left(-0.45f);
+			break;
+		case NoteGraph::Position::RIGHT:
+			dimensions.stretch(0.50f, 0.50f).center().right(0.45f);
+			break;
+	}
+}
+
 void NoteGraph::draw(Window& window, double time, Database const& database, Position position) {
 	if (time < m_time) reset();
 	m_time = time;
@@ -82,23 +102,7 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 			m_nlBottom.setRange(range.min1, range.min2);
 		}
 	}
-	switch(position) {
-		case NoteGraph::Position::FULLSCREEN:
-			dimensions.fitOutside(1.0f, 0.50f).center().middle();
-			break;
-		case NoteGraph::Position::TOP:
-			dimensions.fitOutside(1.0f, 0.32f).top(-0.45f).middle();
-			break;
-		case NoteGraph::Position::BOTTOM:
-			dimensions.fitOutside(1.0f, 0.32f).bottom(0.45f).middle();
-			break;
-		case NoteGraph::Position::LEFT:
-			dimensions.fitOutside(0.50f, 0.50f).center().left(-0.45f);
-			break;
-		case NoteGraph::Position::RIGHT:
-			dimensions.fitOutside(0.50f, 0.50f).center().right(0.45f);
-			break;
-	}
+	updateDimensions(position);
 	m_max = static_cast<float>(m_nlTop.get() + 7.0f);
 	m_min = static_cast<float>(m_nlBottom.get() - 7.0f);
 	m_noteUnit = -dimensions.h().rawValue() / std::max(48.0f * dimensions.h().rawValue(), m_max - m_min) * 1.25f;

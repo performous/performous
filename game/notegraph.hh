@@ -22,7 +22,7 @@ class NoteGraph {
 	 * @param players reference to the list of singing Players
 	 */
 	void draw(Window&, double time, Database const& database, Position position = NoteGraph::Position::FULLSCREEN);
-	
+	void updateDimensions(Position position = NoteGraph::Position::FULLSCREEN);
 	Dimensions dimensions;
 
   private:
