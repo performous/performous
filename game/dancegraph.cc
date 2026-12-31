@@ -4,6 +4,8 @@
 #include "i18n.hh"
 #include "graphic/view_trans.hh"
 
+#include <fmt/format.h>
+
 #include <stdexcept>
 #include <algorithm>
 
@@ -327,14 +329,28 @@ void DanceGraph::draw(double time) {
 	}
 
 	auto& window = m_game.getWindow();
-	Dimensions dimensions; // FIXME: bogus aspect ratio (is this fixable?)
-	dimensions.screenTop().middle(static_cast<float>(m_cx.get())).stretch(static_cast<float>(m_width.get()), YScreenPos(1.0f));
-	ViewTrans view(window, dimensions.xc(), YScreenPos(0.0f), 0.75f);  // Apply a per-player local perspective
+	constexpr float kGutterFraction = 0.28f;
+	constexpr float kGutterPaddingFraction = 0.03f;
+	const float slotWidth = static_cast<float>(m_width.get());
+	const float multiplayerBlend = static_cast<float>(m_multiplayerBlend.get());
+	const float scoreColumnWidth = kGutterFraction * slotWidth;
+	const float gutterWidth = scoreColumnWidth * multiplayerBlend;
+	const float trackWidth = slotWidth - gutterWidth;
+	const float trackCenterX = 0.5f * gutterWidth;
+	const float trackLeftX = trackCenterX - 0.5f * trackWidth;
+	const TrackLayout layout{
+		XScreenPos(slotWidth),
+		XScreenPos(trackWidth),
+		XScreenPos(trackCenterX),
+		XScreenPos(trackLeftX - 0.5f * scoreColumnWidth),
+		XScreenPos(scoreColumnWidth - 2.0f * kGutterPaddingFraction * slotWidth)
+	};
+	ViewTrans view(window, XScreenPos(static_cast<float>(m_cx.get())), YScreenPos(0.0f), 0.75f);  // Apply a per-player local perspective
 	{
 		using namespace glmath;
 		// Some matrix magic to get the viewport right
-		float temp_s = (dimensions.w() / 8.0f).rawValue(); // Allow for 8 pads to fit on a track
-		Transform trans(window, translate(vec3(0.0f, dimensions.y1(), 0.0f)) * scale(temp_s));
+		float temp_s = (layout.trackWidth / 8.0f).rawValue(); // Allow for 8 pads to fit on a track
+		Transform trans(window, translate(vec3(layout.trackCenterX, YScreenPos(-0.5f), 0.0f)) * scale(temp_s));
 
 		// Draw the "neck" graph (beat lines)
 		drawBeats(time);
@@ -363,7 +379,7 @@ void DanceGraph::draw(double time) {
 			}
 		}
 	}
-	drawInfo(time, dimensions); // Go draw some texts and other interface stuff
+	drawInfo(time, layout); // Go draw some texts and other interface stuff
 }
 
 void DanceGraph::drawBeats(double time) {
@@ -469,18 +485,29 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 }
 
 /// Draw popups and other info texts
-void DanceGraph::drawInfo(double /*time*/, Dimensions dimensions) {
+void DanceGraph::drawInfo(double /*time*/, TrackLayout const& layout) {
+	auto& window = m_game.getWindow();
 	if (!menuOpen()) {
-		auto& window = m_game.getWindow();
-		const YScreenPos scoreHeight(0.16f * dimensions.w().rawValue());
+		// Match GuitarGraph's projected score height ((z0 / (z0 + 0.75)) * 0.26 * w ≈ 0.173 * w)
+		const YScreenPos scoreHeight(0.173f * layout.slotWidth.rawValue());
 		const YScreenPos streakHeight = scoreHeight * 0.75f;
-		// Draw scores centered on this player's track (ViewTrans already centers x = 0 at dimensions.xc())
-		m_text.setAlign(TextAlign::MIDDLE);
-		m_text.dimensions.screenCenter(0.1f).middle(0.0f).fixedHeight(scoreHeight);
-		m_text.draw(window, std::to_string(unsigned(getScore())));
-		m_text.dimensions.top(m_text.dimensions.y2() - m_text.dimensions.h() * 0.2f).middle(0.0f).fixedHeight(streakHeight);
-		m_text.draw(window, std::to_string(unsigned(m_engine.streak())) + "/"
-		  + std::to_string(unsigned(m_engine.longestStreak())));
+		// Draw scores
+		{
+			ColorTrans c(window, Color(0.1f, 0.3f, 1.0f, 0.9f));
+			m_scoreText->render(fmt::format("{:04d}", getScore()));
+			m_scoreText->dimensions().middle(layout.scoreCenterX).fitInside(layout.scoreMaxWidth, scoreHeight).screenCenter(0.025f);
+			m_scoreText->draw(window);
+		}
+		// Draw streak counter
+		{
+			ColorTrans c(window, Color(0.6f, 0.6f, 0.7f, 0.95f));
+			m_streakText->render(std::to_string(unsigned(m_engine.streak())) + "/"
+			  + std::to_string(unsigned(m_engine.longestStreak())));
+			m_streakText->dimensions().middle(layout.scoreCenterX).fitInside(layout.scoreMaxWidth, streakHeight)
+			  .top(m_scoreText->dimensions().y2() - m_scoreText->dimensions().h() * 0.2f);
+			m_streakText->draw(window);
+		}
 	}
+	Transform trans(window, glmath::translate(glmath::vec3(layout.trackCenterX, 0.0f, 0.0f)));
 	drawPopups();
 }

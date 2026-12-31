@@ -22,6 +22,7 @@ InstrumentGraph::InstrumentGraph(Game &game, Audio& audio, Song const& song, inp
   m_stream(),
   m_dev(dev),
   m_cx(0.0, 0.2), m_width(0.5, 0.4),
+  m_multiplayerBlend(0.0, 0.8),
   m_menu(),
   m_button(findFile("button.svg")),
   m_arrow_up(findFile("arrow_button_up.svg")),
@@ -49,6 +50,8 @@ InstrumentGraph::InstrumentGraph(Game &game, Audio& audio, Song const& song, inp
 	m_jointime = time < 0.0 ? -1.0 : time + join_delay;
 
 	m_popupText = std::make_unique<SvgTxtThemeSimple>(findFile("sing_popup_text.svg"), config["graphic/text_lod"].f());
+	m_scoreText = std::make_unique<SvgTxtThemeSimple>(findFile("sing_score_text.svg"), config["graphic/text_lod"].f());
+	m_streakText = std::make_unique<SvgTxtThemeSimple>(findFile("sing_score_text.svg"), config["graphic/text_lod"].f());
 	m_menuTheme = std::make_unique<ThemeInstrumentMenu>();
 	for (auto& elem: m_pressed) elem = false;
 }

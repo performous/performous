@@ -62,8 +62,6 @@ class GuitarGraph: public InstrumentGraph, private GuitarEngine::Listener {
 	Object3d m_tappableObj; /// 3d object for the HOPO note cap
 	std::vector<std::string> m_samples; /// sound effects
 	std::unique_ptr<Texture> m_neck; /// necks
-	std::unique_ptr<SvgTxtThemeSimple> m_scoreText;
-	std::unique_ptr<SvgTxtThemeSimple> m_streakText;
 
 	// Flags
 	bool m_drums; /// are we using drums?

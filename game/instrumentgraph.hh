@@ -101,7 +101,11 @@ public:
 	bool joining(double time) const { return time < m_jointime; }
 	bool ready() const { return m_ready; };
 	bool menuOpen() const { return m_menu.isOpen(); }
-	void position(float cx, float width) { m_cx.setTarget(cx); m_width.setTarget(width); }
+	void position(float cx, float width, bool singlePlayer = true) {
+		m_cx.setTarget(cx);
+		m_width.setTarget(width);
+		m_multiplayerBlend.setTarget(singlePlayer ? 0.0 : 1.0);
+	}
 	size_t stream() const { return m_stream; }
 	virtual double correctness() const { return m_correctness.get(); }
 	virtual unsigned getScore() const { return static_cast<unsigned>(clamp(m_score * m_scoreFactor, 0.0, 10000.0)); }
@@ -119,6 +123,7 @@ public:
 	size_t m_stream; /// audio stream number
 	input::DevicePtr m_dev;
 	AnimValue m_cx, m_width; /// controls horizontal position and width smoothly
+	AnimValue m_multiplayerBlend; /// smoothly blends 0 (single player) to 1 (multiplayer)
 	using Event = PlayEvent;
 	typedef std::vector<Event> Events;
 	Events m_events;
@@ -147,6 +152,8 @@ public:
 	Texture m_arrow_right;
 	SvgTxtTheme m_text;
 	std::unique_ptr<SvgTxtThemeSimple> m_popupText;
+	std::unique_ptr<SvgTxtThemeSimple> m_scoreText;
+	std::unique_ptr<SvgTxtThemeSimple> m_streakText;
 	std::unique_ptr<ThemeInstrumentMenu> m_menuTheme;
 
 	// Dynamic stuff for join menu

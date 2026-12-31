@@ -37,9 +37,16 @@ class DanceGraph: public InstrumentGraph, private DanceEngine::Listener {
 	DanceTracks::const_iterator m_curTrackIt; /// iterator to the currently selected game mode
 
 	// Drawing
+	struct TrackLayout {
+		XScreenPos slotWidth;
+		XScreenPos trackWidth;
+		XScreenPos trackCenterX;
+		XScreenPos scoreCenterX;
+		XScreenPos scoreMaxWidth;
+	};
 	void drawBeats(double time);
 	void drawNote(DanceNote& note, double time);
-	void drawInfo(double time, Dimensions dimensions);
+	void drawInfo(double time, TrackLayout const& layout);
 	void drawArrow(float arrow_i, Texture& tex, float ty1 = 0.0f, float ty2 = 1.0f);
 
 	// Helpers
