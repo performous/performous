@@ -25,7 +25,7 @@ YScreenPos Dimensions::screenY() const {
 }
 
 Dimensions& Dimensions::autoSizeFromPixels(float pxWidth, float pxHeight, float renderScale, float arOverride, XScreenPos maxWidth) {
-	if (!(pxWidth > 0.0f) || !(pxHeight > 0.0f) || !(renderScale > 0.0f)) {
+	if (!(pxWidth > 0.0f) || !(pxHeight > 0.0f) || !(renderScale > 0.0f) || !(maxWidth > 0.0f)) {
 		SpdLogger::error(LogSystem::IMAGE, "Dimensions::autoSizeFromPixels invalid parameters. pxWidth={:.5f}, pxHeight={:.5f}, renderScale={:.5f}", pxWidth, pxHeight, renderScale);
 		return *this;
 	}
@@ -36,14 +36,16 @@ Dimensions& Dimensions::autoSizeFromPixels(float pxWidth, float pxHeight, float 
 		return ar(intrinsicAR);
 	}
 
-	const float winLogicalWidth = Window::logicalW();
-	if (!(winLogicalWidth > 0.0f)) {
-		return ar(intrinsicAR);
-	}
-
-	const float logicalWidth = pxWidth / renderScale;
-	const XScreenPos naturalWidth(std::min(maxWidth.rawValue(), logicalWidth / winLogicalWidth));
-	return autoFit(intrinsicAR, naturalWidth, YScreenPos(1.0f));
+	m_autoLogicalWidth = pxWidth / renderScale;
+	m_autoMaxWidth = maxWidth;
+	m_ar = intrinsicAR;
+	m_sizeMode = SizeMode::FIT_INSIDE;
+	m_reqH = YScreenPos(1.0f);
+	m_isAutoSize = true;
+	m_cachedVirtH = 0.0f;
+	m_cachedLogicalWidth = 0.0f;
+	resolveSize();
+	return *this;
 }
 
 Dimensions& Dimensions::middle(XScreenPos x, bool keepAnchor) {
@@ -133,6 +135,8 @@ Dimensions& Dimensions::fixedWidth(XScreenPos w) {
 	m_reqW = w;
 	m_w = w; // Immediately visible even if m_ar or Window::virtH() is not set yet
 	m_cachedVirtH = 0.0f;
+	m_cachedLogicalWidth = 0.0f;
+	m_autoLogicalWidth = 0.0f;
 	m_isAutoSize = false;
 	resolveSize();
 	return *this;
@@ -143,6 +147,8 @@ Dimensions& Dimensions::fixedHeight(YScreenPos h) {
 	m_reqH = h;
 	m_h = h;
 	m_cachedVirtH = 0.0f;
+	m_cachedLogicalWidth = 0.0f;
+	m_autoLogicalWidth = 0.0f;
 	m_isAutoSize = false;	
 	resolveSize();
 	return *this;
@@ -155,10 +161,12 @@ Dimensions& Dimensions::stretch(XScreenPos w, YScreenPos h) {
 	}
 	m_sizeMode = SizeMode::EXPLICIT;
 	m_isAutoSize = false;
+	m_autoLogicalWidth = 0.0f;
 	m_ar = 0.0f;
 	m_w = w;
 	m_h = h;
 	m_cachedVirtH = 0.0f;
+	m_cachedLogicalWidth = 0.0f;
 	return *this;
 }
 
@@ -169,6 +177,7 @@ Dimensions& Dimensions::ar(float ar_) {
 	}
 	// Preserve FIXED_WIDTH / FIXED_HEIGHT / FIT_INSIDE / FIT_OUTSIDE on async texture loads
 	m_cachedVirtH = 0.0f;
+	m_cachedLogicalWidth = 0.0f;
 	resolveSize();
 	return *this;
 }
@@ -183,6 +192,8 @@ float Dimensions::ar() const {
 
 Dimensions& Dimensions::autoFit(float ar_, XScreenPos w, YScreenPos h) {
 	m_ar = ar_;
+	m_autoLogicalWidth = 0.0f;
+	m_cachedLogicalWidth = 0.0f;
 	fitInternal(w, h, false);
 	m_isAutoSize = true;
 	return *this;
@@ -216,6 +227,8 @@ Dimensions& Dimensions::fitInternal(XScreenPos newW, YScreenPos newH, bool outsi
 	m_reqW = newW;
 	m_reqH = newH;
 	m_cachedVirtH = 0.0f;
+	m_cachedLogicalWidth = 0.0f;
+	m_autoLogicalWidth = 0.0f;
 	m_isAutoSize = false;
 	resolveSize();
 	return *this;
@@ -247,6 +260,20 @@ void Dimensions::resolveSize() const {
 	}
 	const float virtH = Window::virtH();
 	if (!(virtH > 0.0f) || !(m_ar > 0.0f)) {
+		return;
+	}
+	if (m_isAutoSize && m_autoLogicalWidth > 0.0f) {
+		const float logicalWidth = Window::logicalW();
+		if (!(logicalWidth > 0.0f)) {
+			return;
+		}
+		if (m_cachedVirtH == virtH && m_cachedLogicalWidth == logicalWidth) {
+			return;
+		}
+		const XScreenPos naturalWidth(std::min(m_autoMaxWidth.rawValue(), m_autoLogicalWidth / logicalWidth));
+		computeFit(naturalWidth, m_reqH, false, virtH);
+		m_cachedVirtH = virtH;
+		m_cachedLogicalWidth = logicalWidth;
 		return;
 	}
 	// Exact comparison: Window::virtH() is identical every frame until an actual resize

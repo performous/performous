@@ -100,6 +100,8 @@ class Dimensions {
 	};
 	SizeMode m_sizeMode = SizeMode::NONE;
 	bool m_isAutoSize = false;
+	float m_autoLogicalWidth = 0.0f; ///< Logical pixel width from autoSizeFromPixels() (0 if not pixel-auto-sized)
+	XScreenPos m_autoMaxWidth = XScreenPos(1.0f); ///< Maximum width cap from autoSizeFromPixels()
 
 	void resolveSize() const;
 	void computeFit(XScreenPos reqW, YScreenPos reqH, bool outside, float virtH) const;
@@ -111,6 +113,7 @@ class Dimensions {
 	YScreenPos m_y, m_reqH;
 
 	mutable float m_cachedVirtH = 0.0f;
+	mutable float m_cachedLogicalWidth = 0.0f;
 	mutable XScreenPos m_w;
 	mutable YScreenPos m_h;
 	

@@ -101,6 +101,7 @@ private:
 	std::string m_cache_text;
 	TextStyle m_text;
 	float m_factor;
+	float m_cached_dpiScale = 0.0f;
 };
 
 /// themed svg texts
@@ -166,6 +167,7 @@ private:
 	TextAlign m_align;
 	TextAlign m_cached_align;
 	float m_factor;
+	float m_cached_dpiScale = 0.0f;
 	std::string m_cache_text;
 	TextStyle m_textstyle;
 	TextStyle m_textstyle_highlight;

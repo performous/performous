@@ -149,8 +149,10 @@ SvgTxtThemeSimple::SvgTxtThemeSimple(fs::path const& themeFile, float factor) : 
 }
 
 void SvgTxtThemeSimple::render(std::string const& text) {
-	if (!m_opengl_text.get() || m_cache_text != text) {
+	const float dpiScale = Window::hiDPIScale();
+	if (!m_opengl_text.get() || m_cache_text != text || !almostEqual(m_cached_dpiScale, dpiScale)) {
 		m_cache_text = text;
+		m_cached_dpiScale = dpiScale;
 
 		m_opengl_text = std::make_unique<OpenGLText>(TextRenderer::render(text, m_text, m_factor));
 	}
@@ -233,10 +235,13 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 		if (zt.color) tmp += fmt::format("\x1F{},{},{},{}", zt.color->r, zt.color->g, zt.color->b, zt.color->a); // re-render when only the color changes
 	}
 
-	const bool textChanged = (m_opengl_text.size() != _text.size() || m_cache_text != tmp || m_align != m_cached_align);
+	const float dpiScale = Window::hiDPIScale();
+	const bool dpiChanged = !almostEqual(m_cached_dpiScale, dpiScale);
+	const bool textChanged = (m_opengl_text.size() != _text.size() || m_cache_text != tmp || m_align != m_cached_align || dpiChanged);
 	if (textChanged) {
 		m_cache_text = tmp;
 		m_cached_align = m_align;
+		m_cached_dpiScale = dpiScale;
 		m_opengl_text.clear();
 		for (const auto& zt : _text) {
 			// A colored piece is rendered with that color as its fill (not tinted, which would multiply by the theme's fill color)
