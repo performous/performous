@@ -732,7 +732,6 @@ void ScreenSing::drawMenu() {
 	const float step = txth.rawValue() * 0.85f;
 	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
 	YScreenPos y = -h * .5f + step;
-	XScreenPos x = -w * .5f + step;
 	// Background
 	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
