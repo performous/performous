@@ -6,7 +6,6 @@
 #include "image.hh"
 #include "screenpos.hh"
 
-#include <cairo.h>
 #include <fmt/format.h>
 
 #include <algorithm>

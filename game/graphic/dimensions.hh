@@ -3,7 +3,6 @@
 #include "../log.hh"
 #include "screenpos.hh"
 
-#include <cairo.h>
 #include <fmt/format.h>
 
 #include <string>
@@ -15,9 +14,7 @@ class Dimensions {
 	/** Initialize with aspect ratio but no size, centered at screen center. **/
 	Dimensions(float ar_ = 0.0f): m_ar(ar_) {}
 	/** Initialize with top-left corner and width & height **/
-	Dimensions(XScreenPos x1, YScreenPos y1, XScreenPos w, YScreenPos h): m_sizeMode(SizeMode::EXPLICIT), m_ar(0.0f), m_x(x1), m_y(y1), m_w(w), m_h(h), m_xAnchor(XAnchor::LEFT), m_screenXAnchor(), m_yAnchor(YAnchor::TOP), m_screenYAnchor() {
-		m_ar = m_w.adjustedValue() / m_h.adjustedValue();
-	}
+	Dimensions(XScreenPos x1, YScreenPos y1, XScreenPos w, YScreenPos h): m_sizeMode(SizeMode::EXPLICIT), m_ar(0.0f), m_x(x1), m_y(y1), m_w(w), m_h(h), m_xAnchor(XAnchor::LEFT), m_screenXAnchor(), m_yAnchor(YAnchor::TOP), m_screenYAnchor() {}
 	/// This will calculate sizes in screen-coordinates uniformly for whatever it gets fed.
 	Dimensions& autoSizeFromPixels(float pxWidth,float pxHeight, float renderScale = 1.0f, float arOverride = 0.0f, XScreenPos maxWidth = XScreenPos(1.0f));
 	/// sets middle
@@ -81,9 +78,9 @@ class Dimensions {
 	/// returns height
 	YScreenPos h() const;
 	/// returns whether we have a size, at all.
-	bool hasSize() { return m_sizeMode != SizeMode::NONE; }
+	bool hasSize() const { return m_sizeMode != SizeMode::NONE; }
 	/// returns whether the size has been set explicitly by a caller.
-	bool hasExplicitSize() { return hasSize() && !m_isAutoSize; }
+	bool hasExplicitSize() const { return hasSize() && !m_isAutoSize; }
 	
 	XScreenPos screenX() const;
 	YScreenPos screenY() const;

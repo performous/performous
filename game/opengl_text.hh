@@ -6,6 +6,9 @@
 #include "unicode.hh"
 #include "graphic/size.hh"
 #include "graphic/window.hh"
+
+#include <cairo.h>
+
 #include <memory>
 #include <optional>
 #include <string>

@@ -209,7 +209,7 @@ Dimensions& Dimensions::fitInternal(XScreenPos newW, YScreenPos newH, bool outsi
 		// Pure screen-fraction box (no intrinsic AR): scale uniformly in raw space
 		XScreenPos containerWidth = newW;
 		YScreenPos containerHeight = newH;
-		if (newW > 1.0f || newH > 1.0f) {
+		if (!outside && (newW > 1.0f || newH > 1.0f)) {
 			const float containerScale = std::fmin(XScreenPos(1.0f) / newW, YScreenPos(1.0f) / newH);
 			containerWidth *= containerScale;
 			containerHeight *= containerScale;
@@ -237,7 +237,7 @@ Dimensions& Dimensions::fitInternal(XScreenPos newW, YScreenPos newH, bool outsi
 void Dimensions::computeFit(XScreenPos reqW, YScreenPos reqH, bool outside, float virtH) const {
 	XScreenPos containerWidth = reqW;
 	YScreenPos containerHeight = reqH;
-	if (reqW > 1.0f || reqH > 1.0f) {
+	if (!outside && (reqW > 1.0f || reqH > 1.0f)) {
 		const float containerScale = std::fmin(XScreenPos(1.0f) / reqW, YScreenPos(1.0f) / reqH);
 		containerWidth *= containerScale;
 		containerHeight *= containerScale;
@@ -296,7 +296,9 @@ void Dimensions::resolveSize() const {
 		case SizeMode::FIT_OUTSIDE:
 			computeFit(m_reqW, m_reqH, true, virtH);
 			break;
-		default:
+		case SizeMode::NONE:
+			[[fallthrough]];
+		case SizeMode::EXPLICIT:
 			break;
 	}
 	m_cachedVirtH = virtH;
