@@ -264,6 +264,7 @@ void ScreenPlaylist::draw_menu_options() {
 	const XScreenPos x = -0.35f; // x xcoordinate from screen center, the menu should be aligned left of the center therefore it´s negative.n
 	const YScreenPos start_y = -0.15f;
 	const float sel_margin = 0.04f;
+	const float optSpacing = 0.05f;
 	const MenuOptions &opts = songlist_menu.getOptions();
 	double submenuanim = 1.0 - std::min(1.0, std::abs(m_submenuAnim.get()-songlist_menu.getSubmenuLevel()));
 	// Determine from which item to start
@@ -283,14 +284,14 @@ void ScreenPlaylist::draw_menu_options() {
 			// Draw the text, dim if option not available
 			{
 				ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
-				theme->option_selected.dimensions.left(songlist_menu.dimensions.x1() +songlist_menu.dimensions.w() *.1f).center(start_y + static_cast<float>(ii)*0.049f);
+				theme->option_selected.dimensions.left(x).center(start_y + static_cast<float>(ii) * optSpacing);
 				theme->option_selected.draw(window, opt.getName());
 			}
 			wcounter = std::max<XScreenPos>(wcounter, theme->option_selected.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 			// If this is a config item, show the value below
 			if (opt.type == MenuOption::Type::CHANGE_VALUE) {
 				++ii; // Use a slot for the value
-				theme->option_selected.dimensions.left((songlist_menu.dimensions.x1() +songlist_menu.dimensions.w() *.1f) + sel_margin).center(static_cast<float>(-0.1 + (selanim+1.0)*0.08));
+				theme->option_selected.dimensions.left(x + sel_margin).center(start_y + static_cast<float>((selanim + 1.0) * optSpacing));
 				theme->option_selected.draw(window, "<  " + opt.value->getValue() + "  >");
 			}
 
@@ -299,7 +300,7 @@ void ScreenPlaylist::draw_menu_options() {
 			std::string title = opt.getName();
 			SvgTxtTheme& txt = getTextObject(title);
 			ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
-			txt.dimensions.left(songlist_menu.dimensions.x1() +songlist_menu.dimensions.w() *.1f).center(start_y + static_cast<float>(ii)*0.05f);
+			txt.dimensions.left(x).center(start_y + static_cast<float>(ii) * optSpacing);
 			txt.draw(window, title);
 			wcounter = std::max<XScreenPos>(wcounter, txt.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 		}
