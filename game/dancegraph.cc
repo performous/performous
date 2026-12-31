@@ -472,10 +472,13 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 void DanceGraph::drawInfo(double /*time*/, Dimensions dimensions) {
 	if (!menuOpen()) {
 		auto& window = m_game.getWindow();
-		// Draw scores
-		m_text.dimensions.screenCenter(0.1).left(dimensions.x2() + 0.02f).fixedHeight(0.08f);
+		const YScreenPos scoreHeight(0.16f * dimensions.w().rawValue());
+		const YScreenPos streakHeight = scoreHeight * 0.75f;
+		// Draw scores centered on this player's track (ViewTrans already centers x = 0 at dimensions.xc())
+		m_text.setAlign(TextAlign::MIDDLE);
+		m_text.dimensions.screenCenter(0.1f).middle(0.0f).fixedHeight(scoreHeight);
 		m_text.draw(window, std::to_string(unsigned(getScore())));
-		m_text.dimensions.top(m_text.dimensions.y2() - m_text.dimensions.h() * .2f).middle(m_text.dimensions.xc()).fixedHeight(0.06f);
+		m_text.dimensions.top(m_text.dimensions.y2() - m_text.dimensions.h() * 0.2f).middle(0.0f).fixedHeight(streakHeight);
 		m_text.draw(window, std::to_string(unsigned(m_engine.streak())) + "/"
 		  + std::to_string(unsigned(m_engine.longestStreak())));
 	}
