@@ -86,9 +86,12 @@ void ScreenAudioDevices::enter() {
 	// Populate the mics vector and check open devices
 	load();
 	// TODO: Scrolling would be nicer than just zooming out infinitely
-	float s = std::min(xoff.rawValue() / static_cast<float>(m_channels.size()) / 1.1f, yoff.rawValue()*2.0f / static_cast<float>(m_devs.size()) / 1.1f);
-	m_mic_icon->dimensions.fixedHeight(s);
-	m_pdev_icon->dimensions.fixedHeight(s);
+	if (!m_channels.empty()) {
+		const XScreenPos maxIconWidth = (2.0f * xoff - 0.5f) / static_cast<float>(m_channels.size()) / 1.1f;
+		const YScreenPos maxIconHeight = (2.0f * yoff) / static_cast<float>(m_devs.size()) / 1.1f;
+		m_mic_icon->dimensions.fitInside(maxIconWidth, maxIconHeight);
+		m_pdev_icon->dimensions.fitInside(maxIconWidth, maxIconHeight);
+	}
 }
 
 void ScreenAudioDevices::exit() {
