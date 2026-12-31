@@ -104,9 +104,6 @@ void InstrumentGraph::drawMenu() {
 	m_arrow_left.dimensions.fixedHeight(txth * .7f);
 	m_arrow_right.dimensions.fixedHeight(txth * .7f);
 	const auto cur = &m_menu.current();
-	XScreenPos w = m_menu.dimensions.w();
-	const float s = static_cast<float>(std::min(m_width.get(), 0.5) / w.rawValue());
-	Transform trans(window, glmath::scale(s));  // Fit better menu on screen
 	// We need to multiply offset by inverse scale factor to keep it always constant
 	// All these vars are ultimately affected by the scaling matrix
 	th.option_selected.dimensions.fixedHeight(txth);
@@ -114,6 +111,20 @@ void InstrumentGraph::drawMenu() {
 	const float step = txth.rawValue() * 0.7f;
 	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
 	YScreenPos y = -h * .5f + step;
+	XScreenPos w = m_menu.dimensions.w();
+	if (!(w > 0.0f)) {
+		for (auto const& option: m_menu.getOptions()) {
+			SvgTxtTheme& text = (cur == &option) ? th.option_selected : th.getCachedOption(option.getName());
+			text.dimensions.fixedHeight(txth);
+			ScreenSize const measured = text.measure(option.getName(), false);
+			w = std::max(w, measured.width + 2.0f * step + button_margin * 2.0f);
+		}
+		if (w > 0.0f) {
+			m_menu.dimensions.stretch(w, h);
+		}
+	}
+	const float scaleFactor = (w > 0.0f) ? static_cast<float>(std::min(m_width.get(), 0.5) / w.rawValue()) : 1.0f;
+	Transform trans(window, glmath::scale(scaleFactor));  // Fit better menu on screen
 	XScreenPos leftButtonAnchor = m_menu.dimensions.x1() + button_margin;
 	XScreenPos rightButtonAnchor = m_menu.dimensions.x2() - button_margin;
 	// Background

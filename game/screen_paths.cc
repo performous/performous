@@ -143,10 +143,10 @@ void ScreenPaths::draw() {
 
 	//draw menu:
 	{
-		m_theme->back_h.dimensions.stretch(m_menu.dimensions.w(), m_theme->selected_folder.dimensions.h() + 0.04f);
 		const unsigned showopts = 13;
 		const float sel_margin = 0.04f;
-		const XScreenPos x = m_theme->bg.dimensions.x1() + 0.1f;
+		const XScreenPos backgroundLeft = (m_theme->bg.dimensions.w() > 0.0f) ? m_theme->bg.dimensions.x1() : XScreenPos(-0.5f);
+		const XScreenPos x = backgroundLeft + 0.1f;
 		const YScreenPos start_y = -0.15f;
 		XScreenPos wcounter = 0.0f;
 		const MenuOptions &opts = m_menu.getOptions();
@@ -158,7 +158,10 @@ void ScreenPaths::draw() {
 				m_theme->selected_folder.measure(opt.getName(), true);
 				double selanim = m_selAnim.get() - start_i;
 				if (selanim < 0.0) { selanim = 0.0; }
-				m_theme->back_h.dimensions.left(x - sel_margin).center(start_y + static_cast<float>(selanim*0.03)).stretch(m_menu.dimensions.w(), m_theme->selected_folder.dimensions.h());
+				const XScreenPos highlightWidth = (m_menu.dimensions.w() > 0.0f)
+					? m_menu.dimensions.w()
+					: (m_theme->selected_folder.dimensions.w() + 2.0f * sel_margin);
+				m_theme->back_h.dimensions.left(x - sel_margin).center(start_y + static_cast<float>(selanim*0.03)).stretch(highlightWidth, m_theme->selected_folder.dimensions.h());
 				m_theme->back_h.draw(window);
 				// Draw the text, dim if option not available
 				{

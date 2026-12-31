@@ -215,12 +215,24 @@ void ScreenPlaylist::drawMenu() {
 	// Some helper vars
 	ThemeInstrumentMenu& th = *m_menuTheme;
 	const auto cur = &overlay_menu.current();
-	XScreenPos w = overlay_menu.dimensions.w();
+	if (!(th.option_selected.dimensions.h() > 0.0f)) {
+		th.option_selected.measure(cur->getName(), true);
+	}
 	const YScreenPos txth = th.option_selected.dimensions.h();
 	const float step = txth.rawValue() * 0.85f;
 	const YScreenPos h = static_cast<float>(overlay_menu.getOptions().size()) * step + step;
 	YScreenPos y = -h * .5f + step;
-	XScreenPos x = -w * .5f + step;
+	XScreenPos w = overlay_menu.dimensions.w();
+	if (!(w > 0.0f)) {
+		for (auto const& option: overlay_menu.getOptions()) {
+			SvgTxtTheme& text = (cur == &option) ? th.option_selected : th.getCachedOption(option.getName());
+			ScreenSize const measured = text.measure(option.getName(), false);
+			w = std::max<XScreenPos>(w, measured.width + 2.0f * step);
+		}
+		if (w > 0.0f) {
+			overlay_menu.dimensions.stretch(w, h);
+		}
+	}
 	// Background
 	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);

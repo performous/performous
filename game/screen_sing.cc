@@ -733,12 +733,23 @@ void ScreenSing::drawMenu() {
 	// Some helper vars
 	ThemeInstrumentMenu& th = *m_menuTheme;
 	const auto cur = &m_menu.current();
-	XScreenPos w = m_menu.dimensions.w();
 	const YScreenPos txth = .035f;
 	th.option_selected.dimensions.fixedHeight(txth);
 	const float step = txth.rawValue() * 0.85f;
 	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
 	YScreenPos y = -h * .5f + step;
+	XScreenPos w = m_menu.dimensions.w();
+	if (!(w > 0.0f)) {
+		for (auto const& option: m_menu.getOptions()) {
+			SvgTxtTheme& text = (cur == &option) ? th.option_selected : th.getCachedOption(option.getName());
+			text.dimensions.fixedHeight(txth);
+			ScreenSize const measured = text.measure(option.getName(), false);
+			w = std::max<XScreenPos>(w, measured.width + 2.0f * step);
+		}
+		if (w > 0.0f) {
+			m_menu.dimensions.stretch(w, h);
+		}
+	}
 	// Background
 	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
