@@ -39,8 +39,11 @@ namespace {
 	}
 }
 
-void QrCodeImage::draw(Window& window, std::string const& text, XScreenPos x, YScreenPos bottom, XScreenPos size) {
-	if (text.empty()) return;
+bool QrCodeImage::draw(Window& window, std::string const& text, XScreenPos x, YScreenPos bottom, XScreenPos size) {
+	if (text.empty()) {
+		reset();
+		return false;
+	}
 	if (text != m_text) {
 		m_text = text;
 		m_texture.reset();
@@ -53,8 +56,9 @@ void QrCodeImage::draw(Window& window, std::string const& text, XScreenPos x, YS
 			SpdLogger::error(LogSystem::IMAGE, "QR code for \"{}\" failed, exception={}", text, e.what());
 		}
 	}
-	if (!m_texture) return;
+	if (!m_texture) return false;
 	m_texture->dimensions.fixedWidth(size).middle(x).bottom(bottom);
 	m_texture->draw(window);
+	return true;
 }
 

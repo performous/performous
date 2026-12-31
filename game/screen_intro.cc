@@ -240,32 +240,46 @@ void ScreenIntro::draw_webserverNotice() {
 void ScreenIntro::draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText) {
 	auto& window = getGame().getWindow();
 	auto& notice = theme->WebserverNotice;
-	YScreenPos line = 0.026f;
-	notice.dimensions.bottom(theme->comment_bg.dimensions.y1() - 0.01f).fixedHeight(line * 2.0f);
-	if (smallText.empty()) notice.draw(window, text);
-	else {
-		notice.measure(text, true);
+	constexpr YScreenPos line(0.026f);
+	const YScreenPos bottomY = theme->comment_bg.empty() ? YScreenPos(0.45f) : theme->comment_bg.dimensions.y1();
+
+	// Default layout (no QR): centered text near right edge, smallText centered underneath
+	notice.setAlign(TextAlign::MIDDLE);
+	notice.dimensions.fixedHeight(line * 2.0f).screenRight(-0.005f).bottom(bottomY - 0.01f);
+	notice.measure(text, true);
+
+	bool const hasSmall = !smallText.empty();
+	if (hasSmall) {
 		m_noticeSmallText->render(smallText);
 		auto& small = m_noticeSmallText->dimensions();
-		small.fixedHeight(0.75f * line).bottom(theme->comment_bg.dimensions.y1());
-		notice.dimensions.bottom(small.y1() - 0.005f).screenRight(-0.005f);
-		if (small.w() > notice.dimensions.w()) small.fixedWidth(notice.dimensions.w());
-		small.middle(notice.dimensions.xc()).top(notice.dimensions.y2());
+		small.fixedHeight(0.75f * line).bottom(bottomY);
+		notice.dimensions.bottom(small.y1()); // Will still have a healthy gap due to font baselines.
+		if (small.w() > notice.dimensions.w()) {
+			small.fixedWidth(notice.dimensions.w());
+		}
+		small.middle(notice.dimensions.xc());
 	}
+
 #ifdef USE_QRCODE
 	// To the right of the text (the themes centre it on dimensions' x1, y1), level with it, but kept on screen
 	constexpr float size = 0.08f;
 	constexpr float gap = 0.01f;
-	const XScreenPos x = 0.49f - size / 2.0f;
-	notice.setAlign(TextAlign::RIGHT);
-	m_noticeQr.draw(window, qrText, x, m_noticeSmallText->dimensions().y2(), size);
-	notice.dimensions.right(m_noticeQr.dimensions().x1() - gap);
-	m_noticeSmallText->dimensions().right(notice.dimensions.x2());
+	const XScreenPos qrX = 0.49f - size / 2.0f;
+	const YScreenPos qrBottom = hasSmall ? m_noticeSmallText->dimensions().y2() : notice.dimensions.y2();
+	if (m_noticeQr.draw(window, qrText, qrX, qrBottom, size)) {
+		notice.setAlign(TextAlign::RIGHT);
+		notice.dimensions.right(m_noticeQr.dimensions().x1() - gap);
+		if (hasSmall) {
+			m_noticeSmallText->dimensions().right(notice.dimensions.x2());
+		}
+	}
 #else
 	(void)qrText;
 #endif
 	notice.draw(window, text);
-	m_noticeSmallText->draw(window);
+	if (hasSmall) {
+		m_noticeSmallText->draw(window);
+	}
 }
 
 #else

@@ -15,7 +15,7 @@ class QrCodeImage {
 	~QrCodeImage();
 	/// Draws a QR code holding text, size wide (screen units, like Dimensions), centred on x with its bottom edge at
 	/// bottom. The image is only made again when text changes.
-	void draw(Window& window, std::string const& text, XScreenPos x, YScreenPos bottom, XScreenPos size);
+	bool draw(Window& window, std::string const& text, XScreenPos x, YScreenPos bottom, XScreenPos size);
 	Dimensions& dimensions() { return m_texture->dimensions; }
 	/// Drops the image (e.g. with the GL context it belongs to).
 	void reset();
