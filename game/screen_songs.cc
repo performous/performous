@@ -53,8 +53,9 @@ void ScreenSongs::reloadGL() {
 	m_bandCover = std::make_unique<Texture>(findFile("band_cover.svg"));
 	m_danceCover = std::make_unique<Texture>(findFile("dance_cover.svg"));
 	m_instrumentList = std::make_unique<Texture>(findFile("instruments.svg"));
-	m_songbg_default->dimensions.fixedHeight(1.0f);
-	theme->bg.dimensions.bottom().screenCenter(0.1f).stretch(1.0f, 0.1f);	theme->song.dimensions.center(theme->bg.dimensions.yc()).screenLeft(0.05f).fixedHeight(0.04f);
+	m_songbg_default->dimensions.fitOutside();
+	theme->bg.dimensions.bottom().screenCenter(0.1f).stretch(1.0f, 0.1f);
+	theme->song.dimensions.center(theme->bg.dimensions.yc()).screenLeft(0.05f).fixedHeight(0.04f);
 	m_songbg_ground->dimensions.fixedWidth(1.0f);
 }
 
