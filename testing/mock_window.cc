@@ -1,5 +1,9 @@
-#include "graphic/window.hh"
+#include "mock_window.hh"
 
+#include "graphic/window.hh"
+#include "util.hh"
+
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -11,6 +15,9 @@ struct SDL_Window;
 
 namespace {
 	Shader mockShader{"dummy"};
+	float g_mockWidth = 1280.0f;
+	float g_mockHeight = 720.0f;
+	float g_mockHiDPIScale = 1.0f;
 }
 
 void Window::start() {
@@ -21,7 +28,7 @@ void Window::shutdown() {
 	return;
 }
 
-void Window::render(Game &game, std::function<void (void)> drawFunc) {
+void Window::render(Game& /*game*/, std::function<void (void)> /*drawFunc*/) {
 	return;
 }
 
@@ -37,7 +44,7 @@ void Window::swap() {
 	return;
 }
 
-void Window::event(Uint8 const& eventID, Sint32 const& data1, Sint32 const& data2) {
+void Window::event(Uint8 const& /*eventID*/, Sint32 const& /*data1*/, Sint32 const& /*data2*/) {
 	return;
 }
 
@@ -49,7 +56,7 @@ void Window::screenshot() {
 	return;
 }
 
-Shader& Window::shader(std::string const& name) {
+Shader& Window::shader(std::string const& /*name*/) {
 	return mockShader;
 }
 
@@ -65,42 +72,57 @@ void Window::updateColor() {
 	return;
 }
 
-void updateLyricHighlight(glm::vec4 const& fill, glm::vec4 const& stroke, glm::vec4 const& newFill, glm::vec4 const& newStroke) {
+void Window::updateLyricHighlight(glm::vec4 const& /*fill*/, glm::vec4 const& /*stroke*/, glm::vec4 const& /*newFill*/, glm::vec4 const& /*newStroke*/) {
 	return;
 }
 
-void updateLyricHighlight(glm::vec4 const& fill, glm::vec4 const& stroke) {
+void Window::clearLyricHighlight() {
 	return;
 }
 
-void updateTransforms() {
+void Window::updateTransforms() {
 	return;
 }
 
 float Window::screenW() {
-	return s_width;
+	return g_mockWidth;
 }
 
 float Window::screenH() {
-	return s_height;
+	return g_mockHeight;
+}
+
+float Window::logicalW() {
+	return screenW() / hiDPIScale();
+}
+
+float Window::logicalH() {
+	return screenH() / hiDPIScale();
+}
+
+bool Window::isHiDPI() {
+	return !almostEqual(hiDPIScale(), 1.0f);
 }
 
 float Window::hiDPIScale() {
-	return 1.0f;
+	return g_mockHiDPIScale;
 }
 
-void setWindowPosition(const Sint32& x, const Sint32& y) {
+void Window::setWindowPosition(const Sint32& /*x*/, const Sint32& /*y*/) {
 	return;
 }
-void setFullscreen() {
+
+void Window::setFullscreen() {
 	return;
 }
-void view(unsigned num) {
+
+void Window::view(unsigned /*num*/) {
 	return;
 }
-void updateStereo(float separation) {
+
+void Window::updateStereo(float /*separation*/) {
 	return;
-};
+}
 
 GLuint Window::m_ubo = 0;
 GLuint Window::m_vao = 0;
@@ -109,3 +131,17 @@ GLint Window::bufferOffsetAlignment = -1;
 
 float Window::s_width = 1280.0f;
 float Window::s_height = 720.0f;
+std::atomic<float> Window::s_hiDPIScale{1.0f};
+
+ScopedMockWindow::ScopedMockWindow(float width, float height, float hiDPIScale)
+: m_prevWidth(g_mockWidth), m_prevHeight(g_mockHeight), m_prevHiDPIScale(g_mockHiDPIScale) {
+	g_mockWidth = width;
+	g_mockHeight = height;
+	g_mockHiDPIScale = hiDPIScale;
+}
+
+ScopedMockWindow::~ScopedMockWindow() {
+	g_mockWidth = m_prevWidth;
+	g_mockHeight = m_prevHeight;
+	g_mockHiDPIScale = m_prevHiDPIScale;
+}

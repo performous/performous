@@ -78,6 +78,10 @@ protected:
 		}
 		if (file.rfind("slow", 0) == 0) gate.pass();
 		if (file.rfind("missing", 0) == 0) return;
+		if (file.find(".premul.") != std::string::npos) {
+			bitmap.linearPremul = true;
+			bitmap.renderScale = 3.0f;
+		}
 		bitmap.buf.assign(file.begin(), file.end());
 		bitmap.width = static_cast<unsigned>(file.size());
 		bitmap.height = 1;
@@ -145,6 +149,20 @@ TEST_F(TextureJobQueueTest, theWholeBitmapReachesTheApplyFunction) {
 	ASSERT_TRUE(applyUntil([&] { return width != 0; }));
 	EXPECT_EQ(std::string("cover.png").size(), width);
 	EXPECT_EQ(1u, height);
+}
+
+TEST_F(TextureJobQueueTest, bitmapRenderScaleAndPremulReachTheApplyFunction) {
+	bool appliedJob = false;
+	bool linearPremul = false;
+	float renderScale = 0.0f;
+	queue->push("icon.svg.cache_1.5@2.00x.premul.png", [&](Bitmap& bitmap) {
+		linearPremul = bitmap.linearPremul;
+		renderScale = bitmap.renderScale;
+		appliedJob = true;
+	});
+	ASSERT_TRUE(applyUntil([&] { return appliedJob; }));
+	EXPECT_TRUE(linearPremul);
+	EXPECT_FLOAT_EQ(3.0f, renderScale);
 }
 
 TEST_F(TextureJobQueueTest, loadsRunOnTheWorkerThreadAndApplyRunsOnTheCallingThread) {

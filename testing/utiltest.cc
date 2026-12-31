@@ -229,6 +229,14 @@ TEST(UnitTest_Utils, timeFormat) {
 }
 
 
+TEST(UnitTest_Utils, toLower_empty) {
+	EXPECT_EQ("", toLower(""));
+}
+
+TEST(UnitTest_Utils, toLower_lower_case) {
+	EXPECT_EQ("lower", toLower("lower"));
+}
+
 TEST(UnitTest_Utils, toLower_upper_case) {
 	EXPECT_EQ("upper", toLower("UPPER"));
 }
