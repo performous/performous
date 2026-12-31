@@ -87,20 +87,11 @@ namespace glutil {
 		VertexArray& vertex(float x, float y, float z = 0.0f) {
 			return vertex(glmath::vec3(x, y, z));
 		}
-
-		template<CoordAxis Axis>
-		VertexArray& vertex(float x, ScreenPos<Axis> y, float z = 0.0f) {
-			return vertex(glmath::vec3(x, y.adjustedValue(), z));
+		VertexArray& vertex(XScreenPos x, YScreenPos y, float z = 0.0f) {
+			return vertex(glmath::vec3(x, y, z));
 		}
-
-		template<CoordAxis AxisA, CoordAxis AxisB>
-		VertexArray& vertex(ScreenPos<AxisA> x, ScreenPos<AxisB> y, float z = 0.0f) {
-			return vertex(glmath::vec3(x.adjustedValue(), y.adjustedValue(), z));
-		}
-		template<CoordAxis AxisA, CoordAxis AxisB>
-		VertexArray& vertex(ScreenPos<AxisA> x, ScreenPos<AxisB> y, ScreenPos<AxisB> z) {
-			return vertex(glmath::vec3(x.adjustedValue(), y.adjustedValue(), z.adjustedValue()));
-		}
+		VertexArray& vertex(float, YScreenPos, float = 0.0f) = delete;
+		VertexArray& vertex(XScreenPos, float, float = 0.0f) = delete;
 		VertexArray& vertex(glm::vec3 const& v) {
 			m_vert.vertPos = v;
 			m_vertices.push_back(m_vert);
