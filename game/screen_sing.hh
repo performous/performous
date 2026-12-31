@@ -62,6 +62,7 @@ class ScreenSing: public Screen {
 	void activateNextScreen();
 	void instrumentLayout(double time);
 	void createPauseMenu();
+	void saveReport(); ///< Save what the singers sang for a bug report
 	void drawMenu();
 	void prepareVoicesMenu(unsigned moveSelectionTo = 0);
 	SingSessionSetup::Mode duetMode() const; ///< The choice of the "Duet mode / Normal mode" selector

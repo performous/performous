@@ -1,5 +1,6 @@
 #include "dancegraph.hh"
 #include "configuration.hh"
+#include "gamereport.hh"
 #include "song.hh"
 #include "i18n.hh"
 #include "graphic/view_trans.hh"
@@ -276,7 +277,7 @@ void DanceGraph::saveReport() {
 		auto const& track = m_song.danceTracks.at(c.track).at(DanceDifficulty(c.level));
 		charts.push_back({{"track", c.track}, {"difficulty", diffv[c.level]}, {"level", c.level}, {"notes", danceChartToJson(track)}});
 	}
-	nlohmann::json report = reportBase(m_song.filename);
+	nlohmann::json report = gameReportBase(m_song.filename);
 	report["song"]["stops"] = stopsToJson(m_song.stops);
 	report["players"] = {{
 		{"instrument", "dance"},
@@ -288,7 +289,7 @@ void DanceGraph::saveReport() {
 		{"charts", charts},
 		{"events", m_recorder.entries()},
 	}};
-	writeReport(report);
+	writeGameReport(m_game, report);
 }
 
 namespace {

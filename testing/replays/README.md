@@ -2,7 +2,8 @@
 
 `gamereplaytest.cc` replays these games through `GuitarEngine` (guitar, bass, drums) or
 `DanceEngine` (dance) and checks that every frame ends with the score, streak and star meter that the
-game recorded (see `GameRecorder`).
+game recorded (see `GameRecorder`). Singing is replayed through `Engine` and `VocalEngine`, and the score is
+checked ten times per second and at the end of every lyrics line (see `VocalRecorder`).
 
 The first recordings were made with the gameplay code from before `GuitarEngine` and `DanceEngine`
 existed (where `GuitarGraph` and `DanceGraph` did everything), and proved that moving the rules out of
@@ -50,12 +51,28 @@ lifts. Song C plays at 120 BPM and uses the miss penalty and an input delay of 8
 
 The dance rules have no randomness and no animated values: the replay must match exactly.
 
+### Singing
+
+Two generated UltraStar songs (`generate/gen_vocals.py`) with normal, golden, freestyle and rap notes; song F is
+a duet. The voices are synthesized (a tone with harmonics and vibrato) and sent into the microphones' analyzers,
+so the tones in the recordings are what the game's pitch detection found. Scripted singers:
+
+| Game | Sings |
+|------|-------|
+| E-vocals-normal-good | normal difficulty, at most 20 cents off, vibrato |
+| E-vocals-perfect-good | the same with the strict thresholds of the perfect difficulty |
+| E-vocals-hard-sloppy | hard difficulty; misses, late and short notes, up to 2 semitones off, other octaves, singing between the lines |
+| F-vocals-duet-sloppy | two singers on two tracks, the first one good and the second one sloppy |
+
+The replay starts from the recorded tones, so a change of the pitch detection does not affect it. The replay must
+match exactly.
+
 ## Recording them again
 
 The games are played by the real game, without anyone at the controls:
 
 1. Apply `generate/autoplay.patch` to the code to record with. It plays the scripted inputs as
-   if they came from a keyboard or joystick, saves the report at the end and quits. It also slows the
+   if they came from a keyboard, joystick or microphone, saves the report at the end and quits. It also slows the
    null sound device down to real time. This patch is for test runs only, never commit it.
 2. Build Performous.
 3. Run `generate/record.sh <performous binary>`, or `generate/record.sh <performous binary> .. 'C-dance-*'`

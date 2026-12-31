@@ -14,18 +14,22 @@ VocalEngine::VocalEngine(VocalTrack& vocal, Color color, std::size_t frames):
 }
 
 bool VocalEngine::update(std::optional<Sung> sung) {
-	if (m_pos == m_pitch.size()) return false; // End of song already
+	// Only this thread writes the state, but another one may be drawing it: work on copies, and store only final values
+	std::size_t const pos = m_pos.load(std::memory_order_relaxed);
+	if (pos == m_pitch.size()) return false; // End of song already
+	double score = m_score;
 	bool rated = false;
-	double beginTime = TIMESTEP * static_cast<double>(m_pos);
+	double beginTime = TIMESTEP * static_cast<double>(pos);
 	// Store the currently sung tone in the pitch data (also control inactivity timer)
 	if (sung) {
 		m_activitytimer = 1000;
-		m_pitch[m_pos++] = std::make_pair(sung->freq, sung->db);
+		m_pitch[pos] = std::make_pair(sung->freq, sung->db);
 	} else {
 		if (m_activitytimer > 0) --m_activitytimer;
-		m_pitch[m_pos++] = std::make_pair(getNaN(), -getInf());
+		m_pitch[pos] = std::make_pair(getNaN(), -getInf());
 	}
-	double endTime = TIMESTEP * static_cast<double>(m_pos);
+	m_pos.store(pos + 1, std::memory_order_release); // Makes the pitch just written visible to readers
+	double endTime = TIMESTEP * static_cast<double>(pos + 1);
 	// Iterate over all the notes that are considered for this timestep
 	while (m_scoreIt != m_vocal.notes.end()) {
 		if (endTime < m_scoreIt->begin) break;  // The note begins later than on this timestep
@@ -35,7 +39,7 @@ bool VocalEngine::update(std::optional<Sung> sung) {
 			double note = MusicalScale(m_vocal.scale).setFreq(sung->freq).getNote();
 			// Add score
 			double score_addition = m_vocal.m_scoreFactor * m_scoreIt->score(note, beginTime, endTime, settings.thresholdFull, settings.thresholdNonzero);
-			m_score += score_addition;
+			score += score_addition;
 			m_noteScore += score_addition;
 			m_lineScore += score_addition;
 			// Add power if already on the note
@@ -58,14 +62,14 @@ bool VocalEngine::update(std::optional<Sung> sung) {
 		++m_scoreIt;
 	}
 	if (m_scoreIt == m_vocal.notes.end()) rated |= calcRowRank();
-	m_score = clamp(m_score, 0.0, 1.0);
+	m_score = clamp(score, 0.0, 1.0);
 	return rated;
 }
 
 bool VocalEngine::calcRowRank() {
 	if (m_maxLineScore != 0) return false; // The maximum has already been calculated for this SLEEP
 	bool rated = false;
-	m_prevLineScore = m_lineScore;
+	double lineScore = m_lineScore;
 	// Calculate max score of the completed row
 	Notes::const_reverse_iterator maxScoreIt(m_scoreIt);
 	while (maxScoreIt != m_vocal.notes.crend() && maxScoreIt->type != Note::Type::SLEEP) {
@@ -73,11 +77,12 @@ bool VocalEngine::calcRowRank() {
 		maxScoreIt++;
 	}
 	if (m_maxLineScore > 0) {
-		m_prevLineScore /= m_maxLineScore;
+		lineScore /= m_maxLineScore;
 		rated = true;
 	} else {
-		m_prevLineScore = -1.0;
+		lineScore = -1.0;
 	}
+	m_prevLineScore = lineScore;
 	m_lineScore = 0;
 	return rated;
 }
