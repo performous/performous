@@ -149,7 +149,7 @@ void ScreenIntro::draw_menu_options() {
 			// If this is a config item, show the value below
 			if (opt.type == MenuOption::Type::CHANGE_VALUE) {
 				++ii; // Use a slot for the value
-				theme->option_selected.dimensions.left(x + sel_margin).fixedHeight(optHeight).center(static_cast<float>(-0.1 + (selanim+1.0)*(optSpacing)));
+				theme->option_selected.dimensions.left(x + sel_margin).fixedHeight(optHeight).center(start_y + static_cast<float>((selanim + 1.0) * optSpacing));
 				theme->option_selected.draw(window, "<  " + _(opt.value->getValue()) + "  >");
 			}
 
