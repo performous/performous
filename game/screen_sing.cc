@@ -335,12 +335,16 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 		return;  // The rest are only available when score window is not displayed
 	}
 	// Instant quit with CANCEL at the very beginning
-	if (nav == input::NavButton::CANCEL && time < 1.0) {
-		if (m_menu.isOpen()) { m_menu.moveToLast(); }
-		else { getGame().activateScreen(config["game/autoplay"].b() ? "Songs" : "Playlist"); }
-		return;
+	if (nav == input::NavButton::CANCEL) {
+		if (m_menu.isOpen()) {
+			m_menu.moveToLast();
+			return;
+		}
+		else if (time < 1.0) {
+			getGame().activateScreen(config["game/autoplay"].b() ? "Songs" : "Playlist");
+			return;
+		}
 	}
-
 	if (event.repeat == 0 && devCanParticipate(event.devType)) {
 		input::DevicePtr dev = getGame().controllers.registerDevice(event.source);
 		if (dev) {
