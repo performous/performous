@@ -77,22 +77,12 @@ void OpenGLText::draw(Window& window, Dimensions &_dim, TexCoords &_tex) {
 }
 
 namespace {
-	void parseTheme(fs::path const& themeFile, TextStyle &_theme, float &_width, float &_height, float &_x, float &_y, SvgTxtTheme::Align& _align) {
+	void parseTheme(fs::path const& themeFile, TextStyle &_theme, SvgTxtTheme::Align& _align) {
 		xmlpp::Node::PrefixNsMap nsmap;
 		nsmap["svg"] = "http://www.w3.org/2000/svg";
 		xmlpp::DomParser dom(themeFile.string());
-		// Parse width attribute
-		auto n = dom.get_document()->get_root_node()->find("/svg:svg/@width",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info width in "+themeFile.string());
-		xmlpp::Attribute& width = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_width = sconv<float>(width.get_value());
-		// Parse height attribute
-		n = dom.get_document()->get_root_node()->find("/svg:svg/@height",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info height in "+themeFile.string());
-		xmlpp::Attribute& height = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_height = sconv<float>(height.get_value());
 		// Parse text style attribute (CSS rules)
-		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@style",nsmap);
+		auto n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@style",nsmap);
 		if (n.empty()) throw std::runtime_error("Unable to find text theme info style in "+themeFile.string());
 		xmlpp::Attribute& style = dynamic_cast<xmlpp::Attribute&>(*n[0]);
 		std::istringstream iss(style.get_value());
@@ -127,22 +117,12 @@ namespace {
 				else if (value == "end") _align = SvgTxtTheme::Align::RIGHT;
 			}
 		}
-		// Parse x and y attributes
-		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@x",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info x in "+themeFile.string());
-		xmlpp::Attribute& x = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_x = sconv<float>(x.get_value());
-		n = dom.get_document()->get_root_node()->find("/svg:svg//svg:text/@y",nsmap);
-		if (n.empty()) throw std::runtime_error("Unable to find text theme info y in "+themeFile.string());
-		xmlpp::Attribute& y = dynamic_cast<xmlpp::Attribute&>(*n[0]);
-		_y = sconv<float>(y.get_value());
 	}
 }
 
 SvgTxtThemeSimple::SvgTxtThemeSimple(fs::path const& themeFile, float factor) : m_factor(factor) {
 	SvgTxtTheme::Align a;
-	float tmp;
-	parseTheme(themeFile, m_text, tmp, tmp, tmp, tmp, a);
+	parseTheme(themeFile, m_text, a);
 }
 
 void SvgTxtThemeSimple::render(std::string const& text) {
@@ -160,14 +140,24 @@ void SvgTxtThemeSimple::draw(Window& window) {
 }
 
 SvgTxtTheme::SvgTxtTheme(fs::path const& themeFile, float factor): m_align(), m_factor(factor) {
-	parseTheme(themeFile, m_textstyle, m_width, m_height, m_x, m_y, m_align);
-	dimensions.middle(-0.5f + m_x / m_width).center((m_y - 0.5f * m_height) / m_width);
+	parseTheme(themeFile, m_textstyle, m_align);
+	switch (m_align) {
+		case Align::LEFT:
+			dimensions.left();
+			break;
+		case Align::CENTER:
+			dimensions.middle();
+			break;
+		case Align::RIGHT:
+			dimensions.right();
+			break;
+		default:break;
+	}
 }
 
 void SvgTxtTheme::setHighlight(fs::path const& themeFile) {
-	float a,b,c,d;
-	Align e;
-	parseTheme(themeFile, m_textstyle_highlight, a, b, c, d, e);
+	Align _align;
+	parseTheme(themeFile, m_textstyle_highlight, _align);
 }
 
 void SvgTxtTheme::draw(Window& window, std::string _text) {
@@ -184,7 +174,6 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 
 	for (auto& zt: _text) {
 		tmp += zt.string;
-		if (zt.color) tmp += fmt::format("\x1F{},{},{},{}", zt.color->r, zt.color->g, zt.color->b, zt.color->a); // re-render when only the color changes
 	}
 
 	if (m_opengl_text.size() != _text.size() || m_cache_text != tmp) {
@@ -193,8 +182,6 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 		auto renderer = TextRenderer();
 		for (const auto& zt: _text) {
 			// A colored piece is rendered with that color as its fill (not tinted, which would multiply by the theme's fill color)
-			TextStyle style = m_textstyle;
-			if (zt.color) style.fill_col = *zt.color;
 			m_opengl_text.emplace_back(std::make_unique<OpenGLText>(renderer.render(zt.string, style, m_factor)));
 		}
 	}
