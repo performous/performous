@@ -65,20 +65,17 @@ namespace TextRenderer {
 			if (line.find('\t') != std::string_view::npos) {
 				size_t colStart = 0;
 				size_t colIdx = 0;
-            // Skip the line's last column: nothing follows it to push along, so a long last cell
-            // (e.g. "just now" where other lines have more date columns) must not widen the column for every line
-				while (colIdx+1 < MAX_COLUMNS) {
+				// Skip the line's last column: nothing follows it to push along, so a long last cell
+				// (e.g. "just now" where other lines have more date columns) must not widen the column for every line
+				while (colIdx + 1 < MAX_COLUMNS) {
 					const size_t tabPos = line.find('\t', colStart);
-					const std::string_view cell = (tabPos == std::string_view::npos)
-						? line.substr(colStart)
-						: line.substr(colStart, tabPos - colStart);
-
-					columnWidths[colIdx] = std::max(columnWidths[colIdx], measureLayoutWidth(layout, cell));
-					++colIdx;
-
 					if (tabPos == std::string_view::npos) {
+						++colIdx;
 						break;
 					}
+					const std::string_view cell = line.substr(colStart, tabPos - colStart);
+					columnWidths[colIdx] = std::max(columnWidths[colIdx], measureLayoutWidth(layout, cell));
+					++colIdx;
 					colStart = tabPos + 1;
 				}
 				maxCols = std::max(maxCols, colIdx);
