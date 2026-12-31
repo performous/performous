@@ -88,17 +88,22 @@ TextureLoader::~TextureLoader() { gTextureLoader.reset(); }
 
 void updateTextures() { gTextureLoader->apply(); }
 
-template <typename T> TextureLoader::Ticket loader(T* target, fs::path const& name, TextureJobQueue::LoadFunc load = nullptr) {
-	// Temporarily add 1x1 pixel black texture
+Texture::Texture(fs::path const& filename, Use use) : _file(filename) {
+	// Temporarily add empty placeholder texture
 	Bitmap bitmap;
 	bitmap.fmt = pix::Format::RGB;
-	target->load(bitmap);
+	load(bitmap);
 	// Ask the loader to retrieve the image. The callback only runs on the main thread, and ~Texture()
 	// removes the job first, so it never runs for a destroyed Texture.
-	return gTextureLoader->push(name, [target](Bitmap& bitmap){ target->load(bitmap); }, std::move(load));
+	m_loadTicket = gTextureLoader->push(
+		filename,
+		[this](Bitmap& loaded) {
+			m_loadTicket = 0;
+			load(loaded);
+		},
+		use == Use::COVER ? TextureJobQueue::LoadFunc(loadCover) : nullptr
+	);
 }
-
-Texture::Texture(fs::path const& filename, Use use) { m_loadTicket = (use == Use::COVER ? loader(this, filename, loadCover) : loader(this, filename)); }
 Texture::~Texture() { if (m_loadTicket) gTextureLoader->remove(m_loadTicket); }
 
 // Stuff for converting pix::Format into OpenGL enum values & other flags

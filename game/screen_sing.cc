@@ -64,7 +64,7 @@ void ScreenSing::enter() {
 	getGame().loading(_("Loading video..."), 0.2f);
 	if (!m_song->video.empty() && config["graphic/video"].b()) {
 		m_video = std::make_unique<Video>(m_song->video, m_song->videoGap);
-		m_video->dimensions().middle().center().fitInside();
+		applyBackgroundFit(m_video->dimensions());
 	}
 	reloadGL();
 	// Load song notes
@@ -190,7 +190,7 @@ void ScreenSing::reloadGL() {
 	// Load background
 	if (!m_song->background.empty()) {
 		m_background = std::make_unique<Texture>(m_song->background);
-		m_background->dimensions.middle().center().fitInside();
+		applyBackgroundFit(m_background->dimensions);
 	}
 	m_attachedBackground = isAudioFile(m_song->background);
 }
@@ -525,23 +525,6 @@ void ScreenSing::manageEvent(SDL_Event event) {
 	}
 }
 
-namespace {
-	const float arMin = 1.33f;
-	const float arMax = 2.35f;
-
-	void fillBG(Window& window) {
-		Dimensions dim(arMin);
-		dim.fixedWidth(1.0f);
-		glutil::VertexArray va;
-		va.texCoord(0,0).vertex(dim.x1(), dim.y1());
-		va.texCoord(0,0).vertex(dim.x2(), dim.y1());
-		va.texCoord(0,0).vertex(dim.x1(), dim.y2());
-		va.texCoord(0,0).vertex(dim.x2(), dim.y2());
-		getShader(window, "texture").bind();
-		va.draw();
-	}
-}
-
 void ScreenSing::prepare() {
 	// Enable/disable controllers as needed (mostly so that keyboard navigation will not be obstructed).
 	getGame().controllers.enableEvents(m_song->hasControllers() && !m_menu.isOpen() && !m_score_window.get());
@@ -583,36 +566,60 @@ void ScreenSing::draw() {
 	// Rendering starts
 	{
 		Transform ft(window, farTransform());
-		float ar = arMax;
 		// Background image
-		if (!m_background || m_background->empty()) {
+		if (!m_background || (!m_background->loading() && m_background->empty())) {
 			m_background = std::make_unique<Texture>(m_backgrounds.getRandom());
-			m_background->dimensions.middle().center().fitOutside();
+			applyBackgroundFit(m_background->dimensions);
 			m_attachedBackground = false;
 		}
 		// Repeat small or square cover art instead of enlarging it, as the song browser does
-		if (m_attachedBackground && (m_background->width() <= 512 || m_background->dimensions.ar() <= 1.1f)) m_background->tex = TexCoords(0.0f, 0.0f, 5.0f, 5.0f);
-		ar = m_background->dimensions.ar();
-		if (ar > arMax || (m_video && ar > arMin)) fillBG(window);  // Fill white background to avoid black borders
-		m_background->draw(window);
+		if (m_attachedBackground && !m_background->empty() && (m_background->width() <= 512 || m_background->dimensions.ar() <= 1.1f)) {
+			Dimensions tiledDim(m_background->dimensions.ar());
+			tiledDim.middle().center().fitOutside();
+			m_background->draw(window, tiledDim, TexCoords(0.0f, 0.0f, 5.0f, 5.0f));
+		}
+		else {
+			m_background->draw(window);
+		}
 		// Black out the background image behind the video (fading with it), so it does not show in letterbox gaps
-		if (m_video) m_video->renderBackdrop(window);
-		YScreenPos offset = 0.5f / ar + 0.2f;
-		theme->bg_bottom.dimensions.fixedWidth(1.0f).bottom(offset);
-		theme->bg_bottom.draw(window);
-		theme->bg_top.dimensions.fixedWidth(1.0f).top(-offset);
-		theme->bg_top.draw(window);
+		if (m_video) {
+			m_video->renderBackdrop(window);
+		}
 		// Webcam
-		if (m_cam && config["graphic/webcam"].b())
+		if (m_cam && config["graphic/webcam"].b()) {
 			m_cam->render();
-		// Top/bottom borders
+		}
 		// Video
 		if (m_video) {
 			m_video->render(window, time);
-			float tmp = m_video->dimensions().ar();
-			if (tmp > 0.0f) ar = tmp;
 		}
-		ar = clamp(ar, arMin, arMax);
+		// Top/bottom borders framing only actual top/bottom letterbox gaps
+		auto contentBounds = [](Dimensions const& dim) {
+			if (dim.h() <= 0.0f) {
+				return std::pair{ YScreenPos(-0.5f), YScreenPos(0.5f) };
+			}
+			return std::pair{
+				std::max(YScreenPos(-0.5f), dim.y1()),
+				std::min(YScreenPos(0.5f), dim.y2())
+			};
+		};
+		auto [contentTop, contentBottom] = contentBounds(m_background->dimensions);
+		if (m_video) {
+			float const vidAlpha = m_video->alpha();
+			if (vidAlpha > 0.0f && m_video->dimensions().h() > 0.0f) {
+				auto const [vidTop, vidBottom] = contentBounds(m_video->dimensions());
+				contentTop = lerp(contentTop, vidTop, vidAlpha);
+				contentBottom = lerp(contentBottom, vidBottom, vidAlpha);
+			}
+		}
+		if (contentBottom < YScreenPos(0.5f)) {
+			theme->bg_bottom.dimensions.middle().fixedWidth(1.0f).top(contentBottom);
+			theme->bg_bottom.draw(window);
+		}
+		if (contentTop > YScreenPos(-0.5f)) {
+			theme->bg_top.dimensions.middle().fixedWidth(1.0f).bottom(contentTop);
+			theme->bg_top.draw(window);
+		}
 	}
 
 	for (unsigned i = 0; i < m_layout_singer.size(); ++i) m_layout_singer[i]->hideLyrics(m_audio.isPaused());

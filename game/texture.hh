@@ -159,7 +159,8 @@ public:
 	/// creates texture from file
 	Texture(fs::path const& filename, Use use = Use::NORMAL);
 	~Texture();
-	bool empty() const { return m_width * m_height == 0.f; } ///< Test if the loading has failed
+	bool empty() const { return m_width * m_height == 0.f; } ///< Test if texture has no image data (still loading or failed)
+	bool loading() const { return m_loadTicket != 0; } ///< Test if an asynchronous load is still in progress
 	/// draws texture
 	void draw(Window&) const;
 	void draw(Window&, glm::mat3 const&) const;

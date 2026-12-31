@@ -218,11 +218,11 @@ void ScreenSongs::update() {
 		fs::path const& background = song->background.empty() ? song->cover : song->background;
 		if (!background.empty()) try {
 			m_songbg = std::make_unique<Texture>(background);
-			m_songbg->dimensions.fixedWidth(1.0f);
+			applyBackgroundFit(m_songbg->dimensions);
 		} catch (std::exception const&) {}
 		if (!song->video.empty() && config["graphic/video"].b()) {
 			m_video = std::make_unique<Video>(song->video, song->videoGap);
-			m_video->dimensions().center().middle().fixedWidth(1.0f);
+			applyBackgroundFit(m_video->dimensions());
 		}
 	}
 }
@@ -284,7 +284,7 @@ void ScreenSongs::drawMultimedia() {
 		double length = m_audio.getLength();
 		double time = clamp(m_audio.getPosition() - config["audio/video_delay"].f(), 0.0, length);
 		m_songbg_default->draw(window);   // Default bg
-		if (m_songbg.get() && !m_video.get()) {
+		if (m_songbg && !m_songbg->empty() && !m_video) {
 			if (m_songbg->width() > 512 && m_songbg->dimensions.ar() > 1.1f) {
 				// Full screen mode
 				float s = static_cast<float>(sin(m_clock.get()) * 0.15 + 1.15);
@@ -293,7 +293,9 @@ void ScreenSongs::drawMultimedia() {
 			} else {
 				// Low res texture or cover image, render in tiled mode
 				double x = 0.05 * m_clock.get();
-				m_songbg->draw(window, m_songbg->dimensions, TexCoords(static_cast<float>(x), 0.0f, static_cast<float>(x + 5.0), 5.0f));
+				Dimensions tiledDim(m_songbg->dimensions.ar());
+				tiledDim.middle().center().fitOutside();
+				m_songbg->draw(window, tiledDim, TexCoords(static_cast<float>(x), 0.0f, static_cast<float>(x + 5.0), 5.0f));
 			}
 			SpdLogger::warn(LogSystem::IMAGE, "drawMultimedia() -- theme->bg.dimensions={}, m_songbg_default->dimensions={}, m_songbg->dimensions={}, theme->song.dimensions={}", theme->bg.dimensions, m_songbg_default->dimensions, m_songbg->dimensions, theme->song.dimensions);
 

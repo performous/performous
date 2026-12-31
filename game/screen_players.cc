@@ -135,8 +135,13 @@ void ScreenPlayers::draw() {
 	m_players.update(); // Poll for new players
 	double length = m_audio.getLength();
 	double time = clamp(m_audio.getPosition() - config["audio/video_delay"].f(), 0.0, length);
-	if (m_songbg.get()) m_songbg->draw(window);
-	if (m_video.get()) m_video->render(window, time);
+	if (m_songbg.get()) {
+		m_songbg->draw(window);
+	}
+	if (m_video.get()) {
+		m_video->renderBackdrop(window);
+		m_video->render(window, time);
+	}
 	theme->bg.draw(window);
 	std::string music, songbg, video;
 	double videoGap = 0.0;
@@ -243,8 +248,14 @@ void ScreenPlayers::draw() {
 			m_audio.fadeout(getGame(), 1.0f);
 		else
 			m_audio.playMusic(getGame(), music, true, 2.0);
-		if (!songbg.empty()) try { m_songbg = std::make_unique<Texture>(songbg); } catch (std::exception const&) {}
-		if (!video.empty() && config["graphic/video"].b()) m_video = std::make_unique<Video>(video, videoGap);
+		if (!songbg.empty()) try {
+			m_songbg = std::make_unique<Texture>(songbg);
+			applyBackgroundFit(m_songbg->dimensions);
+		} catch (std::exception const&) {}
+		if (!video.empty() && config["graphic/video"].b()) {
+			m_video = std::make_unique<Video>(video, videoGap);
+			applyBackgroundFit(m_video->dimensions());
+		}
 		m_playing = music;
 	}
 	m_layout_singer->drawScore(window, LayoutSinger::PositionMode::TOP);

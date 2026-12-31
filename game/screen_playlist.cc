@@ -99,9 +99,9 @@ void ScreenPlaylist::manageEvent(SDL_Event) {
 
 void ScreenPlaylist::draw() {
 	auto& window = getGame().getWindow();
-	if (!m_background || m_background->empty()) {
+	if (!m_background || (!m_background->loading() && m_background->empty())) {
 		m_background = std::make_unique<Texture>(m_backgrounds.getRandom());
-		m_background->dimensions.fitOutside();
+		applyBackgroundFit(m_background->dimensions);
 	}
 	m_background->draw(window);
 	if (m_nextTimer.get() == 0.0 && keyPressed == false) {

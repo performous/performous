@@ -110,28 +110,32 @@ void Video::prepare(double time) {
 	}
 }
 
+float Video::alpha() const {
+	return static_cast<float>(clamp(m_alpha.get()));
+}
+
 void Video::render(Window& window, double time) {
 	time += m_videoGap;
 	double tdist = std::abs(m_textureTime - time);
 	m_alpha.setTarget(!m_texture.empty() && tdist < 0.4 ? 1.2f : -0.5f);
-	float alpha = static_cast<float>(clamp(m_alpha.get()));
-	if (alpha == 0.0f) return;
-	ColorTrans c(window, Color::alpha(alpha));
+	float const a = alpha();
+	if (a == 0.0f) return;
+	ColorTrans c(window, Color::alpha(a));
 	m_texture.draw(window);
 }
 
 void Video::renderBackdrop(Window& window) const {
-	float alpha = static_cast<float>(clamp(m_alpha.get()));
-	if (alpha == 0.0f) return;
-	// Cover a full-width 4:3 area, which fills the background at any wider aspect ratio
-	Dimensions dim(4.0f / 3.0f);
-	dim.fixedWidth(1.0f);
+	float const a = alpha();
+	if (a == 0.0f) return;
+	// Cover the entire viewport at any window aspect ratio
+	Dimensions dim;
+	dim.middle().center().stretch(1.0f, 1.0f);
 	glutil::VertexArray va;
 	va.vertex(dim.x1(), dim.y1());
 	va.vertex(dim.x2(), dim.y1());
 	va.vertex(dim.x1(), dim.y2());
 	va.vertex(dim.x2(), dim.y2());
-	ColorTrans c(window, Color(0.0f, 0.0f, 0.0f, alpha));
+	ColorTrans c(window, Color(0.0f, 0.0f, 0.0f, a));
 	UseShader shader(getShader(window, "color"));
 	va.draw();
 }

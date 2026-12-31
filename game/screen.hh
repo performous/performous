@@ -7,6 +7,7 @@
 #include <memory>
 
 class Audio;
+class Dimensions;
 class Game;
 
 /// Abstract Class for screens
@@ -33,6 +34,8 @@ class Screen {
 	std::string getName() const { return m_name; }
 	/// returns game
 	Game& getGame() const { return m_game; }
+	/// Center and scale a background or video according to graphic/background_fit
+	static void applyBackgroundFit(Dimensions& dim);
 
   private:
 	Game &m_game;

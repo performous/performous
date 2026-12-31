@@ -327,6 +327,14 @@ to save the current settings to XML.
 		<short>Video playback</short>
 		<long>Allows completely disabling background videos. It is recommended to leave this enabled as Performous will still smoothly fade out the video if your computer is not fast enough.</long>
 	</entry>
+	<entry name="graphic/background_fit" type="uint" value="0">
+		<limits>
+			<enum>Fit inside (letterbox)</enum>
+			<enum>Fit outside (crop)</enum>
+		</limits>
+		<short>Background scaling</short>
+		<long>Choose how backgrounds and videos are scaled when their aspect ratio differs from the screen. Fit inside shows the entire image with letterboxing; Fit outside fills the whole screen by cropping.</long>
+	</entry>
 	<entry name="graphic/webcam" type="bool" value="false">
 		<short>Webcam background</short>
 		<long>Performous can use webcam as a background video. Disable it if Performous crashes while entering a song.</long>
