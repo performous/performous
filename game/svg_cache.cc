@@ -1,6 +1,5 @@
 #include "svg_cache.hh"
 #include "fs.hh"
-#include "graphic/window.hh"
 #include "util.hh"
 
 #include <fmt/format.h>

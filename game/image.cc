@@ -10,7 +10,6 @@
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cstring>
 #include <fstream>
 #include <iostream>
@@ -30,7 +29,7 @@ namespace {
 			return std::nullopt;
 		}
 
-		// Matches: <filename>.cache_<lod:.2f>@<scale:d>x.premul.png
+		// Matches: <filename>.cache_<lod:.1f>@<scale:.2f>x.premul.png
 		static const std::regex pattern{
 			R"(.+\.cache_(\d+\.\d)@(\d\.?\d+)x\.premul\.png)"
 		};
