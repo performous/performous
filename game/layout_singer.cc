@@ -127,20 +127,30 @@ void LayoutSinger::draw(Window& window, double time, PositionMode position) {
 	if (!m_hideLyrics) {
 		Dimensions pos;
 		pos.fixedHeight(0.045f);
-		YScreenPos linespacing = pos.h() * 1.2f;
+		YScreenPos linespacing = pos.h() * 1.05f;
 		switch(position) {
 			case LayoutSinger::PositionMode::FULL:
 				if(config["game/karaoke_mode"].ui() >= 2) {
 					pos.center(-0.1f);
 				} else {
-					pos.screenBottom(-0.1f);
+					pos.screenBottom(-0.15f);
 				}
 				break;
 			case LayoutSinger::PositionMode::TOP:
-				pos.top(m_noteGraph.dimensions.y2() - 0.06f);
+				if (config["game/karaoke_mode"].ui() >= 1) {
+					pos.center(-0.1f);
+				}
+				else {
+					pos.top(m_noteGraph.dimensions.y2() - 0.03f);
+				}
 				break;
 			case LayoutSinger::PositionMode::BOTTOM:
-				pos.top(m_noteGraph.dimensions.y2() - 0.06f);
+				if (config["game/karaoke_mode"].ui() >= 1) {
+					pos.screenBottom(-0.15f);
+				}
+				else {
+					pos.top(m_noteGraph.dimensions.y2() - 0.03f);
+				}
 				break;
 			case LayoutSinger::PositionMode::LEFT:
 			case LayoutSinger::PositionMode::RIGHT:

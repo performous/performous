@@ -6,6 +6,7 @@
 #include "player.hh"
 #include "graphic/color_trans.hh"
 #include "graphic/transform.hh"
+#include "graphic/window.hh"
 
 NoteGraph::NoteGraph(VocalTrack const& vocal, NoteGraphScalerPtr const& scaler):
   m_vocal(vocal),
@@ -124,21 +125,22 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 	for (auto it = m_songit; it != m_vocal.notes.end() && it->begin < m_time - (baseLine - 0.5f) / pixUnit; ++it) {
 		float player_star_offset = 0;
 		for (auto it_col = it->stars.begin(), stars_end = it->stars.end(); it_col != stars_end; ++it_col) {
-			XScreenPos x = m_baseX + static_cast<float>(it->begin * pixUnit + m_noteUnit); // left x coordinate: begin minus border (side borders -noteUnit wide)
-			XScreenPos w = static_cast<float>((it->end - it->begin) * pixUnit - m_noteUnit * 2.0f); // width: including borders on both sides
-			float hh = -m_noteUnit;
+			float const noteUnitX = m_noteUnit * Window::virtH();
+			XScreenPos x = m_baseX + static_cast<float>(it->begin * pixUnit + noteUnitX); // left x coordinate: begin minus border (side borders -noteUnit wide)
+			XScreenPos w = static_cast<float>((it->end - it->begin) * pixUnit - noteUnitX * 2.0f); // width: including borders on both sides
+			float hh = -noteUnitX;
 			YScreenPos centery = m_baseY + (it->note + 0.4f) * m_noteUnit; // Star is 0.4 notes higher than current note
 			XScreenPos centerx = x + w - (player_star_offset + 1.2f) * hh; // Star is 1.2 units from end
 			float rot = static_cast<float>(std::remainder(time * 5.0, TAU)); // They rotate!
 			bool smallerNoteGraph = ((position == NoteGraph::Position::TOP) || (position == NoteGraph::Position::BOTTOM));
-			float zoom = (std::abs((rot-180) / 360.0f) * 0.8f + 0.6f) * (smallerNoteGraph ? 2.3f : 2.0f) * hh;
+			float zoom = (std::abs((rot-180) / 360.0f) * 0.8f + 0.6f) * (smallerNoteGraph ? 2.3f : 2.0f) * -m_noteUnit;
 			using namespace glmath;
 			Transform trans(window, translate(vec3(centerx, centery, 0.0f)) * rotate(rot, vec3(0.0f, 0.0f, 1.0f)));
 			{
 				ColorTrans starColor(window, Color(it_col->r, it_col->g, it_col->b, it_col->a));
-				m_star_hl.draw(window, Dimensions().stretch(zoom*1.2f, zoom*1.2f).center().middle(), TexCoords());
+				m_star_hl.draw(window, Dimensions(1.0f).fixedHeight(zoom*1.2f).center().middle(), TexCoords());
 			}
-			m_star.draw(window, Dimensions().stretch(zoom, zoom).center().middle(), TexCoords());
+			m_star.draw(window, Dimensions(1.0f).fixedHeight(zoom).center().middle(), TexCoords());
 			player_star_offset += 0.8f;
 		}
 	}
@@ -191,13 +193,14 @@ void NoteGraph::drawNotes(Window& window) {
 			default:
 				throw std::logic_error("Unknown note type: don't know how to render");
 		}
-		XScreenPos x = m_baseX + static_cast<float>(it->begin * pixUnit + m_noteUnit); // left x coordinate: begin minus border (side borders -noteUnit wide)
+		float const noteUnitX = m_noteUnit * Window::virtH();
+		XScreenPos x = m_baseX + static_cast<float>(it->begin * pixUnit + noteUnitX); // left x coordinate: begin minus border (side borders -noteUnit wide)
 		float bar_height = barHeight();
 		YScreenPos ybeg = m_baseY + (it->notePrev +bar_height) * m_noteUnit; // top y coordinate (on the one higher note line)
 		YScreenPos yend = m_baseY + (it->note +bar_height) * m_noteUnit; // top y coordinate (on the one higher note line)
-		XScreenPos w = static_cast<float>(it->end - it->begin) * pixUnit - m_noteUnit * 2.0f; // width: including borders on both sides
-		XScreenPos h_x = -m_noteUnit * 2.0f; // height: 0.5 border + 1.0 bar + 0.5 border = 2.0
-		YScreenPos h_y = h_x.rawValue() * bar_height; //
+		XScreenPos w = static_cast<float>(it->end - it->begin) * pixUnit - noteUnitX * 2.0f; // width: including borders on both sides
+		XScreenPos h_x = -noteUnitX * 2.0f; // height: 0.5 border + 1.0 bar + 0.5 border = 2.0
+		YScreenPos h_y = -m_noteUnit * 2.0f * bar_height;
 		drawNotebar(window, *t1, x, ybeg, yend, w, h_x, h_y);
 		if (alpha > 0.0f) {
 			ColorTrans c(window, Color::alpha(alpha));
@@ -249,7 +252,7 @@ void NoteGraph::drawWaves(Window& window, Database const& database) {
 			if (freq != freq) { oldval = getNaN(); tex = texOffset; continue; }
 			tex += static_cast<float>(freq * 0.001); // Wave phase (texture coordinate)
 			if (idx < beginIdx) continue; // Skip graphics rendering if out of screen
-			float x = static_cast<float>(-0.2f + (t - m_time) * pixUnit);
+			XScreenPos x = static_cast<float>(-0.2f + (t - m_time) * pixUnit);
 			// Find the currently active note(s)
 			while (noteIt != m_vocal.notes.end() && (noteIt->type == Note::Type::SLEEP || t > noteIt->end)) ++noteIt;
 			auto notePrev = noteIt;
