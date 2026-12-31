@@ -7,7 +7,21 @@
 #include "graphic/color_trans.hh"
 
 #include <list>
+#include <stdexcept>
 #include <fmt/format.h>
+
+namespace {
+	NoteGraph::Position toNoteGraphPosition(LayoutSinger::PositionMode position) {
+		switch (position) {
+			case LayoutSinger::PositionMode::FULL: return NoteGraph::Position::FULLSCREEN;
+			case LayoutSinger::PositionMode::TOP: return NoteGraph::Position::TOP;
+			case LayoutSinger::PositionMode::BOTTOM: return NoteGraph::Position::BOTTOM;
+			case LayoutSinger::PositionMode::LEFT:[[fallthrough]];
+			case LayoutSinger::PositionMode::RIGHT: return NoteGraph::Position::LEFT;
+		}
+		throw std::logic_error("LayoutSinger: unknown PositionMode value");
+	}
+}
 
 LayoutSinger::LayoutSinger(VocalTrack& vocal, Database& database, NoteGraphScalerPtr const& scaler, std::shared_ptr<ThemeSing> theme):
   m_vocal(vocal), m_noteGraph(vocal, scaler), m_lyricit(vocal.notes.begin()), m_lyrics(), m_database(database), m_theme(theme), m_hideLyrics() {
@@ -20,6 +34,7 @@ LayoutSinger::LayoutSinger(VocalTrack& vocal, Database& database, NoteGraphScale
 	m_line_rank_text[2] = std::make_unique<SvgTxtThemeSimple>(findFile("sing_score_text.svg"), config["graphic/text_lod"].f());
 	m_line_rank_text[3] = std::make_unique<SvgTxtThemeSimple>(findFile("sing_score_text.svg"), config["graphic/text_lod"].f());
 	m_player_icon = std::make_unique<Texture>(findFile("sing_pbox.svg"));
+	m_player_icon->dimensions.ar(1.0f);
 }
 
 LayoutSinger::~LayoutSinger() {}
@@ -32,35 +47,36 @@ void LayoutSinger::reset() {
 void LayoutSinger::drawScore(Window& window, PositionMode position) {
 	unsigned int i = 0;
 	float j = 0.0f;
-	updateDimensions(position);
+	m_noteGraph.updateDimensions(toNoteGraphPosition(position));
+	constexpr YScreenPos scoreH(0.045f);
 	for (std::list<Player>::const_iterator p = m_database.cur.begin(); p != m_database.cur.end(); ++p, ++i) {
 		if (p->m_engine.vocal().name != m_vocal.name) continue;
 		Color color(p->m_color.r, p->m_color.g, p->m_color.b, p->activity());
 		if (color.a == 0.0f) continue;
 		m_score_text[i % 4]->render(fmt::format("{:04d}", p->getScore()));
-		switch(position) {
-			case LayoutSinger::PositionMode::FULL:
-				m_player_icon->dimensions.left(-0.5f + 0.01f + 0.125f * j).fixedWidth(0.035f).screenTop(0.055f);
-				if (m_database.cur.size() < 9){
-					m_player_icon->dimensions.left(-0.5f + 0.01f + 0.125f * j).fixedWidth(0.035f).screenTop(0.05f);
-					m_score_text[i%4]->dimensions().middle(-0.425f + 0.01f + 0.125f * j).fixedHeight(0.035f).screenTop(0.055f);}
-				else{
-					m_player_icon->dimensions.left(-0.506f + 0.01f + 0.0905f * j).fixedWidth(0.028f).screenTop(0.050f);
-					m_score_text[i%4]->dimensions().middle(-0.519f + 0.08f + 0.0905f * j).fixedHeight(0.029f).screenTop(0.053f);}
+		auto& iconDim = m_player_icon->dimensions;
+		auto& scoreDim = m_score_text[i % 4]->dimensions();
+		switch (position) {
+			case LayoutSinger::PositionMode::FULL:[[fallthrough]];
+			case LayoutSinger::PositionMode::LEFT:[[fallthrough]];
+			case LayoutSinger::PositionMode::RIGHT: {
+				constexpr XScreenPos slotW(0.125f);
+				XScreenPos const slotLeft = m_noteGraph.dimensions.x1() + 0.01f + slotW * j;
+				YScreenPos const rowTop = m_noteGraph.dimensions.y1() - 0.14f;
+				iconDim.fixedHeight(scoreH).left(slotLeft).top(rowTop);
+				scoreDim.fixedHeight(scoreH).left(iconDim.x2() + 0.005f).center(iconDim.yc());
 				break;
-			case LayoutSinger::PositionMode::TOP:
-				m_player_icon->dimensions.right(0.35f).fixedHeight(0.050f).screenTop(0.025f + 0.050f * j);
-				m_score_text[i%4]->dimensions().right(0.45f).fixedHeight(0.050f).screenTop(0.025f + 0.050f * j);
+			}
+			case LayoutSinger::PositionMode::TOP:[[fallthrough]];
+			case LayoutSinger::PositionMode::BOTTOM: {
+				YScreenPos const rowStep = scoreH + 0.005f;
+				YScreenPos const baseY = (position == LayoutSinger::PositionMode::TOP)
+					? (m_noteGraph.dimensions.y1() - scoreH - 0.01f)
+					: (m_noteGraph.dimensions.y1() + 0.005f);
+				scoreDim.fixedHeight(scoreH).right(m_noteGraph.dimensions.x2() - 0.02f).top(baseY + rowStep * j);
+				iconDim.fixedHeight(scoreH).right(scoreDim.x1() - 0.008f).center(scoreDim.yc());
 				break;
-			case LayoutSinger::PositionMode::BOTTOM:
-				m_player_icon->dimensions.right(0.35f).fixedHeight(0.050f).center(0.025f + 0.050f * j);
-				m_score_text[i%4]->dimensions().right(0.45f).fixedHeight(0.050f).center(0.025f + 0.050f * j);
-				break;
-			case LayoutSinger::PositionMode::LEFT:
-			case LayoutSinger::PositionMode::RIGHT:
-				m_player_icon->dimensions.left(-0.5f + 0.01f + 0.25f * j).fixedWidth(0.075f).screenTop(0.055f);
-				m_score_text[i%4]->dimensions().middle(-0.350f + 0.01f + 0.25f * j).fixedHeight(0.075f).screenTop(0.055f);
-				break;
+			}
 		}
 		{
 			ColorTrans c(window, color);
@@ -78,19 +94,26 @@ void LayoutSinger::drawScore(Window& window, PositionMode position) {
 			else if (p->m_engine.prevLineScore() > 0.6) prevLineRank = _("Good");
 			else if (p->m_engine.prevLineScore() > 0.4) prevLineRank = _("OK");
 			m_line_rank_text[i%4]->render(prevLineRank);
-			switch(position) {
+			auto& rankDim = m_line_rank_text[i % 4]->dimensions();
+			YScreenPos const rankH(static_cast<float>(scoreH.rawValue() * fzoom));
+			switch (position) {
 				case LayoutSinger::PositionMode::FULL:
-					m_line_rank_text[i%4]->dimensions().middle(-0.350f + 0.01f + 0.25f * j).fixedHeight(static_cast<float>(0.055*fzoom)).screenTop(0.11f);
-					break;
-				case LayoutSinger::PositionMode::TOP:
-					m_line_rank_text[i%4]->dimensions().right(0.30f).fixedHeight(static_cast<float>(0.05*fzoom)).screenTop(0.025f + 0.050f * j);
-					break;
-				case LayoutSinger::PositionMode::BOTTOM:
-					m_line_rank_text[i%4]->dimensions().right(0.30f).fixedHeight(static_cast<float>(0.05*fzoom)).center(0.025f + 0.050f * j);
-					break;
 				case LayoutSinger::PositionMode::LEFT:
-				case LayoutSinger::PositionMode::RIGHT:
-					m_line_rank_text[i%4]->dimensions().middle(-0.350f + 0.01f + 0.25f * j).fixedHeight(static_cast<float>(0.055*fzoom)).screenTop(0.11f);
+				case LayoutSinger::PositionMode::RIGHT: {
+					rankDim.fixedHeight(rankH)
+						.middle(0.5f * (iconDim.x1() + scoreDim.x2()))
+						.top(scoreDim.y2() + 0.005f);
+					XScreenPos const minLeft = m_noteGraph.dimensions.x1() + 0.01f;
+					if (rankDim.x1() < minLeft) {
+						rankDim.left(minLeft);
+					}
+					break;
+				}
+				case LayoutSinger::PositionMode::TOP:
+				case LayoutSinger::PositionMode::BOTTOM:
+					rankDim.fixedHeight(rankH)
+						.right(iconDim.x1() - 0.01f)
+						.center(scoreDim.yc());
 					break;
 			}
 			{
@@ -106,21 +129,7 @@ void LayoutSinger::drawScore(Window& window, PositionMode position) {
 void LayoutSinger::draw(Window& window, double time, PositionMode position) {
 	// Draw notes and pitch waves (only when not in karaoke mode)
 	if (!config["game/karaoke_mode"].ui()) {
-		switch(position) {
-			case LayoutSinger::PositionMode::FULL:
-				m_noteGraph.draw(window, time, m_database, NoteGraph::Position::FULLSCREEN);
-				break;
-			case LayoutSinger::PositionMode::TOP:
-				m_noteGraph.draw(window, time, m_database, NoteGraph::Position::TOP);
-				break;
-			case LayoutSinger::PositionMode::BOTTOM:
-				m_noteGraph.draw(window, time, m_database, NoteGraph::Position::BOTTOM);
-				break;
-			case LayoutSinger::PositionMode::LEFT:
-			case LayoutSinger::PositionMode::RIGHT:
-				m_noteGraph.draw(window, time, m_database, NoteGraph::Position::LEFT);
-				break;
-		}
+		m_noteGraph.draw(window, time, m_database, toNoteGraphPosition(position));
 	}
 
 	// Draw the lyrics
