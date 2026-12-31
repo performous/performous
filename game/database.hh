@@ -56,7 +56,6 @@ public:
 	friend class ScoreWindow;
 	friend class LayoutSinger;
 	friend class NoteGraph;
-	friend class Engine;
 	friend struct DatabaseTestAccess; ///< The unit tests set the current scores
 private: // will be bypassed by above friend declaration
 	typedef std::list<Player> cur_players_t;

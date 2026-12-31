@@ -3,35 +3,38 @@
 #include "fs.hh"
 #include "notes.hh"
 #include "animvalue.hh"
+#include "tonesource.hh"
 #include "vocalengine.hh"
 
+#include <atomic>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 #include <utility>
 
 class Song;
-class Analyzer;
 
-/// A singer: a microphone, and the scoring of its vocal track
+/// A singer: a voice (a microphone in the game), and the scoring of its vocal track.
+/// The singing engine thread calls prepare() and update() while the drawing reads the rest.
 struct Player {
-	/// sound analyzer
-	Analyzer& m_analyzer;
+	/// what the player sings
+	std::unique_ptr<ToneSource> m_tones;
 	/// player color for bars, waves, scores
 	Color m_color;
 	/// scoring of the vocal track
 	VocalEngine m_engine;
-	/// fader for text feedback display
-	AnimValue m_feedbackFader;
 	/// constructor
-	Player(VocalTrack& vocal, Analyzer& analyzer, size_t frames);
+	Player(VocalTrack& vocal, std::unique_ptr<ToneSource> tones);
 
 	std::string const& getId() const;
 
-	/// prepares analyzer
+	/// prepares the tone source
 	void prepare();
 	/// updates player stats
-	void update();
+	void update(VocalEngine::Settings const& settings);
+	/// fader for text feedback display: 1 when a lyrics line has just been rated, then down to 0. Only for the drawing thread.
+	double feedback() const;
 	/// Steps of VocalEngine::activityTimer() over which activity() fades from 1 to 0 once the singer stops
 	static constexpr double ACTIVITY_FADE_STEPS = 300.0;
 	/// player activity singing: 1 or more while singing, then down to 0 over the last ACTIVITY_FADE_STEPS steps
@@ -45,6 +48,11 @@ struct Player {
 	{
 		return other.m_engine.score() < m_engine.score();
 	}
+
+  private:
+	std::atomic<unsigned> m_ratedLines{0}; ///< lyrics lines rated so far, written by the engine thread
+	mutable unsigned m_shownLines = 0; ///< m_ratedLines when feedback() last started the fader
+	mutable AnimValue m_feedbackFader{0.0, 2.0};
 };
 
 using PlayerId = unsigned;

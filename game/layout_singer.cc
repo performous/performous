@@ -67,15 +67,16 @@ void LayoutSinger::drawScore(Window& window, PositionMode position) {
 			m_score_text[i%4]->draw(window);
 		}
 		// Give some feedback on how well the last lyrics row went
-		double fact = p->m_feedbackFader.get();
-		if (p->m_engine.prevLineScore() > 0.5 && fact > 0) {
+		double fact = p->feedback();
+		double const prevLineScore = p->m_engine.prevLineScore();
+		if (prevLineScore > 0.5 && fact > 0) {
 			std::string prevLineRank;
 			double fzoom = 3.0 / (2.0 + fact);
-			if (p->m_engine.prevLineScore() > 0.95) prevLineRank = _("Perfect");
-			else if (p->m_engine.prevLineScore() > 0.9) prevLineRank = _("Excellent");
-			else if (p->m_engine.prevLineScore() > 0.8) prevLineRank = _("Great");
-			else if (p->m_engine.prevLineScore() > 0.6) prevLineRank = _("Good");
-			else if (p->m_engine.prevLineScore() > 0.4) prevLineRank = _("OK");
+			if (prevLineScore > 0.95) prevLineRank = _("Perfect");
+			else if (prevLineScore > 0.9) prevLineRank = _("Excellent");
+			else if (prevLineScore > 0.8) prevLineRank = _("Great");
+			else if (prevLineScore > 0.6) prevLineRank = _("Good");
+			else if (prevLineScore > 0.4) prevLineRank = _("OK");
 			m_line_rank_text[i%4]->render(prevLineRank);
 			switch(position) {
 				case LayoutSinger::PositionMode::FULL:
