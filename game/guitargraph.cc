@@ -668,7 +668,7 @@ void GuitarGraph::drawNeckStuff(double time) {
 void GuitarGraph::draw(double time) {
 	glutil::GLErrorChecker ec("GuitarGraph::draw");
 	auto& window = m_game.getWindow();
-	ViewTrans view(window, static_cast<float>(m_cx.get()), 0.0f, 0.75f);  // Apply a per-player local perspective
+	ViewTrans view(window, XScreenPos(m_cx.get()), YScreenPos(0.0f), 0.75f);  // Apply a per-player local perspective
 
 	drawNeckStuff(time);
 

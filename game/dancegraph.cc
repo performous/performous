@@ -329,7 +329,7 @@ void DanceGraph::draw(double time) {
 	auto& window = m_game.getWindow();
 	Dimensions dimensions; // FIXME: bogus aspect ratio (is this fixable?)
 	dimensions.screenTop().middle(static_cast<float>(m_cx.get())).stretch(static_cast<float>(m_width.get()), YScreenPos(1.0f));
-	ViewTrans view(window, 0.5f * (dimensions.x1() + dimensions.x2()).rawValue(), 0.0f, 0.75f);  // Apply a per-player local perspective
+	ViewTrans view(window, dimensions.xc(), YScreenPos(0.0f), 0.75f);  // Apply a per-player local perspective
 	{
 		using namespace glmath;
 		// Some matrix magic to get the viewport right

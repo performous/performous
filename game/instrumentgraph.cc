@@ -91,7 +91,7 @@ void InstrumentGraph::toggleMenu(int forcestate) {
 
 void InstrumentGraph::drawMenu() {
 	auto& window = m_game.getWindow();
-	ViewTrans view(window, static_cast<float>(m_cx.get()), 0.0f, .75f);  // Apply a per-player local perspective
+	ViewTrans view(window, XScreenPos(m_cx.get()), YScreenPos(0.0f), .75f);  // Apply a per-player local perspective
 	if (m_menu.empty()) return;
 	Dimensions dimensions; // FIXME: bogus aspect ratio (is this fixable?)
 	if (getGraphType() == input::DevType::DANCEPAD) dimensions.screenTop().middle().stretch(static_cast<float>(m_width.get()), 1.0);

@@ -5,7 +5,7 @@
 #include "video_driver.hh"
 #include "window.hh"
 
-ViewTrans::ViewTrans(Window& window, float offsetX, float offsetY, float frac)
+ViewTrans::ViewTrans(Window& window, XScreenPos offsetX, YScreenPos offsetY, float frac)
 : m_window(window), m_old(Global::projection) {
 	// Setup the projection matrix for 2D translates
 	using namespace glmath;
