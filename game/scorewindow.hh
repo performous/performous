@@ -8,10 +8,14 @@ class Database;
 #include "texture.hh"
 #include "theme.hh"
 
+#include <memory>
+
+class Song;
+
 /// shows score at end of song
 class ScoreWindow {
   public:
-	ScoreWindow(Game&, Instruments& instruments, Database& database);
+	ScoreWindow(Game&, Instruments& instruments, Database& database, std::shared_ptr<Song> const& song);
 
 	/// draws ScoreWindow
 	void draw();

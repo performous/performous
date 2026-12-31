@@ -54,6 +54,7 @@ void Game::drawScreen() {
 	} catch (std::runtime_error const& e) {
 		reportError(e.what());  // drawn below, with the other notifications
 	}
+	m_confetti.draw(m_window, m_audio);
 	drawLogo();
 	drawNotifications();
 }

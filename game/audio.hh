@@ -106,8 +106,10 @@ class Audio {
 	void playMusic(Game&, fs::path const& filename, bool preview = false, double fadeTime = 0.5, double startPos = 0.0);
 	/** Plays a list of songs **/
 	void playMusic(Game&, Files const& filenames, bool preview = false, double fadeTime = 0.5, double startPos = 0.0);
-	/** Loads/plays/unloads a sample **/
-	void loadSample(std::string const& streamId, fs::path const& filename);
+	/** Loads/plays/unloads a sample
+	 * @param volumeSetting the config setting (in percent) that its volume follows
+	 */
+	void loadSample(std::string const& streamId, fs::path const& filename, std::string const& volumeSetting = "audio/fail_volume");
 	void playSample(std::string const& streamId);
 	void unloadSample(std::string const& streamId);
 	/** Stops music **/

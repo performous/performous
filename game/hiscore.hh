@@ -28,6 +28,27 @@ public:
 	  */
 	bool reachedHiscore(unsigned score, SongId songid, unsigned short level, std::string const& track) const;
 
+	/**How big a celebration (e.g. confetti) a new score deserves. Call this before the score is added.
+
+	  A good score counts a little, and beating the scores already in the list counts most. A low score
+	  in an empty list therefore gets nothing, and a new top score in a full list gets nearly everything.
+
+	  @param score is a value between 0 and 10000, as for reachedHiscore().
+	  @return 0 for no celebration (always so if the score does not make it into the list), up to 1 for the biggest.
+	  */
+	float celebration(unsigned score, SongId songid, unsigned short level, std::string const& track) const;
+
+	enum class Stars { NONE, SILVER, GOLD };
+
+	/**Which stars a new score earns. Call this before the score is added.
+
+	  There are only stars when the list already has more than half of the scores that it shows (with 16: at least 9),
+	  because the top of a short list is easy to reach. A new top score is gold. The rest of the first quarter of the
+	  list (with 16: places 2 to 4) is silver, and so is a score as good as the top score. A score as good as any other
+	  comes after it.
+	  */
+	Stars stars(unsigned score, SongId songid, unsigned short level, std::string const& track) const;
+
 	/**Add a specific highscore into the list.
 
 	  @pre Hiscore is added.

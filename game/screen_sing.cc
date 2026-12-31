@@ -48,6 +48,7 @@ void ScreenSing::enter() {
 		getGame().activateScreen("Songs");
 		return;
 	}
+	getGame().confetti().clear();  // It would hide the notes
 	m_DuetTimeout.setValue(10);
 	// Initialize webcam
 	getGame().loading(_("Initializing webcam..."), 0.1f);
@@ -404,7 +405,7 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 		if (status == Song::Status::FINISHED) {
 			if (m_engine) m_engine->kill(); // Kill the engine thread
 			m_audio.setSinging(false);
-			m_score_window = std::make_unique<ScoreWindow>(getGame(), m_instruments, m_database); // Song finished, but no score window -> show it
+			m_score_window = std::make_unique<ScoreWindow>(getGame(), m_instruments, m_database, m_song); // Song finished, but no score window -> show it
 		}
 		// Skip instrumental breaks
 		else if (status == Song::Status::INSTRUMENTAL_BREAK) {
@@ -687,7 +688,7 @@ void ScreenSing::draw() {
 			m_quitTimer.setValue(config["game/results_timeout"].ui());
 			if (m_engine) m_engine->kill(); // kill the engine thread (to avoid consuming memory)
 			m_audio.setSinging(false);
-			m_score_window = std::make_unique<ScoreWindow>(getGame(), m_instruments, m_database);
+			m_score_window = std::make_unique<ScoreWindow>(getGame(), m_instruments, m_database, m_song);
 		}
 	}
 

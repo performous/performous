@@ -253,8 +253,10 @@ struct Sample {
 	std::int64_t m_pos;
 	AudioBuffer audioBuffer;
 	bool eof;
+	std::string m_volumeSetting;
   public:
-	Sample(fs::path const& filename, unsigned sr) : m_pos(), audioBuffer(filename, sr), eof(true) { }
+	Sample(fs::path const& filename, unsigned sr, std::string const& volumeSetting):
+	  m_pos(), audioBuffer(filename, sr), eof(true), m_volumeSetting(volumeSetting) {}
 	void operator()(float* begin, float* end) {
 		if(eof) {
 			// No more data to play in this sample
@@ -269,9 +271,9 @@ struct Sample {
 		if(!audioBuffer.read(mixbuf.data(), size, m_pos, 1.0)) {
 			eof = true;
 		}
-		const auto failVolume = static_cast<float>(config["audio/fail_volume"].ui()) / 100.0f;
+		const auto volume = static_cast<float>(config[m_volumeSetting].ui()) / 100.0f;
 		for (size_t i = 0, iend = mixbuf.size(); i != iend; ++i) {
-			begin[i] += mixbuf[i] * failVolume;
+			begin[i] += mixbuf[i] * volume;
 		}
 		m_pos += end - begin;
 	}
@@ -611,9 +613,9 @@ bool Audio::hasPlayback() const {
 	return false;
 }
 
-void Audio::loadSample(std::string const& streamId, fs::path const& filename) {
+void Audio::loadSample(std::string const& streamId, fs::path const& filename, std::string const& volumeSetting) {
 	std::lock_guard<std::mutex> l(self->output.samples_mutex);
-	self->output.samples.emplace(streamId, std::unique_ptr<Sample>(new Sample(filename, static_cast<unsigned>(getSR()))));
+	self->output.samples.emplace(streamId, std::unique_ptr<Sample>(new Sample(filename, static_cast<unsigned>(getSR()), volumeSetting)));
 }
 
 void Audio::playSample(std::string const& streamId) {

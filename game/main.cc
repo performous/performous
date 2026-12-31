@@ -129,6 +129,7 @@ void mainLoop(std::string const& songlist) {
 	audio.loadSample("guitar fail5", findFile("sounds/guitar_fail5.ogg"));
 	audio.loadSample("guitar fail6", findFile("sounds/guitar_fail6.ogg"));
 	audio.loadSample("notice.ogg",findFile("notice.ogg"));
+	Confetti::loadSamples(audio);
 	// Load screens
 	gm.loading(_("Creating screens..."), 0.7f);
 	gm.addScreen(std::make_unique<ScreenIntro>(gm, "Intro", audio));
