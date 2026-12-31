@@ -38,6 +38,17 @@ public:
 	  */
 	float celebration(unsigned score, SongId songid, unsigned short level, std::string const& track) const;
 
+	enum class Stars { NONE, SILVER, GOLD };
+
+	/**Which stars a new score earns. Call this before the score is added.
+
+	  There are only stars when the list already has more than half of the scores that it shows (with 16: at least 9),
+	  because the top of a short list is easy to reach. A new top score is gold. The rest of the first quarter of the
+	  list (with 16: places 2 to 4) is silver, and so is a score as good as the top score. A score as good as any other
+	  comes after it.
+	  */
+	Stars stars(unsigned score, SongId songid, unsigned short level, std::string const& track) const;
+
 	/**Add a specific highscore into the list.
 
 	  @pre Hiscore is added.

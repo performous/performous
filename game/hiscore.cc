@@ -16,6 +16,12 @@ namespace {
 	constexpr float celebrationScoreWeight = 0.2f;
 	constexpr float celebrationBeatenWeight = 0.8f;
 	constexpr float celebrationMinimum = 0.1f; ///< Anything smaller is not worth celebrating
+
+	/// How many scores of a song are seen as a full list. The song browser shows no more than this many.
+	unsigned celebratedScores() {
+		auto const maximumStoredScores = config["game/highscore_maximum_stored_scores"].ui();
+		return maximumStoredScores == 0 ? celebrationTableSize : std::min<unsigned>(maximumStoredScores, celebrationTableSize);
+	}
 }
 
 bool Hiscore::reachedHiscore(unsigned score, SongId songid, unsigned short level, std::string const& track) const {
@@ -49,8 +55,7 @@ float Hiscore::celebration(unsigned score, SongId songid, unsigned short level, 
 	float const quality = score >= celebrationFullScore ? 1.0f
 	  : static_cast<float>(score - minimumScore) / static_cast<float>(celebrationFullScore - minimumScore);
 
-	auto const maximumStoredScores = config["game/highscore_maximum_stored_scores"].ui();
-	unsigned const tableSize = maximumStoredScores == 0 ? celebrationTableSize : std::min<unsigned>(maximumStoredScores, celebrationTableSize);
+	unsigned const tableSize = celebratedScores();
 	unsigned position = 0;
 	unsigned beaten = 0;
 	for (auto const& elem: m_hiscore) { // best score first
@@ -62,6 +67,24 @@ float Hiscore::celebration(unsigned score, SongId songid, unsigned short level, 
 	float const size = celebrationScoreWeight * quality
 	  + celebrationBeatenWeight * static_cast<float>(beaten) / static_cast<float>(tableSize);
 	return size < celebrationMinimum ? 0.0f : std::min(size, 1.0f);
+}
+
+Hiscore::Stars Hiscore::stars(unsigned score, SongId songid, unsigned short level, std::string const& track) const {
+	if (!reachedHiscore(score, songid, level, track)) return Stars::NONE;
+	unsigned count = 0;
+	unsigned place = 1;
+	unsigned topScore = 0;
+	for (auto const& elem: m_hiscore) {
+		if (elem.songid != songid || elem.track != track || elem.level != level) continue;
+		++count;
+		if (elem.score >= score) ++place;
+		topScore = std::max(topScore, elem.score);
+	}
+	unsigned const tableSize = celebratedScores();
+	if (2 * count <= tableSize) return Stars::NONE;
+	if (score > topScore) return Stars::GOLD;
+	// However many share the top score, one more of them is worth silver
+	return score == topScore || 4 * place <= tableSize ? Stars::SILVER : Stars::NONE;
 }
 
 void Hiscore::addHiscore(unsigned score, const PlayerId& playerid, SongId songid, unsigned short level, std::string const& track) {

@@ -20,8 +20,17 @@ namespace {
 		return c;
 	}
 
+	glmath::vec2 const corner(-0.5f, bottom);
+	glmath::vec2 const reach(1.0f, 2.0f * bottom); ///< To the right, over the whole screen
+	Color const gold(1.0f, 0.5f, 0.03f);
+
 	void run(ParticleSystem& system, float seconds, float step = frame) {
 		for (int i = 0, n = static_cast<int>(std::lround(seconds / step)); i < n; ++i) system.update(step, bottom);
+	}
+
+	std::size_t count(ParticleSystem const& system, Kind kind) {
+		auto const& all = system.particles();
+		return static_cast<std::size_t>(std::count_if(all.begin(), all.end(), [kind](Particle const& p) { return p.kind == kind; }));
 	}
 
 	float length(glmath::vec2 const& v) { return std::hypot(v.x, v.y); }
@@ -30,7 +39,7 @@ namespace {
 TEST(Particles, FireAddsThemAtTheCannon) {
 	ParticleSystem system(1);
 	EXPECT_TRUE(system.empty());
-	system.fire(cannon(), Kind::CONFETTI, 50);
+	system.fire(cannon(), 50);
 	ASSERT_EQ(system.size(), 50u);
 	for (auto const& p: system.particles()) {
 		EXPECT_EQ(p.kind, Kind::CONFETTI);
@@ -43,7 +52,7 @@ TEST(Particles, FireAddsThemAtTheCannon) {
 TEST(Particles, FireStaysWithinTheSpreadAndSpeed) {
 	ParticleSystem system(1);
 	auto const c = cannon();
-	system.fire(c, Kind::STAR, 500);
+	system.fire(c, 500);
 	for (auto const& p: system.particles()) {
 		float const cosine = (p.velocity.x * c.velocity.x + p.velocity.y * c.velocity.y) / (length(p.velocity) * length(c.velocity));
 		EXPECT_GE(cosine, std::cos(c.spread) - 1e-4f);
@@ -53,22 +62,24 @@ TEST(Particles, FireStaysWithinTheSpreadAndSpeed) {
 
 TEST(Particles, FireStopsAtTheCapacity) {
 	ParticleSystem system(1);
-	system.fire(cannon(), Kind::CONFETTI, ParticleSystem::CAPACITY - 1);
-	system.fire(cannon(), Kind::STAR, 10);
+	system.fire(cannon(), ParticleSystem::CAPACITY - 1);
+	system.launchStars(corner, reach, gold, 10);
 	EXPECT_EQ(system.size(), ParticleSystem::CAPACITY);
-	system.fire(cannon(), Kind::STAR, 10);
+	system.fire(cannon(), 10);
 	EXPECT_EQ(system.size(), ParticleSystem::CAPACITY);
+	run(system, 0.2f);  // The star leaves no trail when there is no room for it
+	EXPECT_LE(system.size(), ParticleSystem::CAPACITY);
 }
 
 TEST(Particles, ColorsComeFromTheCannon) {
 	ParticleSystem system(1);
-	system.fire(cannon(), Kind::CONFETTI, 1);
+	system.fire(cannon(), 1);
 	EXPECT_EQ(system.particles()[0].color, Color());  // White without any colors
 	system.clear();
 
 	auto c = cannon();
 	c.colors = {Color(1.0f, 0.0f, 0.0f), Color(0.0f, 0.0f, 1.0f)};
-	system.fire(c, Kind::CONFETTI, 100);
+	system.fire(c, 100);
 	std::set<float> reds;
 	for (auto const& p: system.particles()) {
 		EXPECT_TRUE(p.color == c.colors[0] || p.color == c.colors[1]);
@@ -79,7 +90,7 @@ TEST(Particles, ColorsComeFromTheCannon) {
 
 TEST(Particles, ConfettiShootsUpThenFallsMuchSlower) {
 	ParticleSystem system(1);
-	system.fire(cannon(), Kind::CONFETTI, 200);
+	system.fire(cannon(), 200);
 	run(system, 0.2f);
 	for (auto const& p: system.particles()) EXPECT_LT(p.velocity.y, 0.0f);
 	run(system, 2.3f);
@@ -95,7 +106,7 @@ TEST(Particles, ConfettiTakesSecondsToFallAndThenIsGone) {
 	auto c = cannon();
 	c.position.y = -bottom;  // From the top of the screen
 	c.velocity = glmath::vec2(0.0f);
-	system.fire(c, Kind::CONFETTI, 300);
+	system.fire(c, 300);
 	run(system, 3.5f);
 	EXPECT_EQ(system.size(), 300u);
 	run(system, 8.0f);
@@ -107,7 +118,7 @@ TEST(Particles, ConfettiSwaysToBothSides) {
 	auto c = cannon();
 	c.position.y = -bottom;
 	c.velocity = glmath::vec2(0.0f);
-	system.fire(c, Kind::CONFETTI, 100);
+	system.fire(c, 100);
 	std::vector<float> least(100, 0.0f), most(100, 0.0f);
 	for (int i = 0; i < 210; ++i) {
 		system.update(frame, bottom);
@@ -136,7 +147,7 @@ TEST(Particles, PaperFallsFasterEdgeOnThanFlat) {
 	auto c = cannon();
 	c.position.y = -bottom;
 	c.velocity = glmath::vec2(0.0f);
-	system.fire(c, Kind::CONFETTI, 1);
+	system.fire(c, 1);
 	run(system, 1.5f);
 	float slowest = 1.0f, fastest = 0.0f;
 	for (int i = 0; i < 90; ++i) {
@@ -148,30 +159,146 @@ TEST(Particles, PaperFallsFasterEdgeOnThanFlat) {
 	EXPECT_GT(fastest, 1.1f * slowest);
 }
 
-TEST(Particles, SparklesFadeOutInTheAir) {
+TEST(Particles, StarsFlyParabolas) {
 	ParticleSystem system(1);
-	system.fire(cannon(), Kind::SPARKLE, 100);
-	run(system, 1.4f);
-	EXPECT_EQ(system.size(), 100u);  // Long enough to be seen well away from the cannon
-	for (auto const& p: system.particles()) {
-		EXPECT_GE(p.opacity(), 0.0f);
-		EXPECT_LE(p.opacity(), 1.0f);
+	system.launchStars(corner, reach, gold, 200);
+	std::vector<Particle> const start = system.particles();
+	run(system, 0.3f);
+	auto const& now = system.particles();
+	std::set<float> highest, farthest;
+	for (std::size_t i = 0; i < start.size(); ++i) {  // The sparkles are added after them
+		if (start[i].lifetime < 0.4f) continue;
+		ASSERT_EQ(now[i].kind, Kind::STAR);
+		float const t = now[i].age;
+		EXPECT_NEAR(now[i].position.x, start[i].position.x + t * start[i].velocity.x, 1e-3f);
+		EXPECT_NEAR(now[i].position.y, start[i].position.y + t * start[i].velocity.y + 0.5f * t * t * start[i].gravity, 1e-3f);
+		EXPECT_NEAR(now[i].angle, start[i].angle + t * start[i].spin, 1e-2f);
+		EXPECT_GT(std::abs(start[i].spin), 1.0f);
+		highest.insert(start[i].velocity.y);
+		farthest.insert(start[i].velocity.x);
 	}
-	run(system, 2.7f);
+	EXPECT_GT(highest.size(), 150u);
+	EXPECT_GT(farthest.size(), 150u);
+}
+
+TEST(Particles, StarsAreFasterThanConfetti) {
+	ParticleSystem system(1);
+	system.launchStars(corner, reach, gold, 200);
+	run(system, 2.6f);  // Even those that went far above the screen are back down
+	EXPECT_EQ(count(system, Kind::STAR), 0u);
+	run(system, 1.5f);  // And the last of the trail burns out
 	EXPECT_TRUE(system.empty());
 }
 
-TEST(Particles, StarsAndSparklesAreNotLostInTheConfetti) {
+TEST(Particles, SomeStarsLeaveTheTopAndComeBackOnTheOtherSide) {
 	ParticleSystem system(1);
-	system.fire(cannon(), Kind::CONFETTI, 200);
-	system.fire(cannon(), Kind::STAR, 200);
-	system.fire(cannon(), Kind::SPARKLE, 200);
-	float largestPaper = 0.0f, smallestOther = 1.0f;
-	for (auto const& p: system.particles()) {
-		if (p.kind == Kind::CONFETTI) largestPaper = std::max(largestPaper, p.size);
-		else smallestOther = std::min(smallestOther, p.size);
+	system.launchStars(corner, reach, gold, 200);
+	auto const tall = [](Particle const& p) { return p.kind == Kind::STAR && p.velocity.y * p.velocity.y / (2.0f * p.gravity) > 2.0f * bottom * 1.2f; };
+	auto const& all = system.particles();
+	std::vector<bool> isTall;
+	for (Particle const& p: all) isTall.push_back(tall(p));
+	auto const talls = std::count(isTall.begin(), isTall.end(), true);
+	EXPECT_GT(talls, 15);
+	EXPECT_LT(talls, 60);
+	for (std::size_t i = 0; i < isTall.size(); ++i) {
+		if (!isTall[i]) continue;
+		// Where it comes down through the top of the screen
+		Particle const& p = all[i];
+		float const speed = -p.velocity.y;
+		float const t = (speed + std::sqrt(speed * speed - 2.0f * p.gravity * 2.0f * bottom)) / p.gravity;
+		float const x = p.position.x + t * p.velocity.x;
+		EXPECT_GT(x, -0.05f);
+		EXPECT_LT(x, 0.5f);
 	}
-	EXPECT_GT(smallestOther, largestPaper);
+}
+
+TEST(Particles, StarSizesFollowABellCurve) {
+	ParticleSystem system(1);
+	system.launchStars(corner, reach, gold, 2000);
+	std::vector<float> sizes;
+	for (auto const& p: system.particles()) {
+		EXPECT_EQ(p.color, gold);
+		EXPECT_GT(p.size, 0.0f);
+		sizes.push_back(p.size);
+	}
+	auto const n = static_cast<float>(sizes.size());
+	float mean = 0.0f, variance = 0.0f;
+	for (float s: sizes) mean += s / n;
+	for (float s: sizes) variance += (s - mean) * (s - mean) / n;
+	float const deviation = std::sqrt(variance);
+	EXPECT_GT(deviation, 0.15f * mean);
+	auto const within = std::count_if(sizes.begin(), sizes.end(), [&](float s) { return std::abs(s - mean) < deviation; });
+	EXPECT_NEAR(static_cast<float>(within) / n, 0.68f, 0.05f);  // An even spread would have 0.58
+	EXPECT_GT(*std::min_element(sizes.begin(), sizes.end()), 0.0f);
+}
+
+TEST(Particles, StarsLeaveATrailOfPulsingSparkles) {
+	ParticleSystem system(1);
+	system.launchStars(corner, reach, gold, 20);
+	run(system, 0.5f);
+	EXPECT_GT(count(system, Kind::SPARKLE), 200u);
+	float least = 1.0f, most = 0.0f;
+	for (auto const& p: system.particles()) {
+		if (p.kind != Kind::SPARKLE) continue;
+		EXPECT_EQ(p.color, gold);
+		EXPECT_GT(p.swayRate, 10.0f);
+		least = std::min(least, p.opacity());
+		most = std::max(most, p.opacity());
+	}
+	EXPECT_LT(least, 0.3f);
+	EXPECT_GT(most, 0.9f);
+	run(system, 0.2f);
+	std::size_t falling = 0, sparkles = 0;
+	for (auto const& p: system.particles()) {
+		if (p.kind != Kind::SPARKLE || p.age < 0.5f) continue;
+		++sparkles;
+		falling += p.velocity.y > 0.0f;
+	}
+	EXPECT_GT(sparkles, 0u);
+	EXPECT_GT(2 * falling, sparkles);
+}
+
+TEST(Particles, AFewStarsExplodeMostlyInTheMiddleOfTheScreen) {
+	ParticleSystem system(1);
+	system.launchStars(corner, reach, gold, 5000);
+	std::vector<glmath::vec2> places;
+	for (auto const& p: system.particles()) {
+		if (p.lifetime == std::numeric_limits<float>::infinity()) continue;
+		float const t = p.lifetime;
+		places.push_back(p.position + t * p.velocity + glmath::vec2(0.0f, 0.5f * p.gravity * t * t));
+	}
+	EXPECT_GT(places.size(), 50u);
+	EXPECT_LT(places.size(), 200u);
+	std::size_t middle = 0;
+	std::set<float> columns;
+	for (auto const& p: places) {
+		EXPECT_LT(std::abs(p.x), 0.5f);
+		EXPECT_LT(std::abs(p.y), bottom);
+		middle += std::abs(p.x) < 0.3f && std::abs(p.y) < 0.6f * bottom;
+		columns.insert(p.x);
+	}
+	EXPECT_GT(4 * middle, 3 * places.size());
+	EXPECT_EQ(columns.size(), places.size());  // All at different places
+}
+
+TEST(Particles, AnExplosionIsABurstOfSparkles) {
+	ParticleSystem system(1);
+	std::size_t expected = 0;
+	while (expected == 0) {  // Until there is one that explodes
+		system.clear();
+		system.launchStars(corner, reach, gold, 20);
+		for (auto const& p: system.particles()) expected += p.lifetime < 10.0f;
+	}
+	unsigned explosions = 0;
+	std::size_t burst = 0;
+	for (float t = 0.0f; t < 3.0f; t += frame) {
+		auto const before = count(system, Kind::SPARKLE);
+		auto const now = system.update(frame, bottom);
+		if (now > 0) burst = std::max(burst, count(system, Kind::SPARKLE) - before);
+		explosions += now;
+	}
+	EXPECT_EQ(explosions, expected);
+	EXPECT_GT(burst, 50u);
 }
 
 TEST(Particles, CornersFollowTheAngleAndTheTumble) {
@@ -198,8 +325,8 @@ TEST(Particles, CornersFollowTheAngleAndTheTumble) {
 
 TEST(Particles, LooksTheSameAtAnyFrameRate) {
 	ParticleSystem slow(7), fast(7);
-	slow.fire(cannon(), Kind::CONFETTI, 100);
-	fast.fire(cannon(), Kind::CONFETTI, 100);
+	slow.fire(cannon(), 100);
+	fast.fire(cannon(), 100);
 	run(slow, 1.0f, 1.0f / 20.0f);
 	run(fast, 1.0f, 1.0f / 200.0f);
 	ASSERT_EQ(slow.size(), fast.size());
@@ -209,8 +336,8 @@ TEST(Particles, LooksTheSameAtAnyFrameRate) {
 
 TEST(Particles, ALongPauseDoesNotMakeThemJump) {
 	ParticleSystem paused(7), running(7);
-	paused.fire(cannon(), Kind::CONFETTI, 20);
-	running.fire(cannon(), Kind::CONFETTI, 20);
+	paused.fire(cannon(), 20);
+	running.fire(cannon(), 20);
 	paused.update(30.0f, bottom);
 	running.update(0.1f, bottom);
 	ASSERT_EQ(paused.size(), 20u);
@@ -220,7 +347,7 @@ TEST(Particles, ALongPauseDoesNotMakeThemJump) {
 
 TEST(Particles, NoTimeMovesNothing) {
 	ParticleSystem system(1);
-	system.fire(cannon(), Kind::STAR, 1);
+	system.fire(cannon(), 1);
 	system.update(0.0f, bottom);
 	system.update(-1.0f, bottom);
 	system.update(std::numeric_limits<float>::quiet_NaN(), bottom);

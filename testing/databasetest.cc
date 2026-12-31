@@ -194,6 +194,25 @@ TEST_F(UnitTest_Database, CelebratesAScoreOfItsOwnSongAndTrack) {
 	EXPECT_NEAR(database.celebration(song, ScoreItem(8000, input::DevType::GUITAR, "Expert", "guitar", Color())), 0.2f, 1e-5f);
 }
 
+TEST_F(UnitTest_Database, StarsAreForTheSongAndTrackOfTheScore) {
+	config["game/difficulty"] = ConfigItem(static_cast<unsigned short>(0));
+	config["game/highscore_minimum"] = ConfigItem(static_cast<unsigned short>(2000));
+	config["game/highscore_maximum_stored_scores"] = ConfigItem(static_cast<unsigned short>(4));
+	write(document(players, "", ""));  // The first player is the current one
+	Database database(file());
+	auto const song = std::make_shared<Song>(nlohmann::json{{"artist", "Queen"}, {"title", "Bohemian Rhapsody"}});
+	auto const vocals = [](unsigned score) { return ScoreItem(score, input::DevType::VOCALS, "Vocals", "vocals", Color()); };
+	EXPECT_EQ(database.stars(SongPtr(), vocals(8000)), Hiscore::Stars::NONE);
+	EXPECT_EQ(database.stars(song, vocals(8000)), Hiscore::Stars::NONE);  // Not in the database
+
+	database.addSong(song);
+	DatabaseTestAccess::setScore(database, 5000);
+	for (unsigned i = 0; i < 3; ++i) database.addHiscore(song);
+	EXPECT_EQ(database.stars(song, vocals(8000)), Hiscore::Stars::GOLD);
+	EXPECT_EQ(database.stars(song, vocals(5000)), Hiscore::Stars::SILVER);
+	EXPECT_EQ(database.stars(song, ScoreItem(8000, input::DevType::GUITAR, "Expert", "guitar", Color())), Hiscore::Stars::NONE);
+}
+
 TEST_F(UnitTest_Database, NoSongReachesNoHiscoreAndSavesNone) {
 	config["game/difficulty"] = ConfigItem(static_cast<unsigned short>(0));
 	config["game/highscore_minimum"] = ConfigItem(static_cast<unsigned short>(0));

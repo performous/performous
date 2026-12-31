@@ -74,8 +74,14 @@ ScoreWindow::ScoreWindow(Game& game, Instruments& instruments, Database& databas
 	m_bg.dimensions.middle().center();
 
 	if (config["game/confetti"].b()) {
-		for (ScoreItem const& score: m_database.scores)
+		for (ScoreItem const& score: m_database.scores) {
 			game.confetti().celebrate(m_database.celebration(song, score), score.color);
+			switch (m_database.stars(song, score)) {
+				case Hiscore::Stars::NONE: break;
+				case Hiscore::Stars::SILVER: game.confetti().celebrate(Celebration::Stars::SILVER); break;
+				case Hiscore::Stars::GOLD: game.confetti().celebrate(Celebration::Stars::GOLD); break;
+			}
+		}
 	}
 }
 

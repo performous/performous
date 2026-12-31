@@ -98,6 +98,11 @@ public: // methods for database queries
 	 */
 	float celebration(std::shared_ptr<Song> s, ScoreItem const& score) const;
 
+	/**A facade for Hiscore::stars.
+	  Which stars this new score of the song s earns.
+	 */
+	Hiscore::Stars stars(std::shared_ptr<Song> s, ScoreItem const& score) const;
+
 	std::vector<HiscoreItem> queryPerSongHiscore(std::shared_ptr<Song> s, std::string const& track = {}) const;
 
 	bool hasHiscore(Song const& s) const;

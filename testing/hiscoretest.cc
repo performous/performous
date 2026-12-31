@@ -214,6 +214,69 @@ TEST_F(UnitTest_Hiscore, CelebrationWorksWithTheHighestMinimum) {
 	EXPECT_NEAR(hiscore.celebration(8000, song, easy, "vocals"), 0.2f, 1e-5f);
 }
 
+// stars
+
+TEST_F(UnitTest_Hiscore, StarsNeedMoreThanHalfOfTheScores) {
+	Hiscore hiscore;
+	for (unsigned i = 0; i < 8; ++i) hiscore.addHiscore(5000 + 100 * i, alice, song, easy, "vocals");
+	EXPECT_EQ(hiscore.stars(9000, song, easy, "vocals"), Hiscore::Stars::NONE);
+	EXPECT_EQ(hiscore.stars(5650, song, easy, "vocals"), Hiscore::Stars::NONE);
+	hiscore.addHiscore(4000, alice, song, easy, "vocals");
+	EXPECT_EQ(hiscore.stars(9000, song, easy, "vocals"), Hiscore::Stars::GOLD);
+	EXPECT_EQ(hiscore.stars(5650, song, easy, "vocals"), Hiscore::Stars::SILVER);
+}
+
+TEST_F(UnitTest_Hiscore, FirstPlaceIsGoldAndTheNextThreeAreSilver) {
+	Hiscore hiscore;
+	for (unsigned i = 0; i < defaultLimit; ++i) hiscore.addHiscore(5000 + 100 * i, alice, song, easy, "vocals");  // Up to 6500
+	EXPECT_EQ(hiscore.stars(6501, song, easy, "vocals"), Hiscore::Stars::GOLD);
+	EXPECT_EQ(hiscore.stars(6500, song, easy, "vocals"), Hiscore::Stars::SILVER);  // As good as the top score is not gold
+	EXPECT_EQ(hiscore.stars(6450, song, easy, "vocals"), Hiscore::Stars::SILVER);  // 2nd
+	EXPECT_EQ(hiscore.stars(6301, song, easy, "vocals"), Hiscore::Stars::SILVER);  // 4th
+	EXPECT_EQ(hiscore.stars(6300, song, easy, "vocals"), Hiscore::Stars::SILVER);  // 4th, as the equal one is 3rd
+	EXPECT_EQ(hiscore.stars(6200, song, easy, "vocals"), Hiscore::Stars::NONE);  // 5th, after the equal one
+	EXPECT_EQ(hiscore.stars(6150, song, easy, "vocals"), Hiscore::Stars::NONE);
+	EXPECT_EQ(hiscore.stars(4000, song, easy, "vocals"), Hiscore::Stars::NONE);  // Not in the list
+}
+
+TEST_F(UnitTest_Hiscore, AsGoodAsTheTopScoreIsSilverHoweverManyShareIt) {
+	Hiscore hiscore;
+	for (unsigned i = 0; i < 10; ++i) hiscore.addHiscore(6000, alice, song, easy, "vocals");
+	EXPECT_EQ(hiscore.stars(6001, song, easy, "vocals"), Hiscore::Stars::GOLD);
+	EXPECT_EQ(hiscore.stars(6000, song, easy, "vocals"), Hiscore::Stars::SILVER);
+	EXPECT_EQ(hiscore.stars(5999, song, easy, "vocals"), Hiscore::Stars::NONE);
+}
+
+TEST_F(UnitTest_Hiscore, StarsOnlyCountScoresOfTheSameList) {
+	Hiscore hiscore;
+	for (unsigned i = 0; i < 9; ++i) hiscore.addHiscore(5000, alice, song, easy, "vocals");
+	EXPECT_EQ(hiscore.stars(6000, song, easy, "vocals"), Hiscore::Stars::GOLD);
+	EXPECT_EQ(hiscore.stars(6000, otherSong, easy, "vocals"), Hiscore::Stars::NONE);
+	EXPECT_EQ(hiscore.stars(6000, song, hard, "vocals"), Hiscore::Stars::NONE);
+	EXPECT_EQ(hiscore.stars(6000, song, easy, "guitar"), Hiscore::Stars::NONE);
+}
+
+TEST_F(UnitTest_Hiscore, StarsFollowTheNumberOfScoresThatAreShown) {
+	setLimit(8);
+	Hiscore hiscore;
+	for (unsigned i = 0; i < 4; ++i) hiscore.addHiscore(5000 + 100 * i, alice, song, easy, "vocals");
+	EXPECT_EQ(hiscore.stars(9000, song, easy, "vocals"), Hiscore::Stars::NONE);
+	hiscore.addHiscore(5400, alice, song, easy, "vocals");
+	EXPECT_EQ(hiscore.stars(9000, song, easy, "vocals"), Hiscore::Stars::GOLD);
+	EXPECT_EQ(hiscore.stars(5350, song, easy, "vocals"), Hiscore::Stars::SILVER);  // 2nd
+	EXPECT_EQ(hiscore.stars(5250, song, easy, "vocals"), Hiscore::Stars::NONE);  // 3rd
+	for (unsigned short limit: {0, 256}) {  // No limit, or more than are shown: 16 are a full list
+		setLimit(limit);
+		Hiscore many;
+		for (unsigned i = 0; i < 8; ++i) many.addHiscore(5000 + 100 * i, alice, song, easy, "vocals");
+		EXPECT_EQ(many.stars(9000, song, easy, "vocals"), Hiscore::Stars::NONE);
+		for (unsigned i = 0; i < 40; ++i) many.addHiscore(4000, alice, song, easy, "vocals");
+		EXPECT_EQ(many.stars(9000, song, easy, "vocals"), Hiscore::Stars::GOLD);
+		EXPECT_EQ(many.stars(5450, song, easy, "vocals"), Hiscore::Stars::SILVER);  // 4th
+		EXPECT_EQ(many.stars(5350, song, easy, "vocals"), Hiscore::Stars::NONE);  // 5th
+	}
+}
+
 // addHiscore
 
 TEST_F(UnitTest_Hiscore, AddRequiresATrack) {
