@@ -610,6 +610,9 @@ void ScreenSongs::drawMenu() {
 	}
 	const YScreenPos txth = th.option_selected.dimensions.h();
 	const float step = txth.rawValue() * 0.85f;
+	const XScreenPos horizontalPadding(step * Window::virtH());
+	const XScreenPos leftMargin = horizontalPadding;
+	const XScreenPos rightMargin = horizontalPadding;
 	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
 	YScreenPos y = -h * .5f + step;
 	XScreenPos w = m_menu.dimensions.w();
@@ -617,7 +620,7 @@ void ScreenSongs::drawMenu() {
 		for (auto const& option: m_menu.getOptions()) {
 			SvgTxtTheme& text = (cur == &option) ? th.option_selected : th.getCachedOption(option.getName());
 			ScreenSize const measured = text.measure(option.getName(), false);
-			w = std::max<XScreenPos>(w, measured.width + 2.0f * step);
+			w = std::max<XScreenPos>(w, measured.width + leftMargin + rightMargin);
 		}
 		if (w > 0.0f) {
 			m_menu.dimensions.stretch(w, h);
@@ -634,9 +637,9 @@ void ScreenSongs::drawMenu() {
 		if (cur != &*it)
 			txt = &(th.getCachedOption(it->getName()));
 		// Set dimensions and draw
-		txt->dimensions.left(m_menu.dimensions.x1() + m_menu.dimensions.w() * .1f).center(y);
+		txt->dimensions.left(m_menu.dimensions.x1() + leftMargin).center(y);
 		txt->draw(window, it->getName());
-		w = std::max<XScreenPos>(w, txt->dimensions.w() + 2.0f * step); // Calculate the widest entry
+		w = std::max<XScreenPos>(w, txt->dimensions.w() + leftMargin + rightMargin); // Calculate the widest entry
 		y += step;
 	}
 	if (cur->getComment() != "") {

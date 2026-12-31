@@ -736,6 +736,18 @@ void ScreenSing::drawMenu() {
 	const YScreenPos txth = .035f;
 	th.option_selected.dimensions.fixedHeight(txth);
 	const float step = txth.rawValue() * 0.85f;
+	auto& analyzers = m_audio.analyzers();
+	const XScreenPos horizontalPadding(step * Window::virtH());
+	const bool hasPlayerIcons = !analyzers.empty() && std::any_of(m_menu.begin(), m_menu.end(), [this](MenuOption const& option) {
+		return option.value == &m_vocalTracks[0];
+	});
+	m_player_icon->dimensions.fixedHeight(txth);
+	const XScreenPos iconGap = horizontalPadding * 0.5f;
+	const XScreenPos iconWidth = (m_player_icon->dimensions.w() > 0.0f)
+		? m_player_icon->dimensions.w()
+		: XScreenPos(txth.rawValue() * Window::virtH());
+	const XScreenPos leftMargin = hasPlayerIcons ? (horizontalPadding + iconWidth + iconGap) : horizontalPadding;
+	const XScreenPos rightMargin = horizontalPadding;
 	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
 	YScreenPos y = -h * .5f + step;
 	XScreenPos w = m_menu.dimensions.w();
@@ -744,7 +756,7 @@ void ScreenSing::drawMenu() {
 			SvgTxtTheme& text = (cur == &option) ? th.option_selected : th.getCachedOption(option.getName());
 			text.dimensions.fixedHeight(txth);
 			ScreenSize const measured = text.measure(option.getName(), false);
-			w = std::max<XScreenPos>(w, measured.width + 2.0f * step);
+			w = std::max<XScreenPos>(w, measured.width + leftMargin + rightMargin);
 		}
 		if (w > 0.0f) {
 			m_menu.dimensions.stretch(w, h);
@@ -756,26 +768,25 @@ void ScreenSing::drawMenu() {
 	// Loop through menu items
 	w = 0.0f;
 	std::size_t player = 0;
-	auto& analyzers = m_audio.analyzers();
 	for (MenuOptions::const_iterator it = m_menu.begin(); it != m_menu.end(); ++it) {
 		// Pick the font object
 		SvgTxtTheme* txt = &th.option_selected;
 		if (cur != &*it)
 			txt = &(th.getCachedOption(it->getName()));
 		// Set dimensions and draw
-		txt->dimensions.left(m_menu.dimensions.x1() + m_menu.dimensions.w() * .175f).center(y).fixedHeight(txth);
+		txt->dimensions.left(m_menu.dimensions.x1() + leftMargin).center(y).fixedHeight(txth);
 		txt->draw(window, it->getName());
 		if (it->value == &m_vocalTracks[player]) {
 			if (player < analyzers.size()) {
 				auto const color = getMicrophoneColor(analyzers[player].getId());
 				ColorTrans c(window, color);
-				m_player_icon->dimensions.right(txt->dimensions.x1() - m_menu.dimensions.w() * .05f).fixedHeight(txt->dimensions.h()).center(txt->dimensions.yc());
+				m_player_icon->dimensions.right(txt->dimensions.x1() - iconGap).fixedHeight(txt->dimensions.h()).center(txt->dimensions.yc());
 				m_player_icon->draw(window);
 			}
 			player++;
 		}
 
-		w = std::max<XScreenPos>(w, txt->dimensions.w() + 2 * step); // Calculate the widest entry
+		w = std::max<XScreenPos>(w, txt->dimensions.w() + leftMargin + rightMargin); // Calculate the widest entry
 		y += step;
 	}
 	if (cur->getComment() != "") {

@@ -109,6 +109,12 @@ void InstrumentGraph::drawMenu() {
 	th.option_selected.dimensions.fixedHeight(txth);
 	const XScreenPos button_margin = m_arrow_up.dimensions.w() / 2.0f * (isKeyboard() && getGraphType() != input::DevType::DANCEPAD ? 2.0f : 1.0f);
 	const float step = txth.rawValue() * 0.7f;
+	const XScreenPos horizontalPadding(step * Window::virtH());
+	const XScreenPos arrowWidth = (m_arrow_left.dimensions.w() > 0.0f)
+		? m_arrow_left.dimensions.w()
+		: XScreenPos(txth.rawValue() * 0.7f * Window::virtH());
+	const XScreenPos leftMargin = button_margin + arrowWidth + horizontalPadding;
+	const XScreenPos rightMargin = leftMargin;
 	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
 	YScreenPos y = -h * .5f + step;
 	XScreenPos w = m_menu.dimensions.w();
@@ -117,7 +123,7 @@ void InstrumentGraph::drawMenu() {
 			SvgTxtTheme& text = (cur == &option) ? th.option_selected : th.getCachedOption(option.getName());
 			text.dimensions.fixedHeight(txth);
 			ScreenSize const measured = text.measure(option.getName(), false);
-			w = std::max(w, measured.width + 2.0f * step + button_margin * 2.0f);
+			w = std::max(w, measured.width + leftMargin + rightMargin);
 		}
 		if (w > 0.0f) {
 			m_menu.dimensions.stretch(w, h);
@@ -198,9 +204,9 @@ void InstrumentGraph::drawMenu() {
 		}
 		// Finally we are at the actual menu item text drawing
 		ColorTrans c(window, Color::alpha(it->isActive() ? 1.0f : 0.5f));
-		txt->dimensions.left(m_menu.dimensions.x1() + m_menu.dimensions.w() * .333f).center(y).fixedHeight(txth);
+		txt->dimensions.left(m_menu.dimensions.x1() + leftMargin).center(y).fixedHeight(txth);
 		txt->draw(window, menutext);
-		w = std::max(w, txt->dimensions.w() + 2.0f * step + button_margin * 2.0f); // Calculate the widest entry
+		w = std::max(w, txt->dimensions.w() + leftMargin + rightMargin); // Calculate the widest entry
 		y += step; // Move draw position down for the next option
 	}
 	// Draw comment text
