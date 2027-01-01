@@ -104,7 +104,6 @@ class Dimensions {
 	void computeFit(XScreenPos reqW, YScreenPos reqH, bool outside, float virtH) const;
 
 	float m_ar = 0.0f; // Intrinsic visual AR only (0.0f when SizeMode::EXPLICIT)
-	float adjustedAR() const;
 
 	XScreenPos m_x, m_reqW;
 	YScreenPos m_y, m_reqH;

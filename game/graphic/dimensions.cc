@@ -126,10 +126,6 @@ Dimensions& Dimensions::screenBottom(YScreenPos y) {
 	return *this;
 }
 
-float Dimensions::adjustedAR() const {
-	return m_ar * Window::virtH();
-}
-
 Dimensions& Dimensions::fixedWidth(XScreenPos w) {
 	m_sizeMode = SizeMode::FIXED_WIDTH;
 	m_reqW = w;
