@@ -66,10 +66,10 @@ class Control {
 
   private:
 	std::string m_name;
-	float m_x;
-	float m_y;
-	float m_width;
-	float m_height;
+	float m_x = 0.f;
+	float m_y = 0.f;
+	float m_width = 0.f;
+	float m_height = 0.f;
 	bool m_focused = false;
 	bool m_enabled = true;
 	unsigned m_tabIndex = 0;

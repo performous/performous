@@ -8,6 +8,7 @@
 
 #include <any>
 #include <functional>
+#include <limits>
 #include <tuple>
 #include <vector>
 
@@ -40,7 +41,7 @@ class Item {
 
 class List : public Control {
   public:
-	  const static size_t None;
+	inline static const size_t None = std::numeric_limits<size_t>::max();
 
   public:
 	List(std::vector<Item> const& items = {}, Control* parent = nullptr);
@@ -79,7 +80,7 @@ class List : public Control {
 	std::vector<Text> m_texts;
 	std::vector<std::unique_ptr<Image>> m_icons;
 	std::vector<std::unique_ptr<CheckBox>> m_checkBoxs;
-	size_t m_selected = size_t(-1);
+	size_t m_selected = None;
 	std::function<void(List&, size_t, size_t)> m_onSelectionChanged;
 	bool m_displayIcon = false;
 	bool m_displayCheckBox = false;

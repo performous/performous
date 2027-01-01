@@ -38,6 +38,7 @@ float BorderPath::getLength() const {
 	if(m_radius == 0.f)
 		return m_width * 2.f + m_height * 2.f;
 
+	// Perimeter of a rounded rectangle: four centerline edges plus circular arcs.
 	return (m_width - m_radius * 2.0f) * 2.f + (m_height - m_radius * 2.f) * 2.f + 2.f * pi * m_radius;
 }
 

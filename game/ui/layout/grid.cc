@@ -18,19 +18,19 @@ unsigned Grid::countRows() const {
 }
 
 Control const* Grid::operator()(unsigned column, unsigned row) const {
-	return m_controls.at(column + row * m_columns);
+	return m_controls.at(static_cast<size_t>(row) * m_columns + column);
 }
 
 Control*& Grid::operator()(unsigned column, unsigned row) {
-	return m_controls.at(column + row * m_columns);
+	return m_controls.at(static_cast<size_t>(row) * m_columns + column);
 }
 
 Control const* Grid::getControl(unsigned column, unsigned row) const {
-	return m_controls.at(column + row * m_columns);
+	return m_controls.at(static_cast<size_t>(row) * m_columns + column);
 }
 
 Control*& Grid::getControl(unsigned column, unsigned row) {
-	return m_controls.at(column + row * m_columns);
+	return m_controls.at(static_cast<size_t>(row) * m_columns + column);
 }
 
 void Grid::layout() {

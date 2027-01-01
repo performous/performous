@@ -116,15 +116,15 @@ void ScreenSongFilter::initializeControls() {
 	m_labelYear.setText(_("Year") + ":");
 	m_labelYear.setGeometry(horizontalOffset, verticalOffset + n * verticalSpace, horizontalSpace, lineHeight);
 	getForm().addControl(m_selectYear0);
-	m_selectYear0.setItems({none, "1960s", "1970s", "1980s", "1990s", "> 2000"});
+	m_selectYear0.setItems({none, "< 1960", "1960s", "1970s", "1980s", "1990s", "> 2000"});
 	m_selectYear0.select(0);
 	m_selectYear0.setGeometry(horizontalOffset + horizontalSpace, verticalOffset + n * verticalSpace, 0.2f, lineHeight);
 	getForm().addControl(m_selectYear1);
-	m_selectYear1.setItems({none, "1960s", "1970s", "1980s", "1990s", "> 2000"});
+	m_selectYear1.setItems({none, "< 1960", "1960s", "1970s", "1980s", "1990s", "> 2000"});
 	m_selectYear1.select(0);
 	m_selectYear1.setGeometry(horizontalOffset + horizontalSpace * 2, verticalOffset + n * verticalSpace, 0.2f, lineHeight);
 	getForm().addControl(m_selectYear2);
-	m_selectYear2.setItems({none, "1960s", "1970s", "1980s", "1990s", "> 2000"});
+	m_selectYear2.setItems({none, "< 1960", "1960s", "1970s", "1980s", "1990s", "> 2000"});
 	m_selectYear2.select(0);
 	m_selectYear2.setGeometry(horizontalOffset + horizontalSpace * 3, verticalOffset + n * verticalSpace, 0.2f, lineHeight);
 
@@ -183,14 +183,16 @@ namespace {
 	SongFilterPtr makeYearFilter(size_t n) {
 		switch(n) {
 			case 1:
-				return std::make_shared<YearFilter>(1960, 1969);
+				return std::make_shared<YearFilter>(0, 1959);
 			case 2:
-				return std::make_shared<YearFilter>(1970, 1979);
+				return std::make_shared<YearFilter>(1960, 1969);
 			case 3:
-				return std::make_shared<YearFilter>(1980, 1989);
+				return std::make_shared<YearFilter>(1970, 1979);
 			case 4:
-				return std::make_shared<YearFilter>(1990, 1999);
+				return std::make_shared<YearFilter>(1980, 1989);
 			case 5:
+				return std::make_shared<YearFilter>(1990, 1999);
+			case 6:
 				return std::make_shared<YearFilter>(2000, 2999);
 			default:
 				return std::make_shared<YearFilter>(0, 2999);
@@ -202,8 +204,6 @@ SongFilterPtr ScreenSongFilter::makeFilter() const {
 	auto result = std::make_shared<AndFilter>();
 	auto languageFilter = std::make_shared<OrFilter>();
 
-	std::cout << "selected " << m_selectLanguage0.getSelectedIndex() << std::endl;
-	std::cout << "selected " << m_selectLanguage0.getSelectedText() << std::endl;
 	if(m_selectLanguage0.getSelectedIndex() != 0)
 		languageFilter->add(std::make_shared<LanguageFilter>(m_selectLanguage0.getSelectedText()));
 	if(m_selectLanguage1.getSelectedIndex() != 0)
@@ -261,9 +261,6 @@ void ScreenSongFilter::updateResult() {
 	auto const text = _("Result") + ": " + std::to_string(filtered) + " / " + std::to_string(all);
 
 	m_labelResults.setText(text);
-
-	std::cout << "text: " << text << std::endl;
-	std::cout << "filter: " << filter->toString() << std::endl;
 
 	m_songs.setFilter(filter);
 }

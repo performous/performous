@@ -38,6 +38,13 @@ TEST(UnitTest_YearFilter, no_match_too_high) {
 	EXPECT_FALSE(filter.filter(song));
 }
 
+TEST(UnitTest_YearFilter, match_before_1960) {
+	auto const filter = YearFilter(0, 1959);
+	auto const song = createSong(1955);
+
+	EXPECT_TRUE(filter.filter(song));
+}
+
 TEST(UnitTest_YearFilter, match_at_lower_bound) {
 	auto const filter = YearFilter(2000, 2009);
 	auto const song = createSong(2000);

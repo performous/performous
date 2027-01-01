@@ -38,17 +38,9 @@ void Item::setChecked(bool checked) {
 	m_checked = checked;
 }
 
-/*
-std::any const& Item::getUserData() const {
-	return m_userData;
-}
-*/
 void Item::setUserData(std::any const& data) {
 	m_userData = data;
 }
-
-
-const size_t List::None = size_t(-1);
 
 List::List(std::vector<Item> const& items, Control* parent)
 : Control(parent), m_background(findFile("mainmenu_back_highlight.svg")), m_selectedBackground(findFile("mainmenu_back_highlight.svg")), m_items(items) {

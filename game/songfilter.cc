@@ -3,8 +3,6 @@
 #include "song.hh"
 #include "util.hh"
 
-#include <iostream>
-
 namespace {
 	bool matches(std::string const& word, std::set<std::string> const& terms) {
 		for(auto const& term : terms) {
