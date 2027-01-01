@@ -30,7 +30,9 @@ struct ScreenPos {
 	constexpr ScreenPos(float v) noexcept : m_value(v) {}
 	constexpr ScreenPos(double v) noexcept : m_value(static_cast<float>(v)) {}
 	constexpr ScreenPos(const ScreenPos&) noexcept = default;
+	constexpr ScreenPos(ScreenPos&&) noexcept = default;
 	constexpr ScreenPos& operator=(const ScreenPos&) noexcept = default;
+	constexpr ScreenPos& operator=(ScreenPos&&) noexcept = default;
 
 	explicit constexpr ScreenPos(int v) noexcept : m_value(static_cast<float>(v)) {}
 	explicit constexpr ScreenPos(unsigned v) noexcept : m_value(static_cast<float>(v)) {}
@@ -106,22 +108,22 @@ struct ScreenPos {
 	}
 
 	/// Comparison
-	friend bool operator==(ScreenPos const& lhs, ScreenPos const& rhs) {
+	friend bool operator==(ScreenPos const& lhs, ScreenPos const& rhs) noexcept {
 		return almostEqual(lhs.m_value, rhs.m_value);
 	}
-	friend bool operator!=(ScreenPos const& lhs, ScreenPos const& rhs) {
+	friend bool operator!=(ScreenPos const& lhs, ScreenPos const& rhs) noexcept {
 		return !(lhs == rhs);
 	}
-	friend bool operator<(ScreenPos const& lhs, ScreenPos const& rhs) {
+	friend bool operator<(ScreenPos const& lhs, ScreenPos const& rhs) noexcept {
 		return (!almostEqual(lhs.m_value, rhs.m_value) && lhs.m_value < rhs.m_value);
 	}
-	friend bool operator>(ScreenPos const& lhs, ScreenPos const& rhs) {
+	friend bool operator>(ScreenPos const& lhs, ScreenPos const& rhs) noexcept {
 		return rhs < lhs;
 	}
-	friend bool operator<=(ScreenPos const& lhs, ScreenPos const& rhs) {
+	friend bool operator<=(ScreenPos const& lhs, ScreenPos const& rhs) noexcept {
 		return lhs.m_value < rhs.m_value || almostEqual(lhs.m_value, rhs.m_value);
 	}
-	friend bool operator>=(ScreenPos const& lhs, ScreenPos const& rhs) {
+	friend bool operator>=(ScreenPos const& lhs, ScreenPos const& rhs) noexcept {
 		return lhs.m_value > rhs.m_value || almostEqual(lhs.m_value, rhs.m_value);
 	}
 
