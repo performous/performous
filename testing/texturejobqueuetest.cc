@@ -319,6 +319,59 @@ TEST_F(TextureJobQueueTest, removingAJobTwiceIsHarmless) {
 	EXPECT_THAT(applied, ElementsAre("kept: kept.png"));
 }
 
+// Loading state
+
+TEST_F(TextureJobQueueTest, loadingIsFalseForZeroOrUnknownTicket) {
+	EXPECT_FALSE(queue->loading(0));
+	EXPECT_FALSE(queue->loading(42));
+}
+
+TEST_F(TextureJobQueueTest, loadingIsTrueWhileJobIsInFlightAndFalseOnceApplied) {
+	auto const ticket = queue->push("slow.png", record("slow"));
+	EXPECT_TRUE(queue->loading(ticket));
+	ASSERT_TRUE(gate.waitForArrivals(1));
+	for (int i = 0; i < 10; ++i) queue->apply();
+	EXPECT_TRUE(queue->loading(ticket));
+	gate.open();
+	ASSERT_TRUE(applyUntilCount(1));
+	EXPECT_FALSE(queue->loading(ticket));
+}
+
+TEST_F(TextureJobQueueTest, loadingRemainsTrueAfterWorkerFinishesUntilApplyRuns) {
+	auto const first = queue->push("first.png", record("first"));
+	auto const slow = queue->push("slow.png", record("slow"));
+	// The worker stores a result before starting the next job, so "first.png" has finished once "slow.png" hits the gate
+	ASSERT_TRUE(gate.waitForArrivals(1));
+	EXPECT_TRUE(queue->loading(first));
+	EXPECT_TRUE(queue->loading(slow));
+	queue->apply();
+	EXPECT_FALSE(queue->loading(first));
+	EXPECT_TRUE(queue->loading(slow));
+	gate.open();
+	ASSERT_TRUE(applyUntilCount(2));
+	EXPECT_FALSE(queue->loading(slow));
+}
+
+TEST_F(TextureJobQueueTest, loadingBecomesFalseOnceAFailedLoadIsApplied) {
+	auto const ticket = queue->push("missing.png", record("missing"));
+	ASSERT_TRUE(applyUntilCount(1));
+	EXPECT_FALSE(queue->loading(ticket));
+}
+
+TEST_F(TextureJobQueueTest, loadingBecomesFalseWhenAJobIsRemoved) {
+	auto const slow = queue->push("slow.png", record("slow"));
+	ASSERT_TRUE(gate.waitForArrivals(1));
+	auto const queued = queue->push("queued.png", record("queued"));
+	EXPECT_TRUE(queue->loading(slow));
+	EXPECT_TRUE(queue->loading(queued));
+	queue->remove(queued);
+	EXPECT_FALSE(queue->loading(queued));
+	EXPECT_TRUE(queue->loading(slow));
+	queue->remove(slow);
+	EXPECT_FALSE(queue->loading(slow));
+	gate.open();
+}
+
 // Shutdown
 
 TEST_F(TextureJobQueueTest, anIdleQueueIsDestroyedPromptly) {

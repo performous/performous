@@ -106,6 +106,10 @@ Texture::Texture(fs::path const& filename, Use use) : _file(filename) {
 }
 Texture::~Texture() { if (m_loadTicket) gTextureLoader->remove(m_loadTicket); }
 
+bool Texture::loading() const {
+	return m_loadTicket != 0 && gTextureLoader && gTextureLoader->loading(m_loadTicket);
+}
+
 // Stuff for converting pix::Format into OpenGL enum values & other flags
 namespace {
 	struct PixFmt {
