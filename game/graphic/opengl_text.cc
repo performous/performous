@@ -22,16 +22,16 @@
 #include <sstream>
 
 void loadFonts() {
-	auto config = std::unique_ptr<FcConfig, decltype(&FcConfigDestroy)>(FcInitLoadConfig(), &FcConfigDestroy);
+	auto fcConfig = std::unique_ptr<FcConfig, decltype(&FcConfigDestroy)>(FcInitLoadConfig(), &FcConfigDestroy);
 	for (fs::path const& font: listFiles("fonts")) {
-		FcBool err = FcConfigAppFontAddFile(config.get(), reinterpret_cast<const FcChar8*>(font.string().c_str()));
+		FcBool err = FcConfigAppFontAddFile(fcConfig.get(), reinterpret_cast<const FcChar8*>(font.string().c_str()));
 		SpdLogger::info(LogSystem::TEXT, fmt::runtime("Loading font={} : {})"), font, err == FcTrue ? "OK" : "Error");
 	}
-	if (!FcConfigBuildFonts(config.get()))
+	if (!FcConfigBuildFonts(fcConfig.get()))
 		throw std::runtime_error("Could not build font database.");
 
-		// FcConfigSetCurrent increments the refcount of config, thus the local handle on config can be deleted safely.
-	FcConfigSetCurrent(config.get());
+		// FcConfigSetCurrent increments the refcount of fcConfig, thus the local handle on fcConfig can be deleted safely.
+	FcConfigSetCurrent(fcConfig.get());
 
 	// This would all be very useless if pango+cairo didn't use the fontconfig+freetype backend:
 
