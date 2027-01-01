@@ -71,7 +71,7 @@ msgstr "Audio"
 #. name: audio
 #: ../data/config/schema.xml:33
 msgid "Configure general audio settings."
-msgstr "Konfiguriere algemeine Audioeinstellungen."
+msgstr "Konfiguriere allgemeine Audioeinstellungen."
 
 #. Paths
 #. Setup song and data paths.
@@ -679,7 +679,7 @@ msgstr "Automatisch"
 #. value: 0
 #: ../data/config/schema.xml:201
 msgid "Force controller A's type"
-msgstr "Erzwinge Typ von Eingabegrät A"
+msgstr "Erzwinge Typ von Eingabegerät A"
 
 #. Force controller A's type
 #. Override autodetection and force the first controller to the given type.
@@ -697,7 +697,7 @@ msgstr "Automatische Erkennung übergehen und immer diesen Typ für das erste Ei
 #. value: 0
 #: ../data/config/schema.xml:209
 msgid "Force controller B's type"
-msgstr "Erzwinge Typ von Eingabegrät B"
+msgstr "Erzwinge Typ von Eingabegerät B"
 
 #. Force controller B's type
 #. Override autodetection and force the second controller to the given type.
@@ -715,7 +715,7 @@ msgstr "Automatische Erkennung übergehen und immer diesen Typ für das zweite E
 #. value: 0
 #: ../data/config/schema.xml:217
 msgid "Force controller C's type"
-msgstr "Erzwinge Typ von Eingabegrät C"
+msgstr "Erzwinge Typ von Eingabegerät C"
 
 #. Force controller C's type
 #. Override autodetection and force the third controller to the given type.
@@ -733,7 +733,7 @@ msgstr "Automatische Erkennung übergehen und immer diesen Typ für das dritte E
 #. value: 0
 #: ../data/config/schema.xml:225
 msgid "Force controller D's type"
-msgstr "Erzwinge Typ von Eingabegrät D"
+msgstr "Erzwinge Typ von Eingabegerät D"
 
 #. Force controller D's type
 #. Override autodetection and force the fourth controller to the given type.
@@ -774,7 +774,7 @@ msgstr "MIDI Eingabegerät"
 #. type: string
 #: ../data/config/schema.xml:238
 msgid "Regex for matching the MIDI devices to use. The default is to use all available devices."
-msgstr "Regex, um die zu benutzenden MIDI-Geräte zu wählen. Standardmässig werden alle verfügbaren Geräte benutzt."
+msgstr "Regex, um die zu benutzenden MIDI-Geräte auszuwählen. Standardmäßig werden alle verfügbaren Geräte benutzt."
 
 #. Word Collation
 #. Words that should be ignored when sorting.
@@ -912,7 +912,7 @@ msgstr "Vollbildmodus"
 #. value: false
 #: ../data/config/schema.xml:305
 msgid "Enable fullscreen mode on startup."
-msgstr "Aktivere Vollbild beim Start."
+msgstr "Aktiviere den Vollbildmodus beim Start."
 
 #. Stereoscopic 3D
 #. Enable 3D rendering of Performous.
@@ -1077,7 +1077,7 @@ msgstr "SVG Grafikqualität"
 #. value: 1.5
 #: ../data/config/schema.xml:343
 msgid "Larger numbers cause vector graphics to be rendered in higher resolution. Decrease this to make navigating in menus faster."
-msgstr "Bei Hohen Werten rendert Performous Vektorgraphiken in höherer Auflösung. Niedrigere Werte ermöglichen eine schnellere Navigation in den Menüs."
+msgstr "Bei hohen Werten rendert Performous Vektorgraphiken in höherer Auflösung. Niedrigere Werte ermöglichen eine schnellere Navigation in den Menüs."
 
 #. Text quality
 #. Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster.
@@ -2080,7 +2080,7 @@ msgstr "Song konnte nicht nach unter bewegt werden!"
 
 #: ../game/requesthandler.cc:460
 msgid "Successfully added song to the playlist."
-msgstr "Song in Abspielliste aufgnommen."
+msgstr "Song zur Abspielliste hinzugefügt."
 
 #: ../game/requesthandler.cc:461
 msgid "Failed adding song to the playlist!"
@@ -2244,7 +2244,7 @@ msgstr "Füge dieses Verzeichnis hinzu"
 
 #: ../game/screen_paths.cc:89
 msgid "Add current folder to song folders"
-msgstr "Akuelles Verzeichnis zu Song-Verzeichnissen hinzufügen"
+msgstr "Aktuelles Verzeichnis zu den Song-Verzeichnissen hinzufügen"
 
 #: ../game/screen_paths.cc:97
 msgid ".."
