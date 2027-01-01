@@ -1,7 +1,7 @@
 #include "common.hh"
 
 #include "attachedpicture.hh"
-#include "image.hh"
+#include "game/graphic/image.hh"
 #include "song.hh"
 #include "songparserutil.hh"
 

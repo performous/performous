@@ -1,6 +1,6 @@
 #include "texture.hh"
 
-#include ../attachedpicture.hh"
+#include "../attachedpicture.hh"
 #include "../configuration.hh"
 #include "../game.hh"
 #include "video_driver.hh"
