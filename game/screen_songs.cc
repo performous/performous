@@ -298,8 +298,6 @@ void ScreenSongs::drawMultimedia() {
 				tiledDim.middle().center().fitOutside();
 				m_songbg->draw(window, tiledDim, TexCoords(static_cast<float>(x), 0.0f, static_cast<float>(x + 5.0), 5.0f));
 			}
-			SpdLogger::warn(LogSystem::IMAGE, "drawMultimedia() -- theme->bg.dimensions={}, m_songbg_default->dimensions={}, m_songbg->dimensions={}, theme->song.dimensions={}", theme->bg.dimensions, m_songbg_default->dimensions, m_songbg->dimensions, theme->song.dimensions);
-
 		}
 		if (m_video.get()) {
 			m_video->renderBackdrop(window);  // Black out the background in letterbox gaps
