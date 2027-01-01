@@ -88,7 +88,7 @@ TextureLoader::~TextureLoader() { gTextureLoader.reset(); }
 
 void updateTextures() { gTextureLoader->apply(); }
 
-Texture::Texture(fs::path const& filename, Use use) : _file(filename) {
+Texture::Texture(fs::path const& filename, Use use) {
 	// Temporarily add empty placeholder texture
 	Bitmap bitmap;
 	bitmap.fmt = pix::Format::RGB;

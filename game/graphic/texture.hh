@@ -173,6 +173,5 @@ private:
 	float m_height = 0.f;
 	float m_renderScale = 1.f;
 	bool m_premultiplied = true;
-	std::string _file;
 	TextureLoader::Ticket m_loadTicket = 0;  ///< The TextureLoader job loading this texture's file (0 if none)
 };
