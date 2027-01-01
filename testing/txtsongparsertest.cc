@@ -201,11 +201,59 @@ TEST(UnitTest_TxtSongParser, invalid_bpm_lines_throw) {
 }
 
 TEST(UnitTest_TxtSongParser, player_lines_choose_the_track) {
-	EXPECT_EQ("[Both singers 5..8] :0.000-0.500/5/5'one' :1.000-1.500/6/6'two' :2.000-1.500/7/7'both' -1.500-1.500/0/0'' :2.000-2.500/7/7'both' :3.000-3.500/8/8'one' [Duet singer 6..6] :1.000-1.500/6/6'two' :2.000-2.500/7/7'both' [Vocals 5..8] :0.000-0.500/5/5'one' :2.000-2.500/7/7'both' :3.000-3.500/8/8'one' bpms: 0@0.000+0.2500", loadNotes("P1\n: 0 2 5 one\nP 2\n: 4 2 6 two\nP3\n: 8 2 7 both\nP 1\n: 12 2 8 one\nE\n"));
+	EXPECT_EQ("[Both singers 5..8] :0.000-0.500/5/5'one' :1.000-1.500/6/6'two' :2.000-2.500/7/7'both' :3.000-3.500/8/8'one' [Duet singer 6..6] :1.000-1.500/6/6'two' :2.000-2.500/7/7'both' [Vocals 5..8] :0.000-0.500/5/5'one' :2.000-2.500/7/7'both' :3.000-3.500/8/8'one' bpms: 0@0.000+0.2500", loadNotes("P1\n: 0 2 5 one\nP 2\n: 4 2 6 two\nP3\n: 8 2 7 both\nP 1\n: 12 2 8 one\nE\n"));
 }
 
 TEST(UnitTest_TxtSongParser, each_player_line_starts_its_timing_again) {
-	EXPECT_EQ("[Both singers 5..6] :0.000-0.500/6/6'two' :2.000-2.500/5/5'one' [Duet singer 6..6] :0.000-0.500/6/6'two' [Vocals 5..5] :2.000-2.500/5/5'one' bpms: 0@0.000+0.2500", loadNotes("P1\n: 8 2 5 one\nP2\n: 0 2 6 two\nE\n"));
+	EXPECT_EQ("[Both singers 5..6] :0.000-0.500/6/6'two' -0.500-0.500/0/0'' :2.000-2.500/5/5'one' [Duet singer 6..6] :0.000-0.500/6/6'two' [Vocals 5..5] :2.000-2.500/5/5'one' bpms: 0@0.000+0.2500", loadNotes("P1\n: 8 2 5 one\nP2\n: 0 2 6 two\nE\n"));
+}
+
+// The merged track of a duet: both parts in one, with what the second singer sings over the first shortened or discarded
+namespace {
+	std::string mergedDuet(std::string const& notes) {
+		Song song = makeSongWithAudio("notes.mp3");
+		TxtSongParser(NOTES_TEST_HEADER + notes).parse(song);
+		TxtSongParser(NOTES_TEST_HEADER + notes).parse(song);
+		std::string out;
+		for (auto const& n: song.getVocalTrack(SongParserUtil::DUET_BOTH).notes) {
+			// In beats of 0.25 s
+			if (n.type == Note::Type::SLEEP) out += "| ";
+			else out += fmt::format("{}[{:g}-{:g}] ", n.syllable, n.begin * 4.0, n.end * 4.0);
+		}
+		return out;
+	}
+}
+
+TEST(UnitTest_TxtSongParser, merged_duet_keeps_the_lines_of_singers_who_take_turns) {
+	EXPECT_EQ("a[0-2] b[2-4] | c[8-10] d[10-12] | e[16-18] ", mergedDuet("P1\n: 0 2 5 a\n: 2 2 5 b\n- 5\n: 16 2 5 e\nP2\n: 8 2 6 c\n: 10 2 6 d\nE\n"));
+}
+
+TEST(UnitTest_TxtSongParser, merged_duet_has_the_lines_sung_by_both_once) {
+	EXPECT_EQ("a[0-2] b[2-4] | c[8-10] ", mergedDuet("P1\n: 0 2 5 a\n: 2 2 5 b\n- 5\n: 8 2 5 c\nP2\n: 0 2 5 a\n: 2 2 5 b\n- 5\n: 8 2 5 c\nE\n"));
+}
+
+TEST(UnitTest_TxtSongParser, merged_duet_discards_a_line_sung_over_the_lead) {
+	// The same words slightly earlier, as a choir often has them: its first note alone is free, but makes no line
+	EXPECT_EQ("a[2-4] b[4-6] c[6-8] ", mergedDuet("P1\n: 2 2 5 a\n: 4 2 5 b\n: 6 2 5 c\nP2\n: 0 2 9 a\n: 3 2 9 b\n: 5 2 9 c\nE\n"));
+}
+
+TEST(UnitTest_TxtSongParser, merged_duet_shortens_the_notes_that_overlap_the_edge_of_a_line) {
+	// The second singer starts before the lead is done, and is not done when the lead starts again
+	EXPECT_EQ("a[0-4] | b[4-7] c[8-12] | d[12-14] ", mergedDuet("P1\n: 0 4 5 a\n- 4\n: 12 2 5 d\nP2\n: 3 4 6 b\n: 8 5 6 c\nE\n"));
+}
+
+TEST(UnitTest_TxtSongParser, merged_duet_discards_only_the_overlapping_notes_of_a_mostly_free_line) {
+	EXPECT_EQ("a[0-2] b[2-4] c[4-6] | d[7-9] e[9-11] ", mergedDuet("P1\n: 7 2 5 d\n: 9 2 5 e\nP2\n: 0 2 6 a\n: 2 2 6 b\n: 4 2 6 c\n: 7 2 6 x\nE\n"));
+}
+
+TEST(UnitTest_TxtSongParser, merged_duet_does_not_double_words_sung_slightly_out_of_step) {
+	// The second b fits in the pause before the lead's, but is the same word
+	EXPECT_EQ("a[0-2] b[6-8] c[8-10] ", mergedDuet("P1\n: 0 2 5 a\n: 6 2 5 b\n: 8 2 5 c\nP2\n: 0 2 5 a\n: 3 2 5 b\n: 8 2 5 c\nE\n"));
+}
+
+TEST(UnitTest_TxtSongParser, merged_duet_puts_an_echo_in_a_pause_of_the_line) {
+	EXPECT_EQ("hey[0-2] hey[3-5] you[6-8] ", mergedDuet("P1\n: 0 2 5 hey\n: 6 2 5 you\nP2\n: 3 2 6 hey\nE\n"));
+	EXPECT_EQ("a[0-2] echo[3-5] b[6-8] | c[10-12] ", mergedDuet("P1\n: 0 2 5 a\n: 6 2 5 b\n- 8\n: 10 2 5 c\nP2\n: 3 2 6 echo\nE\n"));
 }
 
 TEST(UnitTest_TxtSongParser, invalid_player_lines_throw) {
