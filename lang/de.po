@@ -103,7 +103,7 @@ msgstr "Aus"
 #. value: 0
 #: ../data/config/schema.xml:45
 msgid "On - normal text"
-msgstr "Ein - normaler Text"
+msgstr "An - normaler Text"
 
 #. Karaoke mode
 #. Hide pitch wave, notes and scoring.
@@ -112,7 +112,7 @@ msgstr "Ein - normaler Text"
 #. value: 0
 #: ../data/config/schema.xml:46
 msgid "On - centered text"
-msgstr "Ein - zentrierter Text"
+msgstr "An - zentrierter Text"
 
 #. Karaoke mode
 #. Hide pitch wave, notes and scoring.
@@ -211,7 +211,7 @@ msgstr "Western-Modus"
 #. value: 0
 #: ../data/config/schema.xml:68
 msgid "Asian mode"
-msgstr "Asien-Modus"
+msgstr "Asiatischer Modus"
 
 #. Lyric highlight style
 #. Hide pitch wave, notes and scoring.
@@ -846,7 +846,7 @@ msgstr "Höhe des Fensters."
 #. hidden: true
 #: ../data/config/schema.xml:289
 msgid "X-Position of the window"
-msgstr "Breite des Fensters"
+msgstr "X-Position des Fensters"
 
 #. X-Position of the window
 #. The X-Position of the window.
@@ -856,7 +856,7 @@ msgstr "Breite des Fensters"
 #. hidden: true
 #: ../data/config/schema.xml:290
 msgid "The X-Position of the window."
-msgstr "Breite des Fensters."
+msgstr "Die X-Position des Fensters."
 
 #. Y-Position of the window
 #. The Y-Position of the window.
@@ -866,7 +866,7 @@ msgstr "Breite des Fensters."
 #. hidden: true
 #: ../data/config/schema.xml:296
 msgid "Y-Position of the window"
-msgstr "Höhe des Fensters"
+msgstr "Y-Position des Fensters"
 
 #. Y-Position of the window
 #. The Y-Position of the window.
@@ -876,7 +876,7 @@ msgstr "Höhe des Fensters"
 #. hidden: true
 #: ../data/config/schema.xml:297
 msgid "The Y-Position of the window."
-msgstr "Höhe des Fensters."
+msgstr "Die Y-Position des Fensters."
 
 #. High DPI Graphics
 #. Enable High-DPI (Retina) graphics when supported; requires restart.
@@ -999,7 +999,7 @@ msgstr "Stereo3D-Trennung"
 #. value: 50
 #: ../data/config/schema.xml:324
 msgid "The strength of the effect. Experiment with different settings for best results."
-msgstr "Die Stärke des 3D-Effektes. Experimentiere mit verschiedenen Werten, um die beste Einstellung zu finden."
+msgstr "Die Stärke des 3D-Effekts. Experimentiere mit verschiedenen Werten, um die beste Einstellung zu finden."
 
 #. Video playback
 #. Allows completely disabling background videos. It is recommended to leave this enabled as Performous will still smoothly fade out the video if your computer is not fast enough.
@@ -1053,7 +1053,7 @@ msgstr "Webcam ID"
 #. value: 0
 #: ../data/config/schema.xml:337
 msgid "Use 0 to autodetect or a number starting from 1 to choose specific device."
-msgstr "Benutze 0 für Autoerkennung oder wähle eine Zahl für ein spezielles Geräte."
+msgstr "Benutze 0 zur automatischen Erkennung oder wähle eine Zahl größer 0 für ein bestimmtes Gerät."
 
 #. Text quality
 #. Larger numbers cause text to be rendered in higher resolution. Decrease this to make everything a little faster.
@@ -1146,7 +1146,7 @@ msgstr "Die Audioengine nutzt diesen Wert für die gewünschte Latenz im Spiel. 
 #. value: 1337
 #: ../data/config/schema.xml:368
 msgid "Audio Backend"
-msgstr "Audiogeräte"
+msgstr "Audiobackend"
 
 #. Audio Backend
 #. Configure which audio backend to use; not all backends will be supported on all platforms.
@@ -1467,7 +1467,7 @@ msgstr "Gesangspur ausschalten"
 #. value: false
 #: ../data/config/schema.xml:466
 msgid "Mute the vocals track if a vocals.ogg is found."
-msgstr "Mute den Gesangsspur, wenn vocals.ogg vorhanden ist."
+msgstr "Schalte die Gesangspur aus, wenn vocals.ogg vorhanden ist."
 
 #. Normalize loudness of songs
 #. Use "Replay Gain" volume information from each song file to even-out the playback volume.
@@ -2072,11 +2072,11 @@ msgstr "Song konnte nicht nach oben bewegt werden!"
 
 #: ../game/requesthandler.cc:458
 msgid "Successfully moved song down."
-msgstr "Song erfolgreich nach unter bewegt."
+msgstr "Song erfolgreich nach unten verschoben."
 
 #: ../game/requesthandler.cc:459
 msgid "Failed moving song down!"
-msgstr "Song konnte nicht nach unter bewegt werden!"
+msgstr "Song konnte nicht nach unten verschoben werden!"
 
 #: ../game/requesthandler.cc:460
 msgid "Successfully added song to the playlist."
@@ -2096,7 +2096,7 @@ msgstr "Fehlerhaft"
 
 #: ../game/scorewindow.cc:45
 msgid "No player!"
-msgstr "Keine Spieler!"
+msgstr "Kein Spieler!"
 
 #: ../game/scorewindow.cc:53
 msgid "Hit singer"
@@ -2172,7 +2172,7 @@ msgstr "Einige Geräte konnten nicht geöffnet werden!"
 
 #: ../game/screen_intro.cc:30
 msgid "No playback devices could be used.\n"
-msgstr "Kann keine Wiedergabegeräte benutzen.\n"
+msgstr "Es konnten keine Wiedergabegeräte verwendet werden.\n"
 
 #: ../game/screen_intro.cc:31
 msgid ""
@@ -2482,7 +2482,7 @@ msgstr " Bitte Warte auf die Bewertung!"
 
 #: ../game/screen_sing.cc:641
 msgid "   Prepare for the next song!"
-msgstr "   Warte auf den nächsten Song!"
+msgstr "   Bereite dich auf das nächste Lied vor!"
 
 #: ../game/screen_sing.cc:653
 msgid "   Choose your next song!"
