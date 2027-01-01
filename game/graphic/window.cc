@@ -456,13 +456,13 @@ void Window::view(unsigned num) {
 		if (nativeW == 1280 && nativeH == 1470) {  // HDMI 720p 3D mode
 			glViewportIndexedf(1, 0, 750, 1280, 720);
 			glViewportIndexedf(2, 0, 0, 1280, 720);
-			Window::s_width = 1280;
-			Window::s_height = 720;
+			Window::s_width = 1280.f;
+			Window::s_height = 720.f;
 		} else if (nativeW == 1920 && nativeH == 2205) {  // HDMI 1080p 3D mode
 			glViewportIndexedf(1, 0, 1125, 1920, 1080);
 			glViewportIndexedf(2, 0, 0, 1920, 1080);
-			Window::s_width = 1920;
-			Window::s_height = 1080;
+			Window::s_width = 1920.f;
+			Window::s_height = 1080.f;
 		} else {  // Regular top/bottom 3d
 			glViewportIndexedf(1, 0, vh / 2, vw, vh / 2);  // Top half of the drawable area
 			glViewportIndexedf(2, 0, 0, vw, vh / 2);  // Bottom half of the drawable area
@@ -561,8 +561,8 @@ void Window::resize() {
 	else {
 		SDL_GL_GetDrawableSize(screen.get(), &nativeW, &nativeH);
 	}
-	Window::s_width = nativeW;
-	Window::s_height = nativeH;
+	Window::s_width = static_cast<float>(nativeW);
+	Window::s_height = static_cast<float>(nativeH);
 	if (w > 0 && h > 0) {
 		s_hiDPIScale.store(static_cast<float>(nativeH) / static_cast<float>(h), std::memory_order_relaxed);
 	}
