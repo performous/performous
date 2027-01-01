@@ -307,14 +307,14 @@ std::vector<std::string> Song::getVocalTrackNames() const {
 	return result;
 }
 
-void Song::setTitle(std::string const& title) {
-	this->title = title;
+void Song::setTitle(std::string const& newTitle) {
+	this->title = newTitle;
 
 	collateUpdate();
 }
 
-void Song::setArtist(std::string const& artist) {
-	this->artist = artist;
+void Song::setArtist(std::string const& newArtist) {
+	this->artist = newArtist;
 
 	collateUpdate();
 }
@@ -323,6 +323,6 @@ Song::Year Song::getYear() const {
 	return static_cast<Year>(year);
 }
 
-void Song::setYear(Year year) {
-	this->year = static_cast<int>(year);
+void Song::setYear(Year newYear) {
+	this->year = static_cast<int>(newYear);
 }

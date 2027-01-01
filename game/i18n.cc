@@ -34,7 +34,7 @@ void TranslationEngine::initializeAllLanguages() {
 		SpdLogger::debug(LogSystem::I18N, "Add locale path={}", path);
 		m_gen.add_messages_path(path);
 	}
-        
+
 	m_gen.add_messages_domain(m_package);
 	m_gen.locale_cache_enabled(true);
 
@@ -84,12 +84,12 @@ void TranslationEngine::setLanguage(const std::string& language, bool fromSettin
 	icu::RuleBasedCollator* sort;
 
 	error.reset();
-	search = dynamic_cast<icu::RuleBasedCollator*>(icu::RuleBasedCollator::createInstance(searchLocale, error));
+	search = dynamic_cast<icu::RuleBasedCollator*>(icu::Collator::createInstance(searchLocale, error));
 	if (!search || error.isFailure()) throw std::runtime_error("Unable to create search collator. error: " + std::to_string(error.get()) + ": " + error.errorName());
 
 	error.reset();
-	sort = dynamic_cast<icu::RuleBasedCollator*>(icu::RuleBasedCollator::createInstance(sortLocale, error));
-	if (!sort || error.isFailure()) throw std::runtime_error("Unable to create search collator. error: " + 
+	sort = dynamic_cast<icu::RuleBasedCollator*>(icu::Collator::createInstance(sortLocale, error));
+	if (!sort || error.isFailure()) throw std::runtime_error("Unable to create search collator. error: " +
 std::to_string(error.get()) + ": " + error.errorName());
 
 	UnicodeUtil::m_searchCollator.reset(search);
@@ -130,8 +130,8 @@ std::string TranslationEngine::getLanguageByKey(const std::string& languageKey) 
 	return allLanguages.at(languageKey);
 }
 
-std::pair<std::string, std::string> const& TranslationEngine::getCurrentLanguage() { 
-	return TranslationEngine::m_currentLanguage; 
+std::pair<std::string, std::string> const& TranslationEngine::getCurrentLanguage() {
+	return TranslationEngine::m_currentLanguage;
 }
 
 std::string TranslationEngine::getCurrentLanguageCode() {
@@ -173,19 +173,19 @@ std::map<std::string, std::string> TranslationEngine::GetAllLanguages(bool refre
 
 std::vector<std::string> TranslationEngine::getLocalePaths() {
 	auto paths = std::vector<std::string>{ ".", "./lang" };
-        
+
 	auto const* root = getenv("PERFORMOUS_ROOT");
-        
+
 	if(root) {
 		paths.emplace_back(root);
 		paths.emplace_back(root + std::string{"/lang"});
 	}
-        
+
 	auto const path = PathCache::getLocaleDir().string();
-        
+
 	if(!path.empty())
 		paths.emplace_back(path);
-        
+
 	return paths;
 }
 
