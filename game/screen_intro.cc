@@ -127,7 +127,7 @@ void ScreenIntro::draw_menu_options() {
 			// Draw the text, dim if option not available
 			{
 				ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
-				theme->option_selected.dimensions.left(x).fixedHeight(optHeight).center(start_y + static_cast<float>(ii*(optSpacing)));
+				theme->option_selected.dimensions.left(x).fixedHeight(optHeight).center(start_y + static_cast<float>(ii)*optSpacing);
 				theme->option_selected.draw(window, _(opt.getName()));
 			}
 			wcounter = std::max<XScreenPos>(wcounter, theme->option_selected.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
