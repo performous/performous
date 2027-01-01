@@ -6,6 +6,7 @@
 #include <fmt/format.h>
 
 #include <string>
+#include <string_view>
 
 
 /// class for geometry stuff
@@ -85,7 +86,7 @@ class Dimensions {
 	XScreenPos screenX() const;
 	YScreenPos screenY() const;
 
-	friend struct fmt::formatter<class Dimensions>;
+	friend struct fmt::formatter<Dimensions>;
   private:
 	enum class SizeMode {
 		NONE,
@@ -123,9 +124,10 @@ struct ScreenSize {
 };
 
 template <>
-struct fmt::formatter<class Dimensions> : fmt::formatter<std::string> {
-	auto format(Dimensions dim, format_context &ctx) const -> decltype(ctx.out()) {
-		std::string xAnchor, yAnchor, screenXAnchor, screenYAnchor, sizeMode;
+struct fmt::formatter<Dimensions> : fmt::formatter<std::string_view> {
+	template <typename FormatContext>
+	auto format(Dimensions const& dim, FormatContext& ctx) const {
+		std::string_view xAnchor, yAnchor, screenXAnchor, screenYAnchor, sizeMode;
 		switch (dim.m_xAnchor) {
 		case Dimensions::XAnchor::MIDDLE:
 			xAnchor = "MIDDLE";
@@ -190,31 +192,34 @@ struct fmt::formatter<class Dimensions> : fmt::formatter<std::string> {
 			sizeMode = "FIT_OUTSIDE";
 			break;
 		}
-		return format_to(ctx.out(),
-			"Dimensions:\n"
-			"{16}m_x: {0}, m_y: {1}\n"
-			"{16}x1: {2}, x2: {3}, xc: {4}\n"
-			"{16}y1: {5}, y2: {6}, yc: {7}\n"
-			"{16}w: {8}, h: {9}, ar: {10}, SizeMode: {11}\n"
-			"{16}XAnchor: {12}, YAnchor: {13}\n"
-			"{16}screenXAnchor: {14}, screenYAnchor: {15}",
-			dim.m_x,
-			dim.m_y,
-			dim.x1(),
-			dim.x2(),
-			dim.xc(),
-			dim.y1(),
-			dim.y2(),
-			dim.yc(),
-			dim.w(),
-			dim.h(),
-			dim.ar(),
-			sizeMode,
-			xAnchor,
-			yAnchor,
-			screenXAnchor,
-			screenYAnchor,
-			SpdLogger::newLineDec
+		return fmt::formatter<std::string_view>::format(
+			fmt::format(
+				"Dimensions:\n"
+				"{16}m_x: {0}, m_y: {1}\n"
+				"{16}x1: {2}, x2: {3}, xc: {4}\n"
+				"{16}y1: {5}, y2: {6}, yc: {7}\n"
+				"{16}w: {8}, h: {9}, ar: {10}, SizeMode: {11}\n"
+				"{16}XAnchor: {12}, YAnchor: {13}\n"
+				"{16}screenXAnchor: {14}, screenYAnchor: {15}",
+				dim.m_x,
+				dim.m_y,
+				dim.x1(),
+				dim.x2(),
+				dim.xc(),
+				dim.y1(),
+				dim.y2(),
+				dim.yc(),
+				dim.w(),
+				dim.h(),
+				dim.ar(),
+				sizeMode,
+				xAnchor,
+				yAnchor,
+				screenXAnchor,
+				screenYAnchor,
+				SpdLogger::newLineDec
+			),
+			ctx
 		);
 	}
 };

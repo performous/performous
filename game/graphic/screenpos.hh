@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <string>
+#include <string_view>
 #include <type_traits>
 
 
@@ -91,10 +92,7 @@ struct ScreenPos {
 	template <typename T, std::enable_if_t<screenpos_detail::is_scalar_v<T>, int> = 0>
 	friend constexpr ScreenPos operator/(ScreenPos lhs, T rhs) noexcept {
 		return ScreenPos(static_cast<float>(lhs.m_value / rhs));
-	}
-	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, int> = 0>
-	friend float operator/(T, ScreenPos) = delete;
-	
+	}	
 	/// Same-axis ratio returns a dimensionless float
 	friend constexpr float operator/(ScreenPos lhs, ScreenPos rhs) noexcept {
 		return lhs.m_value / rhs.m_value;
@@ -153,12 +151,19 @@ struct ScreenPos {
 	float m_value = 0.0f;
 };
 
+template <typename T, CoordAxis Axis, std::enable_if_t<std::is_arithmetic_v<T>, int> = 0>
+float operator/(T, ScreenPos<Axis>) = delete;
+
 using XScreenPos = ScreenPos<CoordAxis::HORIZONTAL>;
 using YScreenPos = ScreenPos<CoordAxis::VERTICAL>;
 
 template<CoordAxis Axis>
-struct fmt::formatter<ScreenPos<Axis>> : fmt::formatter<std::string> {
-	auto format(ScreenPos<Axis> coord, format_context &ctx) const -> decltype(ctx.out()) {
-		return format_to(ctx.out(), "{:.5f}(raw: {:.5f})", coord.adjustedValue(), coord.rawValue());
+struct fmt::formatter<ScreenPos<Axis>> : fmt::formatter<std::string_view> {
+	template <typename FormatContext>
+	auto format(ScreenPos<Axis> const& coord, FormatContext& ctx) const {
+		return fmt::formatter<std::string_view>::format(
+			fmt::format("{:.5f}(raw: {:.5f})", coord.adjustedValue(), coord.rawValue()),
+			ctx
+		);
 	}
 };
