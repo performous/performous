@@ -29,7 +29,7 @@ msgstr "Spiel"
 #. name: game
 #: ../data/config/schema.xml:20
 msgid "Gameplay related options."
-msgstr "Einstellung, die das Spiel selbst betreffen."
+msgstr "Einstellungen, die das Spiel betreffen."
 
 #. Graphic
 #. Configure rendering and video settings.
@@ -130,7 +130,7 @@ msgstr "Karaoke-Modus"
 #. value: 0
 #: ../data/config/schema.xml:71
 msgid "Hide pitch wave, notes and scoring."
-msgstr "Verstecke Tonhöhen-Welle, Noten und Punkte."
+msgstr "Verstecke Tonhöhenkurve, Noten und Punkte."
 
 #. Difficulty
 #. Game difficulty.
@@ -220,7 +220,7 @@ msgstr "Asiatischer Modus"
 #. value: 0
 #: ../data/config/schema.xml:70
 msgid "Lyric highlight style"
-msgstr "Liedtext-Anzeige-Stil"
+msgstr "Stil der Liedtext-Hervorhebung"
 
 #. Autoplay
 #. Keep playing random songs after the playlist is empty.
@@ -256,7 +256,7 @@ msgstr "Tonhöhe"
 #. value: true
 #: ../data/config/schema.xml:79
 msgid "Enable singing pitch display (when not in karaoke mode)."
-msgstr "Aktiviere Tonhöhen-Welle (wenn nicht im Karaoke-Modus)."
+msgstr "Aktiviere die Tonhöhenanzeige (wenn nicht im Karaoke-Modus)."
 
 #. Theme
 #. Name of the theme to use.
@@ -355,7 +355,7 @@ msgstr "Wie viele Highscores für jedes Lied, jede Spur und jeden Schwierigkeits
 #. value: 5
 #: ../data/config/schema.xml:110
 msgid "High-score timeout"
-msgstr "Anzeigedauer Punktestand"
+msgstr "Anzeigedauer der Punktestände"
 
 #. High-score timeout
 #. How long the high-scores screen will wait for input before going to the next song.
@@ -382,7 +382,7 @@ msgstr "Sprache"
 #. value: 1337
 #: ../data/config/schema.xml:119
 msgid "Language to show Performous in"
-msgstr "Sprache zum Anzeigen Performous in"
+msgstr "Sprache, in der Performous angezeigt wird"
 
 #. Date time format
 #. Define how date time should be displayed.
@@ -400,7 +400,7 @@ msgstr "Datum-Zeit-Format"
 #. value: %c
 #: ../data/config/schema.xml:137
 msgid "Define how date time should be displayed."
-msgstr "Definiere, wie die Anzeige von Datum-Zeit-Angaben formatiert werden sollen."
+msgstr "Definiere, wie Datum und Uhrzeit angezeigt werden sollen."
 
 #. Webserver access
 #. Define if you want to control performous remotely with web interface (requires restart).
@@ -472,7 +472,7 @@ msgstr "Unterscheidet Groß- und Kleinschreibung bei der Sortierung."
 #. value: 8000
 #: ../data/config/schema.xml:155
 msgid "Webserver port"
-msgstr "Port des Webserver"
+msgstr "Port des Webservers"
 
 #. Webserver port
 #. Port to use for the webserver. Choose one that is not used by other applications.
@@ -481,7 +481,7 @@ msgstr "Port des Webserver"
 #. value: 8000
 #: ../data/config/schema.xml:156
 msgid "Port to use for the webserver. Choose one that is not used by other applications."
-msgstr "Port zur Verwendung für Webserver. Wählen Sie eine aus die nicht von anderen Programs verwendet wird."
+msgstr "Port für den Webserver. Wähle einen Port, der nicht von anderen Anwendungen verwendet wird."
 
 #. Webserver fallback port
 #. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
@@ -490,7 +490,7 @@ msgstr "Port zur Verwendung für Webserver. Wählen Sie eine aus die nicht von a
 #. value: 8001
 #: ../data/config/schema.xml:161
 msgid "Webserver fallback port"
-msgstr "Fallback-Port des Webserver"
+msgstr "Ausweichport des Webservers"
 
 #. Webserver fallback port
 #. Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.
@@ -499,7 +499,7 @@ msgstr "Fallback-Port des Webserver"
 #. value: 8001
 #: ../data/config/schema.xml:162
 msgid "Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications."
-msgstr "Fallback-Port des Webserver welches verwendet kann werden wenn die normales Webserver port schon verwendet ist."
+msgstr "Ausweichport, der verwendet wird, wenn der normale Webserver-Port bereits belegt ist."
 
 #. Notegraph Scaling
 #. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
@@ -517,7 +517,7 @@ msgstr "Dynamisch"
 #. value: 0
 #: ../data/config/schema.xml:167
 msgid "Fixed"
-msgstr "Fix"
+msgstr "Fest"
 
 #. Notegraph Scaling
 #. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
@@ -758,7 +758,7 @@ msgstr "Eingabegeräte konfigurieren"
 #. type: string_list
 #: ../data/config/schema.xml:234
 msgid "Force joystick to some kind of instrument."
-msgstr "Erzwinge Eingabegerät als spezielles Instrument."
+msgstr "Ordne das Eingabegerät einem bestimmten Instrumenttyp zu."
 
 #. Hardware MIDI input device
 #. Regex for matching the MIDI devices to use. The default is to use all available devices.
@@ -766,7 +766,7 @@ msgstr "Erzwinge Eingabegerät als spezielles Instrument."
 #. type: string
 #: ../data/config/schema.xml:237
 msgid "Hardware MIDI input device"
-msgstr "MIDI Eingabegerät"
+msgstr "Hardware-MIDI-Eingabegerät"
 
 #. Hardware MIDI input device
 #. Regex for matching the MIDI devices to use. The default is to use all available devices.
@@ -894,7 +894,7 @@ msgstr "Grafik mit hoher DPI"
 #. value: true
 #: ../data/config/schema.xml:301
 msgid "Enable High-DPI (Retina) graphics when supported; requires restart."
-msgstr "Aktivieren Sie Grafik mit hoher DPI (Retina) wenn diese unterstützt werden; Erfordert einen Neustart."
+msgstr "Aktiviere die Grafik mit hoher DPI (Retina), wenn sie unterstützt wird; erfordert einen Neustart."
 
 #. Fullscreen mode
 #. Enable fullscreen mode on startup.
@@ -1017,7 +1017,7 @@ msgstr "Video-Wiedergabe"
 #. value: true
 #: ../data/config/schema.xml:328
 msgid "Allows completely disabling background videos. It is recommended to leave this enabled as Performous will still smoothly fade out the video if your computer is not fast enough."
-msgstr "Erlaubt es Hintergrundvideos komplett zu deaktivieren. Es ist empfehlenswert dies Option aktiviert zu lassen - Performous wird das Video trotzdem flüssig ausblenden, wenn dein Computer nicht schnell genug ist."
+msgstr "Erlaubt es, Hintergrundvideos komplett zu deaktivieren. Es ist empfehlenswert, diese Option aktiviert zu lassen – Performous wird das Video trotzdem flüssig ausblenden, wenn dein Computer nicht schnell genug ist."
 
 #. Webcam background
 #. Performous can use webcam as a background video. Disable it if Performous crashes while entering a song.
@@ -1068,7 +1068,7 @@ msgstr "x"
 #. value: 1.5
 #: ../data/config/schema.xml:342
 msgid "SVG quality"
-msgstr "SVG Grafikqualität"
+msgstr "SVG-Grafikqualität"
 
 #. SVG quality
 #. Larger numbers cause vector graphics to be rendered in higher resolution. Decrease this to make navigating in menus faster.
@@ -1137,7 +1137,7 @@ msgstr "Empfohlene Latenz"
 #. value: 0.075
 #: ../data/config/schema.xml:361
 msgid "This is a hint for the audio engine about the desired latency. Set this as low as possible while retaining clear audio playback. Requires restart."
-msgstr "Die Audioengine nutzt diesen Wert für die gewünschte Latenz im Spiel. Diese Wert beeinflusst die Audiowiedergabequalität im Spiel. Bemerkung: So niedrig, wie möglich, so hoch wie nötig - Erfordert einen Neustart."
+msgstr "Die Audioengine nutzt diesen Wert als Hinweis für die gewünschte Latenz. Wähle ihn so niedrig wie möglich, ohne die Audiowiedergabequalität zu beeinträchtigen. Erfordert einen Neustart."
 
 #. Audio Backend
 #. Configure which audio backend to use; not all backends will be supported on all platforms.
@@ -1155,7 +1155,7 @@ msgstr "Audiobackend"
 #. value: 1337
 #: ../data/config/schema.xml:369
 msgid "Configure which audio backend to use; not all backends will be supported on all platforms."
-msgstr "Konfigurieren welches Audio-Back-End verwendet werden soll; Nicht alle Backends werden auf allen Plattformen unterstützt."
+msgstr "Legt fest, welches Audio-Backend verwendet werden soll. Nicht alle Backends werden auf allen Plattformen unterstützt."
 
 #. Audio/video latency
 #. Affects all modes. Use negative value if your display input lag is greater than the sound card output latency, positive values in the opposite case and zero if they are equal. This should be set so that the notes pass the cursor at the same time the audio is heard. Use 'Ctrl + ,' or 'Ctrl + .' to adjust this while performing.
@@ -1440,7 +1440,7 @@ msgstr "Wie stark die Stimmen im Vergleich zur Musik verstärkt werden."
 #. value: false
 #: ../data/config/schema.xml:461
 msgid "Suppress center channel"
-msgstr "Center-Kanal unterdrücken"
+msgstr "Centerkanal unterdrücken"
 
 #. Suppress center channel
 #. Suppress audio of center channel (e.g. vocals).
@@ -1520,7 +1520,7 @@ msgstr "Zeige versteckte Verzeichnisse an"
 #. value: false
 #: ../data/config/schema.xml:480
 msgid "When true the screen 'Paths' will also show hidden folders."
-msgstr "Wenn wahr auch versteckte Ordner anzeigen."
+msgstr "Wenn aktiviert, zeigt der Bildschirm 'Pfade' auch versteckte Ordner an."
 
 #. Default Song folders
 #. Where to recursively look for songs. DATADIR at the beginning means all Performous data folders.
@@ -2024,11 +2024,11 @@ msgstr "Nein"
 
 #: ../game/requesthandler.cc:446 ../game/screen_playlist.cc:365
 msgid "Move up"
-msgstr "Hochschieben"
+msgstr "Nach oben verschieben"
 
 #: ../game/requesthandler.cc:447 ../game/screen_playlist.cc:373
 msgid "Move down"
-msgstr "Runterschieben"
+msgstr "Nach unten verschieben"
 
 #: ../game/requesthandler.cc:448
 msgid "Set position"
@@ -2064,11 +2064,11 @@ msgstr "Song-Position konnte nicht geändert werden!"
 
 #: ../game/requesthandler.cc:456
 msgid "Successfully moved song up."
-msgstr "Song erfolgreich nach oben bewegt."
+msgstr "Song erfolgreich nach oben verschoben."
 
 #: ../game/requesthandler.cc:457
 msgid "Failed moving song up!"
-msgstr "Song konnte nicht nach oben bewegt werden!"
+msgstr "Song konnte nicht nach oben verschoben werden!"
 
 #: ../game/requesthandler.cc:458
 msgid "Successfully moved song down."
@@ -2147,12 +2147,7 @@ msgid ""
 "Saving these settings will override\n"
 "all existing audio device configuration.\n"
 "Your other options changes will be saved too."
-msgstr ""
-"Es scheint als hättest du manuelle Einstellungen,\n"
-"die mit der Benutzeroberfläche inkompatibel sind.\n"
-"Falls du diese Einstellungen speicherst, werden alle\n"
-"existierenden Audio-Geräte-Einstellungen überschrieben.\n"
-"Deine anderen Änderungen werden auch gespeichert."
+msgstr "Es scheint, als hättest du manuelle Einstellungen,\ndie mit der Benutzeroberfläche inkompatibel sind.\nFalls du diese Einstellungen speicherst, werden alle\nexistierenden Audio-Geräte-Einstellungen überschrieben.\nDeine anderen Änderungen werden auch gespeichert."
 
 #: ../game/screen_audiodevices.cc:177
 msgid "- Unassigned -"
@@ -2160,11 +2155,11 @@ msgstr "- Nicht zugeordnet -"
 
 #: ../game/screen_audiodevices.cc:199
 msgid "Use arrow keys to configure. Hit Enter/Start to save and test or Esc/Select to cancel. Ctrl + R to reset defaults"
-msgstr "Benutze Pfeiltasten zum Einstellen. Drücke Enter/Start zum speichern und testen oder Esc/Select zum Abbrechen. Ctrl + R, um auf Standard zurückzusetzen"
+msgstr "Benutze die Pfeiltasten zum Einstellen. Drücke Enter/Start zum Speichern und testen oder Esc/Select zum Abbrechen. Ctrl + R, um auf Standard zurückzusetzen"
 
 #: ../game/screen_audiodevices.cc:204
 msgid "For advanced device configuration, use command line parameter --audio (use --audiohelp for details)."
-msgstr "Für erweiterte Gerätekonfiguration, benutze den Kommandozeilenparameter --audio (benutze --audiohelp für Details)."
+msgstr "Für eine erweiterte Gerätekonfiguration benutze den Kommandozeilenparameter --audio (benutze --audiohelp für Details)."
 
 #: ../game/screen_audiodevices.cc:257
 msgid "Some devices failed to open!"
@@ -2192,7 +2187,7 @@ msgstr "Einstellungen gespeichert."
 
 #: ../game/screen_intro.cc:170
 msgid "Ctrl + S to save, Ctrl + R to reset defaults"
-msgstr "Drücke die Kombinationen Strg + S zum Speichern oder Strg + R um die Standardeinstellung wiederherzustellen"
+msgstr "Drücke die Kombination Strg + S zum Speichern oder Strg + R, um die Standardeinstellung wiederherzustellen"
 
 #: ../game/screen_intro.cc:190
 msgid "Perform"
@@ -2204,7 +2199,7 @@ msgstr "Üben"
 
 #: ../game/screen_intro.cc:191
 msgid "Check your skills or test the microphones."
-msgstr "Teste deine Fähigkeiten - oder das Mikro."
+msgstr "Teste deine Fähigkeiten – oder die Mikrofone."
 
 #: ../game/screen_intro.cc:216
 msgid "Configure"
@@ -2264,11 +2259,11 @@ msgstr "Keine Spieler gefunden!"
 
 #: ../game/screen_players.cc:150
 msgid "Enter a name to create a new player."
-msgstr "Namen eingeben um neuen Spieler zu erstellen."
+msgstr "Namen eingeben, um einen neuen Spieler zu erstellen."
 
 #: ../game/screen_players.cc:152
 msgid "Press enter to create player!"
-msgstr "Enter drücken um einen Spieler zu erstellen!"
+msgstr "Enter drücken, um einen Spieler zu erstellen!"
 
 #: ../game/screen_players.cc:156
 msgid "No players worth mentioning!"
@@ -2289,7 +2284,7 @@ msgstr "Name:"
 
 #: ../game/screen_players.cc:176
 msgid "Type text to filter or create a new player."
-msgstr "Tippen um Spieler herauszufiltern oder einen Neuen zu erstellen."
+msgstr "Tippen, um Spieler zu filtern oder einen neuen zu erstellen."
 
 #: ../game/screen_players.cc:179
 msgid "Search Text:"
@@ -2422,7 +2417,7 @@ msgstr "Normaler Modus"
 
 #: ../game/screen_sing.cc:103
 msgid "Switch between duet and regular singing mode"
-msgstr "Wechsele zwischen Duett und normalem Gesangmodus"
+msgstr "Wechsle zwischen Duett- und normalem Gesangsmodus"
 
 #: ../game/screen_sing.cc:111
 msgid "Change vocal track"
@@ -2466,11 +2461,11 @@ msgstr "Drücke LEER für Schlagzeug!"
 
 #: ../game/screen_sing.cc:358
 msgid "KICK to join!"
-msgstr "KICK um teilzunehmen!"
+msgstr "Drücke KICK, um teilzunehmen!"
 
 #: ../game/screen_sing.cc:631
 msgid "   ENTER to skip instrumental break"
-msgstr " ENTER um Vorbereitung abzubrechen"
+msgstr "   Drücke ENTER, um die instrumentale Pause zu überspringen"
 
 #: ../game/screen_sing.cc:636 ../game/screen_sing.cc:657
 msgid "   Autoplay enabled"
@@ -2478,7 +2473,7 @@ msgstr "   Automatische Wiedergabe aktiviert"
 
 #: ../game/screen_sing.cc:639 ../game/screen_sing.cc:651
 msgid "   Remember to wait for grading!"
-msgstr " Bitte Warte auf die Bewertung!"
+msgstr "   Bitte warte auf die Bewertung!"
 
 #: ../game/screen_sing.cc:641
 msgid "   Prepare for the next song!"
@@ -2510,7 +2505,7 @@ msgstr "Besuche performous.org für freie Lieder"
 
 #: ../game/screen_songs.cc:334
 msgid "<type in to search>"
-msgstr "<für Suche tippen>"
+msgstr "<Zum Suchen tippen>"
 
 #: ../game/screen_songs.cc:334
 msgid "songs"
@@ -2558,7 +2553,7 @@ msgstr "Gitarre"
 
 #: ../game/song.hh:33
 msgid "Coop guitar"
-msgstr "Coop Gitarre"
+msgstr "Coop-Gitarre"
 
 #: ../game/song.hh:33
 msgid "Rhythm guitar"
