@@ -395,7 +395,7 @@ void Window::render(Game &game, std::function<void (void)> drawFunc) {
 	UseTexture use(window, getFBO().getTexture());
 	view(0);  // Viewport for drawable area
 	glDisable(GL_BLEND);
-	auto colorMatrix = glmath::mat4(1.0f);
+	auto colorMatrix = glm::mat4(1.0f);
 	updateStereo(0.0f);  // Disable stereo mode while we composite
 	glerror.check("FBO->FB setup");
 	for (int num = 0; num < 2; ++num) {

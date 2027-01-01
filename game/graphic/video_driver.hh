@@ -8,9 +8,9 @@ float getSeparation();
 glm::mat4 farTransform();
 
 namespace Global {
-	extern glm::mat4 projection;
-	extern glm::mat4 modelview;
-	extern glm::mat4 color;
+	inline auto projection = glm::mat4(1.0f);
+	inline auto modelview = glm::mat4(1.0f);
+	inline auto color = glm::mat4(1.0f);
 }
 
 namespace Constant {

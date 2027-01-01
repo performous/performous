@@ -18,10 +18,6 @@
 
 namespace glmath {
 
-	using dvec4 = glm::highp_dvec4;
-	using mat3 = glm::highp_mat3;
-	using mat4 = glm::highp_mat4;
-
 	namespace detail {
 
 		template <typename T>
@@ -216,10 +212,10 @@ namespace glmath {
 		return (1.0 - blend) * a + blend * b;
 	}
 
-	inline mat4 translate(glm::vec3 const& v) { return glm::translate(mat4(1.0f), v); }
-	inline mat4 scale(glm::vec3 const& v) { return glm::scale(mat4(1.0f), v); }
-	inline mat4 scale(float k) { return glm::scale(mat4(1.0f), glm::vec3(k)); }
-	inline mat4 diagonal(glm::vec4 const& v) { return glm::diagonal4x4(v); }
-	inline mat4 rotate(float rad, glm::vec3 axis) { return glm::rotate(mat4(1.0f), rad, glm::normalize(axis)); }
+	inline glm::mat4 translate(glm::vec3 const& v) { return glm::translate(glm::mat4(1.0f), v); }
+	inline glm::mat4 scale(glm::vec3 const& v) { return glm::scale(glm::mat4(1.0f), v); }
+	inline glm::mat4 scale(float k) { return glm::scale(glm::mat4(1.0f), glm::vec3(k)); }
+	inline glm::mat4 diagonal(glm::vec4 const& v) { return glm::diagonal4x4(v); }
+	inline glm::mat4 rotate(float rad, glm::vec3 axis) { return glm::rotate(glm::mat4(1.0f), rad, glm::normalize(axis)); }
 
 } // namespace glmath

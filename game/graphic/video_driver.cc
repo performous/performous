@@ -17,12 +17,6 @@
 #include <SDL_video.h>
 #include <cstdint>
 
-namespace Global {
-	auto projection = glmath::mat4(1.0f);
-	auto modelview = glmath::mat4(1.0f);
-	auto color = glmath::mat4(1.0f);
-}
-
 float getSeparation() {
 	return config["graphic/stereo3d"].b() ? 0.001f * config["graphic/stereo3dseparation"].f() : 0.0f;
 }
