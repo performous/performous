@@ -499,7 +499,7 @@ msgstr "Ausweichport des Webservers"
 #. value: 8001
 #: ../data/config/schema.xml:162
 msgid "Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications."
-msgstr "Ausweichport, der verwendet wird, wenn der normale Webserver-Port bereits belegt ist."
+msgstr "Ausweichport, der verwendet wird, wenn der normale Webserver-Port bereits belegt ist. Wähle einen Port, der nicht von anderen Anwendungen verwendet wird."
 
 #. Notegraph Scaling
 #. Choose whether the notegraph keeps a fixed scale or is adjusted according to the current song.
@@ -2155,7 +2155,7 @@ msgstr "- Nicht zugeordnet -"
 
 #: ../game/screen_audiodevices.cc:199
 msgid "Use arrow keys to configure. Hit Enter/Start to save and test or Esc/Select to cancel. Ctrl + R to reset defaults"
-msgstr "Benutze die Pfeiltasten zum Einstellen. Drücke Enter/Start zum Speichern und testen oder Esc/Select zum Abbrechen. Ctrl + R, um auf Standard zurückzusetzen"
+msgstr "Benutze die Pfeiltasten zum Einstellen. Drücke Enter/Start zum Speichern und Testen oder Esc/Select zum Abbrechen. Ctrl + R, um auf Standard zurückzusetzen"
 
 #: ../game/screen_audiodevices.cc:204
 msgid "For advanced device configuration, use command line parameter --audio (use --audiohelp for details)."
