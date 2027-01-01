@@ -82,7 +82,10 @@ class Songs {
 	std::atomic<bool> doneLoading{ false };
 	std::atomic<bool> displayedAlert{ false };
 	size_t loadedSongs() const { std::shared_lock<std::shared_mutex> l(m_mutex); return m_songs.size(); }
-	std::vector<std::shared_ptr<Song>> getSongs() const { return m_songs; }
+	std::vector<std::shared_ptr<Song>> getSongs() const {
+		std::shared_lock<std::shared_mutex> l(m_mutex);
+		return m_songs;
+	}
 	void addSongOrder(SongOrderPtr);
 
   private:

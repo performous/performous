@@ -33,6 +33,7 @@ class ScreenSongFilter : public FormScreen {
 
   private:
 	void initializeControls();
+	void refreshSummary();
 	void updateResult();
 	void resetFilter();
 	SongFilterPtr makeFilter() const;

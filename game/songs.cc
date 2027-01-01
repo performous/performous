@@ -341,9 +341,10 @@ void Songs::typeChange(SortChange diff) {
 	else {
 		auto const currentType = toInt(m_type);
 		int dir = to_underlying(diff);
-		m_type = toFilterType((currentType + dir) % types);
-		if (toInt(m_type) >= types)
-			m_type = toFilterType(currentType + types);
+		int nextType = (currentType + dir) % static_cast<int>(types);
+		if (nextType < 0)
+			nextType += static_cast<int>(types);
+		m_type = toFilterType(nextType);
 	}
 	filter_internal();
 }

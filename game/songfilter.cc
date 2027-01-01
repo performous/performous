@@ -69,7 +69,7 @@ YearFilter::YearFilter(size_t from, size_t to)
 
 bool YearFilter::filter(Song const& song) const {
 	if(song.getYear() == 0)
-		return true;
+		return false;
 
 	return m_from <= song.getYear() && song.getYear() <= m_to;
 }

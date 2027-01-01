@@ -31,6 +31,13 @@ TEST(UnitTest_YearFilter, no_match_too_low) {
 	EXPECT_FALSE(filter.filter(song));
 }
 
+TEST(UnitTest_YearFilter, no_match_unknown_year) {
+	auto const filter = YearFilter(2000, 2009);
+	auto const song = createSong(0);
+
+	EXPECT_FALSE(filter.filter(song));
+}
+
 TEST(UnitTest_YearFilter, no_match_too_high) {
 	auto const filter = YearFilter(2000, 2009);
 	auto const song = createSong(2010);

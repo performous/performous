@@ -185,7 +185,6 @@ private:
 	void collateUpdate();   ///< Rebuild collate variables (used for sorting) from other strings
 
 	bool m_broken = false;
-	Year m_year = 0; 
 };
 
 /// Thrown by song parsers when there is an error

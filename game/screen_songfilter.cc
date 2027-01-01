@@ -179,6 +179,28 @@ void ScreenSongFilter::initializeControls() {
 	getForm().focusNext();
 }
 
+void ScreenSongFilter::refreshSummary() {
+	auto preserveSelection = [](Select& select, std::vector<std::string> const& items) {
+		std::string selected;
+		if (select.countItems() != 0)
+			selected = select.getSelectedText();
+		select.setItems(items);
+		if (!selected.empty()) {
+			auto const it = std::find(items.begin(), items.end(), selected);
+			if (it != items.end())
+				select.select(static_cast<size_t>(std::distance(items.begin(), it)));
+		}
+	};
+
+	const auto songSummary = collectSummary(m_songs);
+	preserveSelection(m_selectLanguage0, songSummary.languages);
+	preserveSelection(m_selectLanguage1, songSummary.languages);
+	preserveSelection(m_selectLanguage2, songSummary.languages);
+	preserveSelection(m_selectGenre0, songSummary.genres);
+	preserveSelection(m_selectGenre1, songSummary.genres);
+	preserveSelection(m_selectGenre2, songSummary.genres);
+}
+
 namespace {
 	SongFilterPtr makeYearFilter(size_t n) {
 		switch(n) {
@@ -257,12 +279,12 @@ void ScreenSongFilter::updateResult() {
 	const auto filter = makeFilter();
 	const auto songs = m_songs.getSongs();
 	const auto all = songs.size();
-	const auto filtered = std::count_if(songs.begin(), songs.end(), [filter](auto const& song) { return filter->filter(*song);});
+	m_songs.setFilter(filter);
+	const auto filtered = m_songs.size();
 	auto const text = _("Result") + ": " + std::to_string(filtered) + " / " + std::to_string(all);
 
 	m_labelResults.setText(text);
 
-	m_songs.setFilter(filter);
 }
 
 void ScreenSongFilter::resetFilter() {
@@ -298,6 +320,7 @@ void ScreenSongFilter::draw() {
 
 void ScreenSongFilter::enter() {
 	m_theme = std::make_unique<ThemeSongFilterScreen>();
+	refreshSummary();
 }
 
 void ScreenSongFilter::exit() {
