@@ -32,6 +32,10 @@ void ScreenPlayers::enter() {
 	theme = std::make_unique<ThemeSongs>();
 	m_emptyCover = std::make_unique<Texture>(findFile("no_player_image.svg"));
 	m_trackText = std::make_unique<SvgTxtTheme>(findFile("songs_song.svg"), config["graphic/text_lod"].f());
+	theme->bg.dimensions.middle().screenCenter(0.0f).stretch(1.0f, 0.1f);
+	theme->song.dimensions.center(theme->bg.dimensions.yc()).screenLeft(0.05f).fixedHeight(0.04f);
+	theme->order.dimensions.middle().screenBottom(-0.03f);
+	m_trackText->dimensions.screenLeft(0.05f).bottom(theme->bg.dimensions.y1() - 0.01f).fixedHeight(0.04f);
 	m_search.text.clear();
 	m_players.setFilter(m_search.text);
 	m_audio.fadeout(getGame());
@@ -233,7 +237,6 @@ void ScreenPlayers::draw() {
 	else {
 		// Segments are drawn side by side at one height, so the track name gets its own line, just above
 		theme->song.draw(window, scoreLine);
-		m_trackText->dimensions.center(theme->song.dimensions.y1() - theme->song.dimensions.h());
 		m_trackText->draw(window, m_database.scores.front().track);
 	}
 	theme->order.draw(window, oss_order);

@@ -39,6 +39,7 @@ void ScreenIntro::enter() {
 
 void ScreenIntro::reloadGL() {
 	theme = std::make_unique<ThemeIntro>();
+	theme->bg.dimensions.fitInside();
 #ifdef USE_WEBSERVER
 	m_noticeSmallText = std::make_unique<SvgTxtThemeSimple>(findFile("intro_webserver_notice.svg"), config["graphic/text_lod"].f());
 #endif
@@ -163,7 +164,7 @@ void ScreenIntro::draw() {
 		m_menu.current().image->draw(window);
 	}
 	// Comment
-	theme->comment_bg.dimensions.middle().screenBottom(-0.01f);
+	theme->comment_bg.dimensions.middle().screenBottom(-0.01f).fixedWidth(1.0f);
 	theme->comment_bg.draw(window);
 	theme->comment.dimensions.left(-0.48f).center(theme->comment_bg.dimensions.yc());
 	theme->comment.draw(window, _(m_menu.current().getComment()));

@@ -182,7 +182,7 @@ void ScreenPaths::draw() {
 		}
 		m_menu.dimensions.stretch(wcounter, 1.0f);
 	} //draw menu
-	m_theme->comment_bg.dimensions.center().screenBottom(-0.01f).fixedWidth(1.0f);
+	m_theme->comment_bg.dimensions.middle().screenBottom(-0.01f).fixedWidth(1.0f);
 	m_theme->comment_bg.draw(window);
 	m_theme->comment.dimensions.left(-0.48f).screenBottom(-0.028f);
 	m_theme->comment.draw(window, m_menu.current().getComment());

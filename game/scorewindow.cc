@@ -69,7 +69,7 @@ ScoreWindow::ScoreWindow(Game& game, Instruments& instruments, Database& databas
 			else m_rank = _("Tone deaf");
 		}
 	}
-	m_bg.dimensions.middle().center();
+	m_bg.dimensions.middle().center().fitInside();
 }
 
 /**

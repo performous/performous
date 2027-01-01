@@ -63,7 +63,7 @@ void ScreenPractice::manageEvent(input::NavEvent const& event) {
 
 void ScreenPractice::draw() {
 	auto& window = getGame().getWindow();
-	m_theme->bg.dimensions.fitOutside();
+	m_theme->bg.dimensions.fitInside();
 	m_theme->bg.draw(window);
 	this->draw_analyzers();
 }
