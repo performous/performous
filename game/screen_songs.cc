@@ -481,14 +481,13 @@ void ScreenSongs::drawCovers() {
 		float z = ztrans(0.0f);
 		float c = 0.4f + 0.6f * highlightf(0.0f);
 		if (m_menuPos == 1 /* Cover browser */ && idx + i == currentId) c = static_cast<float>(beat);
-		using namespace glmath;
-		Transform trans(window, translate(vec3(x, y, z)) * rotate(angle, vec3(0.0f, 1.0f, 0.0f)));
+		Transform trans(window, glmath::translate(glmath::vec3(x, y, z)) * glmath::rotate(angle, glmath::vec3(0.0f, 1.0f, 0.0f)));
 		ColorTrans c1(window, Color(c, c, c));
 		s.dimensions.middle().screenCenter().bottom().fitInside(0.30f, 0.30f);
 		// Draw the cover normally
 		s.draw(window);
 		// Draw the reflection
-		Transform transMirror(window, scale(vec3(1.0f, -1.0f, 1.0f)));
+		Transform transMirror(window, glmath::scale(glmath::vec3(1.0f, -1.0f, 1.0f)));
 		ColorTrans c2(window, Color::alpha(0.4f));
 		s.draw(window);
 	}
@@ -499,10 +498,9 @@ void ScreenSongs::drawCovers() {
 	for (size_t i = playlist.size() - 1; i < playlist.size(); --i) {
 		Texture& s = getCover(*playlist[i]);
 		float pos =  static_cast<float>(i) / std::max<float>(5.0f, static_cast<float>(playlist.size()));
-		using namespace glmath;
 		Transform trans(window,
-		  translate(vec3(-0.35f + 0.06f * pos, 0.0f, 0.3f - 0.2f * pos))
-		  * rotate(-0.0f, vec3(0.0f, 1.0f, 0.0f))
+		  glmath::translate(glmath::vec3(-0.35f + 0.06f * pos, 0.0f, 0.3f - 0.2f * pos))
+		  * glmath::rotate(-0.0f, glmath::vec3(0.0f, 1.0f, 0.0f))
 		);
 		s.dimensions.middle().screenBottom(-0.12f).fitInside(0.16f, 0.16f);
 		s.draw(window);

@@ -536,13 +536,12 @@ float GuitarGraph::neckWidth() const {
 }
 
 void GuitarGraph::drawNeckStuff(double time) {
-	using namespace glmath;
-	mat4 m = translate(vec3(0.0f, YScreenPos(0.5f).adjustedValue(), 0.0f)) * rotate(g_angle, vec3(1.0f, 0.0f, 0.0f)) * scale(neckWidth() / 5.0f);
+	glm::mat4 m = glmath::translate(glmath::vec3(0.0f, YScreenPos(0.5f).adjustedValue(), 0.0f)) * glmath::rotate(g_angle, glmath::vec3(1.0f, 0.0f, 0.0f)) * glmath::scale(neckWidth() / 5.0f);
 	// Do some jumping for drums
 	if (m_drums) {
 		float jumpanim = static_cast<float>(m_drumJump.get());
 		if (jumpanim == 1.0f) m_drumJump.setTarget(0.0f);
-		if (jumpanim > 0.0f) m = translate(vec3(0.0f, -m_drumJump.get() * 0.01f, 0.0f)) * m;
+		if (jumpanim > 0.0f) m = glmath::translate(glmath::vec3(0.0f, -m_drumJump.get() * 0.01f, 0.0f)) * m;
 	}
 
 	auto& window = m_game.getWindow();
@@ -671,7 +670,6 @@ void GuitarGraph::draw(double time) {
 
 	if (m_neckglowColor.w > 0.0f) {
 		// Neck glow drawing
-		using namespace glmath;
 		ColorTrans c(window, glmath::diagonal(m_neckglowColor));
 		m_neckglow.dimensions.screenBottom(0.0f).middle().fixedWidth(neckWidth());
 		m_neckglow.draw(window);
@@ -795,8 +793,7 @@ void GuitarGraph::drawInfo(double time) {
 	auto& window = m_game.getWindow();
 	// Draw score/streak counters
 	if (!menuOpen()) {
-		using namespace glmath;
-		Transform trans(window, translate(vec3(0.0f, 0.0f, -0.75f)));  // Add some depth
+		Transform trans(window, glmath::translate(glmath::vec3(0.0f, 0.0f, -0.75f)));  // Add some depth
 		double w = neckWidth();
 		float xcor = static_cast<float>(0.53f * w);
 		float h = static_cast<float>(0.26f * w);

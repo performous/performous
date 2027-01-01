@@ -134,8 +134,7 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 			float rot = static_cast<float>(std::remainder(time * 5.0, TAU)); // They rotate!
 			bool smallerNoteGraph = ((position == NoteGraph::Position::TOP) || (position == NoteGraph::Position::BOTTOM));
 			float zoom = (std::abs((rot-180) / 360.0f) * 0.8f + 0.6f) * (smallerNoteGraph ? 2.3f : 2.0f) * -m_noteUnit;
-			using namespace glmath;
-			Transform trans(window, translate(vec3(centerx, centery, 0.0f)) * rotate(rot, vec3(0.0f, 0.0f, 1.0f)));
+			Transform trans(window, glmath::translate(glmath::vec3(centerx, centery, 0.0f)) * glmath::rotate(rot, glmath::vec3(0.0f, 0.0f, 1.0f)));
 			{
 				ColorTrans starColor(window, Color(it_col->r, it_col->g, it_col->b, it_col->a));
 				m_star_hl.draw(window, Dimensions(1.0f).fixedHeight(zoom*1.2f).center().middle(), TexCoords());

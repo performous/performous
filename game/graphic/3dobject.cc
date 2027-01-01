@@ -113,7 +113,6 @@ void Object3d::draw(Window& window) {
 }
 
 void Object3d::draw(Window& window, float x, float y, float z, float s) {
-	using namespace glmath;
-	Transform trans(window, translate(vec3(x, y, z)) * scale(s));  // Move to position and scale
+	Transform trans(window, glmath::translate(glmath::vec3(x, y, z)) * glmath::scale(s));  // Move to position and scale
 	draw(window);
 }

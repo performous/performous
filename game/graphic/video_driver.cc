@@ -25,6 +25,5 @@ glm::mat4 farTransform() {
 	float z = Constant::farDistance - 0.1f;  // Very near the far plane but just a bit closer to avoid accidental clipping
 	float s = z / Constant::z0;  // Scale the image so that it looks the same size
 	s *= 1.0f + 2.0f * getSeparation(); // A bit more for stereo3d (avoid black borders)
-	using namespace glmath;
-	return translate(vec3(0.0f, 0.0f, -z + Constant::z0)) * scale(s); // Very near the farplane
+	return glmath::translate(glmath::vec3(0.0f, 0.0f, -z + Constant::z0)) * glmath::scale(s); // Very near the farplane
 }

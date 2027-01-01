@@ -121,8 +121,7 @@ void Webcam::render() {
 		bitmap.buf.swap(m_frame.data);  // Get back our buffer (FIXME: do we need to?)
 		m_frameAvailable = false;
 	}
-	using namespace glmath;
-	Transform trans(m_window, scale(vec3(-1.0f, 1.0f, 1.0f)));
+	Transform trans(m_window, glmath::scale(glmath::vec3(-1.0f, 1.0f, 1.0f)));
 	m_texture.draw(m_window); // Draw
 	#endif
 }

@@ -8,7 +8,6 @@
 ViewTrans::ViewTrans(Window& window, XScreenPos offsetX, YScreenPos offsetY, float frac)
 : m_window(window), m_old(Global::projection) {
 	// Setup the projection matrix for 2D translates
-	using namespace glmath;
 	const float f = Constant::nearDistance / Constant::z0;  // z0 to nearplane conversion factor
 	// Corners of the screen at z0
 	XScreenPos x1 = -0.5f;
@@ -22,7 +21,7 @@ ViewTrans::ViewTrans(Window& window, XScreenPos offsetX, YScreenPos offsetY, flo
 	y1 -= persY; y2 -= persY;
 	// Perspective projection + the rest of the offset in eye (world) space
 	Global::projection = glm::frustum(f * x1.adjustedValue(), f * x2.adjustedValue(), f * y1.adjustedValue(), f * y2.adjustedValue(), Constant::nearDistance, Constant::farDistance)
-	  * translate(vec3(offsetX - persX, offsetY - persY, -Constant::z0));
+	  * glmath::translate(glmath::vec3(offsetX - persX, offsetY - persY, -Constant::z0));
 	window.updateTransforms();
 }
 

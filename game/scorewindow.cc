@@ -78,9 +78,8 @@ ScoreWindow::ScoreWindow(Game& game, Instruments& instruments, Database& databas
   *          It is _not_ the hiscore table that lists historical hiscores.
   */
 void ScoreWindow::draw() {
-	using namespace glmath;
 	auto& window = m_game.getWindow();
-	Transform trans(window, translate(vec3(0.0f, static_cast<float>(m_pos.get()), 0.0f)));
+	Transform trans(window, glmath::translate(glmath::vec3(0.0f, static_cast<float>(m_pos.get()), 0.0f)));
 	m_bg.draw(window);
 	const float spacing = 0.1f + 0.1f / static_cast<float>(m_database.scores.size());
 	unsigned i = 0;

@@ -341,8 +341,7 @@ void Window::clearLyricHighlight() {
 }
 
 void Window::updateTransforms() {
-	using namespace glmath;
-	mat4 normal(Global::modelview);
+	glm::mat4 normal(Global::modelview);
 	m_matrixUniforms.projMatrix = Global::projection;
 	m_matrixUniforms.mvMatrix = Global::modelview;
 	m_matrixUniforms.normalMatrix = normal;

@@ -347,10 +347,9 @@ void DanceGraph::draw(double time) {
 	};
 	ViewTrans view(window, XScreenPos(static_cast<float>(m_cx.get())), YScreenPos(0.0f), 0.75f);  // Apply a per-player local perspective
 	{
-		using namespace glmath;
 		// Some matrix magic to get the viewport right
 		float temp_s = (layout.trackWidth / 8.0f).rawValue(); // Allow for 8 pads to fit on a track
-		Transform trans(window, translate(vec3(layout.trackCenterX, YScreenPos(-0.5f), 0.0f)) * scale(temp_s));
+		Transform trans(window, glmath::translate(glmath::vec3(layout.trackCenterX, YScreenPos(-0.5f), 0.0f)) * glmath::scale(temp_s));
 
 		// Draw the "neck" graph (beat lines)
 		drawBeats(time);

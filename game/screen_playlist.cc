@@ -135,10 +135,9 @@ void ScreenPlaylist::draw() {
 		if(i < 9) { //only draw the first 9 covers
 			Texture& s = getCover(*playlist[i]);
 			float pos =  static_cast<float>(i) / std::max<float>(9, 9);
-			using namespace glmath;
 			Transform trans(window,
-			  translate(vec3(-0.4f + 0.9f * pos, 0.045f, 0.0f)) //vec3(horizontal-offset-from-center, vertical offset from screen_bottom)
-			  * rotate(-0.0, vec3(0.0f, 1.0f, 0.0f))
+			  glmath::translate(glmath::vec3(-0.4f + 0.9f * pos, 0.045f, 0.0f)) //vec3(horizontal-offset-from-center, vertical offset from screen_bottom)
+			  * glmath::rotate(-0.0, glmath::vec3(0.0f, 1.0f, 0.0f))
 			);
 			s.dimensions.middle().screenBottom(-0.17f).fitInside(0.16f, 0.16f);
 			s.draw(window);
