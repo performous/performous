@@ -1,8 +1,8 @@
 #include "qrcode.hh"
 
-#include "image.hh"
+#include "graphic/image.hh"
 #include "log.hh"
-#include "texture.hh"
+#include "graphic/texture.hh"
 
 #include <qrcodegen.hpp>
 

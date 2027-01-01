@@ -1,6 +1,6 @@
 #include "svg_cache.hh"
-#include "fs.hh"
-#include "util.hh"
+#include "../fs.hh"
+#include "../util.hh"
 
 #include <fmt/format.h>
 

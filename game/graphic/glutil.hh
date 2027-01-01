@@ -2,8 +2,8 @@
 
 
 #include "glmath.hh"
-#include "../color.hh"
-#include "../screenpos.hh"
+#include "color.hh"
+#include "screenpos.hh"
 
 #include <epoxy/gl.h>
 

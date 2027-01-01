@@ -1,15 +1,15 @@
 #include "opengl_text.hh"
 
 
-#include "configuration.hh"
-#include "fs.hh"
-#include "graphic/text_renderer.hh"
-#include "graphic/lyrics_color_trans.hh"
-#include "graphic/video_driver.hh"
-#include "graphic/window.hh"
+#include "../configuration.hh"
+#include "../fs.hh"
+#include "text_renderer.hh"
+#include "lyrics_color_trans.hh"
+#include "video_driver.hh"
+#include "window.hh"
 #include "fontconfig/fontconfig.h"
-#include "libxml++.hh"
-#include "log.hh"
+#include "../libxml++.hh"
+#include "../log.hh"
 #include "screenpos.hh"
 
 #include <pango/pangocairo.h>

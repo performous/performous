@@ -3,9 +3,9 @@
 #include "color.hh"
 #include "screenpos.hh"
 #include "texture.hh"
-#include "unicode.hh"
-#include "graphic/size.hh"
-#include "graphic/window.hh"
+#include "../unicode.hh"
+#include "size.hh"
+#include "window.hh"
 
 #include <cairo.h>
 

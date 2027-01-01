@@ -1,5 +1,5 @@
 #include "screenpos.hh"
-#include "graphic/window.hh"
+#include "window.hh"
 
 namespace screenpos_detail {
 	float virtH() { return Window::virtH(); }

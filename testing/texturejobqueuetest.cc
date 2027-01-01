@@ -1,6 +1,6 @@
 #include "common.hh"
 
-#include "game/texturejobqueue.hh"
+#include "game/graphic/texturejobqueue.hh"
 
 #include <chrono>
 #include <condition_variable>

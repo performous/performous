@@ -1,6 +1,6 @@
 #pragma once
 
-#include "color.hh"
+#include "graphic/color.hh"
 #include "controllers.hh"
 #include "fs.hh"
 #include "hiscore.hh"

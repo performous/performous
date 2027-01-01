@@ -1,10 +1,10 @@
 ﻿#include "svg.hh"
 
 #include "svg_cache.hh"
-#include "configuration.hh"
+#include "../configuration.hh"
 #include "image.hh"
-#include "log.hh"
-#include "graphic/window.hh"
+#include "../log.hh"
+#include "window.hh"
 
 #include <librsvg/rsvg.h>
 #include <cstdint>

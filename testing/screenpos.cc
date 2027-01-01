@@ -1,6 +1,6 @@
 #include "common.hh"
 
-#include "game/screenpos.hh"
+#include "game/graphic/screenpos.hh"
 #include "game/graphic/window.hh"
 
 #include <algorithm>

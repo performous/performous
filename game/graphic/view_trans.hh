@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../screenpos.hh"
+#include "screenpos.hh"
 #include "glmath.hh"
 
 class Window;

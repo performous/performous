@@ -1,8 +1,8 @@
 #pragma once
 
-#include "configuration.hh"
-#include "fs.hh"
-#include "log.hh"
+#include "../configuration.hh"
+#include "../fs.hh"
+#include "../log.hh"
 #include <cstring>
 #include <stdexcept>
 

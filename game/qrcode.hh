@@ -1,7 +1,7 @@
 #pragma once
 
-#include "screenpos.hh"
-#include "texture.hh"
+#include "graphic/screenpos.hh"
+#include "graphic/texture.hh"
 
 #include <memory>
 #include <string>

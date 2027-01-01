@@ -1,8 +1,8 @@
 #pragma once
 
-#include "graphic/dimensions.hh"
-#include "graphic/glutil.hh"
-#include "graphic/glshader.hh"
+#include "dimensions.hh"
+#include "glutil.hh"
+#include "glshader.hh"
 #include "image.hh"
 #include "screenpos.hh"
 

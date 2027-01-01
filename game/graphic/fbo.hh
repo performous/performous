@@ -1,7 +1,7 @@
 #pragma once
 
 #include "texture.hh"
-#include "graphic/window.hh"
+#include "window.hh"
 
 /// Frame Buffer Object class
 class FBO {

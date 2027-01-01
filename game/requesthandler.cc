@@ -4,7 +4,7 @@
 
 #include "game.hh"
 #include "fs.hh"
-#include "image.hh"
+#include "graphic/image.hh"
 #include "log.hh"
 #include "screen_playlist.hh"
 #include "unicode.hh"

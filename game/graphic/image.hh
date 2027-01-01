@@ -1,6 +1,6 @@
 #pragma once
 
-#include "fs.hh"
+#include "../fs.hh"
 #include <cairo/cairo.h>
 
 #include <algorithm>

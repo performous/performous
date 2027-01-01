@@ -1,15 +1,15 @@
 #include "texture.hh"
 
-#include "attachedpicture.hh"
-#include "configuration.hh"
-#include "game.hh"
-#include "graphic/video_driver.hh"
-#include "graphic/window.hh"
-#include "log.hh"
-#include "screen.hh"
+#include ../attachedpicture.hh"
+#include "../configuration.hh"
+#include "../game.hh"
+#include "video_driver.hh"
+#include "window.hh"
+#include "../log.hh"
+#include "../screen.hh"
 #include "svg.hh"
 #include "texturejobqueue.hh"
-#include "util.hh"
+#include "../util.hh"
 
 #include <cctype>
 #include <cmath>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "fs.hh"
+#include "../fs.hh"
 #include "image.hh"
 
 #include <atomic>

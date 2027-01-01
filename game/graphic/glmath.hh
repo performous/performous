@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../screenpos.hh"
+#include "screenpos.hh"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <epoxy/gl.h>

@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "color.hh"
+#include "graphic/color.hh"
 #include "musicalscale.hh"
 
 /// stores duration of a note

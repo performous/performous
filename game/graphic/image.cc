@@ -1,8 +1,9 @@
-#include "configuration.hh"
-#include "fs.hh"
-#include "graphic/window.hh"
 #include "image.hh"
-#include "log.hh"
+
+#include "../configuration.hh"
+#include "../fs.hh"
+#include "../log.hh"
+#include "window.hh"
 
 #include <jpeglib.h>
 #include <png.h>
