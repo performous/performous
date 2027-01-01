@@ -16,7 +16,7 @@
 
 #include <algorithm>
 
-ScreenIntro::ScreenIntro(Game &game, std::string const& name, Audio& audio): Screen(game, name), m_audio(audio), m_test(findFile("test.svg")), m_first(true) {
+ScreenIntro::ScreenIntro(Game &game, std::string const& name, Audio& audio): Screen(game, name), m_audio(audio), m_first(true) {
 }
 
 void ScreenIntro::enter() {
@@ -35,26 +35,10 @@ void ScreenIntro::enter() {
 	reloadGL();
 	webserversetting = config["game/webserver_access"].ui();
 	m_audio.playSample("notice.ogg");
-	SpdLogger::info(LogSystem::IMAGE, "ScreenIntro::enter(), m_test dimensions: {}", m_test.dimensions);
-	Dimensions st(1.0f);
-	st.screenTop();
-	Dimensions sc(1.0f);
-	sc.screenCenter();
-	Dimensions sb(1.0f);
-	sb.screenBottom();
-		
-	SpdLogger::info(LogSystem::IMAGE, "ScreenIntro::enter(), st: {}", st);
-	SpdLogger::info(LogSystem::IMAGE, "ScreenIntro::enter(), sc: {}", sc);
-	SpdLogger::info(LogSystem::IMAGE, "ScreenIntro::enter(), sb: {}", sb);
-	
-	SpdLogger::info(LogSystem::IMAGE, "ScreenIntro::enter(), Window::virtH: {}", Window::virtH());
 }
 
 void ScreenIntro::reloadGL() {
 	theme = std::make_unique<ThemeIntro>();
-	SpdLogger::info(LogSystem::IMAGE, "ScreenIntro::reloadGL(), theme->bg.dimensions: {}", theme->bg.dimensions);
-	theme->bg.dimensions.middle().center().stretch(1.0f, 1.0f);
-	SpdLogger::info(LogSystem::IMAGE, "ScreenIntro::reloadGL() after fitInside, theme->bg.dimensions: {}", theme->bg.dimensions);
 #ifdef USE_WEBSERVER
 	m_noticeSmallText = std::make_unique<SvgTxtThemeSimple>(findFile("intro_webserver_notice.svg"), config["graphic/text_lod"].f());
 #endif
@@ -166,30 +150,22 @@ void ScreenIntro::draw_menu_options() {
 	m_menu.dimensions.stretch(wcounter, 1.0f);
 }
 
-static std::unique_ptr<SvgTxtTheme> testText;
-
 void ScreenIntro::draw() {
 	auto& window = getGame().getWindow();
 	glutil::GLErrorChecker glerror("ScreenIntro::draw()");
 	{
 		float anim = static_cast<float>(SDL_GetTicks() % 20000 / 20000.0);
 		ColorTrans c(window, glmath::rotate(static_cast<float>(TAU * anim), glmath::vec3(1.0f, 1.0f, 1.0f)));
-// 		theme->bg.dimensions.left(-0.5f).top(-0.5f).stretch(1.0f, 1.0f);
-		SpdLogger::notice(LogSystem::OPENGL, "bg.dimensions: dim: {}", theme->bg.dimensions);
 		theme->bg.draw(window);
 	}
 	if (m_menu.current().image) {
 		m_menu.current().image->dimensions.screenRight(-0.125f).center().fixedHeight(0.6f);
-// 		.fitInside(1.0f, 1.0f);
-		SpdLogger::notice(LogSystem::IMAGE, "m_menu.current().image.dimensions: {}", m_menu.current().image->dimensions);
 		m_menu.current().image->draw(window);
 	}
 	// Comment
 	theme->comment_bg.dimensions.middle().screenBottom(-0.01f);
-	SpdLogger::notice(LogSystem::IMAGE, "comment_bg.dimensions: dim: {}", theme->comment_bg.dimensions);
-// 	theme->comment_bg.draw(window);
+	theme->comment_bg.draw(window);
 	theme->comment.dimensions.left(-0.48f).center(theme->comment_bg.dimensions.yc());
-	SpdLogger::warn(LogSystem::IMAGE, "selected option comment: {}", _(m_menu.current().getComment()));
 	theme->comment.draw(window, _(m_menu.current().getComment()));
 	// Key help for config
 	if (m_menu.getSubmenuLevel() > 0) {
@@ -202,15 +178,6 @@ void ScreenIntro::draw() {
 	// Menu
 	draw_menu_options();
 	draw_webserverNotice();
-	if (testText == nullptr) {
-		testText = std::make_unique<SvgTxtTheme>(findFile("mainmenu_option_selected.svg"), config["graphic/text_lod"].f());
-		testText->dimensions.left(-0.5f).center(0.0f);
-		m_test.dimensions.fixedWidth(0.25f).left(-0.4f).screenBottom();
-	}
-	m_test.draw(window);
-	testText->draw(window, "TESTING TEXT DIMENSIONS.");
-	testText->measure(testText->getText(), true);
-	SpdLogger::notice(LogSystem::OPENGL, "testText: {0}\n\n{2}m_test: {1}", testText->dimensions, m_test.dimensions, SpdLogger::newLineDec);
 }
 
 SvgTxtTheme& ScreenIntro::getTextObject(std::string const& txt) {
