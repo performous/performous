@@ -12,6 +12,7 @@
 #include "profiler.hh"
 #include "song.hh"
 #include "songcache.hh"
+#include "songcollectionfilter.hh"
 
 #include "songorder/artist_song_order.hh"
 #include "songorder/creator_song_order.hh"
@@ -262,37 +263,15 @@ void Songs::filter_internal() {
 	m_dirty = false;
 	RestoreSel restore(*this);
 	try {
-		auto filtered = SongCollection();
-		// if filter text is blank and no type filter is set, just display all songs.
-		if (m_filter == std::string() && m_type == FilterType::None) {
+		SongCollectionFilter collectionFilter;
+		collectionFilter.setFilter(m_filter);
+		collectionFilter.setType(m_type);
+		collectionFilter.setFilter(m_songFilter);
+
+		SongCollection filtered;
+		{
 			std::shared_lock<std::shared_mutex> l(m_mutex);
-			filtered = m_songs;
-		}
-		else {
-			auto filter = icu::UnicodeString::fromUTF8(
-				UnicodeUtil::convertToUTF8(m_filter)
-			);
-			icu::ErrorCode icuError;
-
-			std::shared_lock<std::shared_mutex> l(m_mutex);
-			std::copy_if (m_songs.begin(), m_songs.end(), std::back_inserter(filtered), [&](std::shared_ptr<Song> it){
-			// Filter by type first.
-				if (m_type == FilterType::HasDance && !(*it).hasDance()) return false;
-				if (m_type == FilterType::HasVocals && !(*it).hasVocals()) return false;
-				if (m_type == FilterType::HasDuet && !(*it).hasDuet()) return false;
-				if (m_type == FilterType::HasGuitar && !(*it).hasGuitars()) return false;
-				if (m_type == FilterType::HasDrumsOrKeyboard && !(*it).hasDrums() && !(*it).hasKeyboard()) return false;
-				if (m_type == FilterType::FullBand && (!(*it).hasVocals() || !(*it).hasGuitars() || (!(*it).hasDrums() && !(*it).hasKeyboard()))) return false;
-
-		  // If search is not empty, filter by search term.
-				if (!m_filter.empty()) {
-					icu::StringSearch search = icu::StringSearch(filter, icu::UnicodeString::fromUTF8((*it).strFull()), UnicodeUtil::m_searchCollator.get(), nullptr, icuError);
-					return (search.first(icuError) != USEARCH_DONE);
-					}
-
-		// If we still haven't returned, it must be a type match with an empty search string.
-				return true;
-			});
+			filtered = collectionFilter.filter(m_songs);
 		}
 		m_filtered.swap(filtered);
 	} catch (...) {
@@ -375,7 +354,7 @@ void Songs::typeCycle(unsigned short cat) {
 	unsigned short type = 0;
 	auto const currentType = static_cast<unsigned short>(m_type);
 	for (auto t = static_cast<unsigned short>(categories[currentType] == cat ? currentType + 1 : 0); t < types; ++t) {
-		if (categories[t] == cat) { 
+		if (categories[t] == cat) {
 			type = t;
 			break;
 		}

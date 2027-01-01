@@ -83,9 +83,7 @@ set(GAME_SOURCES
 	"../game/song.cc"
 	"../game/songcollectionfilter.cc"
 	"../game/songfilter.cc"
-	"../game/songparser.cc"
 	"../game/songparser-ini.cc"
-	"../game/songparser-mid.cc"
 	"../game/songparser-sm.cc"
 	"../game/songparser-txt.cc"
 	"../game/songparser-xml.cc"
@@ -122,7 +120,7 @@ if(GTest_FOUND)
 	message(STATUS "Testing enabled: Building test host")
 
 
-    set(CTEST_OUTPUT_ON_FAILURE TRUE)
+	set(CTEST_OUTPUT_ON_FAILURE TRUE)
 	set(SOURCES ${SOURCE_FILES} ${HEADER_FILES} ${GAME_SOURCES})
 
 	add_executable(performous_test ${SOURCES})
@@ -141,12 +139,18 @@ if(GTest_FOUND)
 
 	find_package(ICU 65 REQUIRED uc data i18n io)
 	target_link_libraries(performous_test PRIVATE ICU::uc ICU::data ICU::i18n ICU::io)
-	
+
 	# LibEpoxy < 1.2 crashes with binary drivers (nvidia & fglrx) when creating shaders
 	# (see https://github.com/anholt/libepoxy/issues/23 for the exact problem)
 	find_package(LibEpoxy 1.2 REQUIRED)
 	target_include_directories(performous_test SYSTEM PRIVATE ${LibEpoxy_INCLUDE_DIRS})
 	target_link_libraries(performous_test PRIVATE ${LibEpoxy_LIBRARIES})
+
+	foreach(lib AVFormat SWResample SWScale AVCodec AVUtil)
+		find_package(${lib} ${${lib}_REQUIRED_VERSION} REQUIRED)
+		target_include_directories(performous_test SYSTEM PRIVATE ${${lib}_INCLUDE_DIRS})
+		target_link_libraries(performous_test PRIVATE ${${lib}_LIBRARIES})
+	endforeach(lib)
 
 	find_package(LibXML++ REQUIRED)
 	target_include_directories(performous_test SYSTEM PRIVATE ${LibXML++_INCLUDE_DIRS})
@@ -162,7 +166,7 @@ if(GTest_FOUND)
 	target_link_libraries(performous_test PRIVATE $<IF:$<NOT:$<BOOL:${SPDLOG_FMT_EXTERNAL_HO}>>,fmt::fmt,fmt::fmt-header-only> spdlog::spdlog_header_only)
 
 	find_package(Threads)
-	target_link_libraries(performous_test PRIVATE ced aubio ${LIBS} PkgConfig::deps Threads::Threads)
+	target_link_libraries(performous_test PRIVATE ced aubio ${LIBS} Threads::Threads)
 
 	target_include_directories(performous_test PRIVATE ".." "../game" "${Performous_BINARY_DIR}/game")
 
