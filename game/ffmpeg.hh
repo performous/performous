@@ -1,8 +1,10 @@
 #pragma once
 
 #include "chrono.hh"
+#include "framedropper.hh"
 #include "texture.hh"
 #include "util.hh"
+#include "videoframe.hh"
 #include "libda/sample.hpp"
 
 #include "aubio/aubio.h"
@@ -18,6 +20,7 @@
 #include <iostream>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <vector>
 
@@ -56,7 +59,8 @@ class FFmpeg {
 		if (errorCode < 0) throw Error(*this, errorCode, func);
 	};
 	/// Decode file, depending on media type audio.
-	FFmpeg(fs::path const& filename, int mediaType);
+	/// Once abort (if given) becomes true, opening and reading the file stop early with an Error. It must outlive this object.
+	FFmpeg(fs::path const& filename, int mediaType, std::atomic<bool> const* abort = nullptr);
 
 	void handleOneFrame();
 
@@ -82,17 +86,21 @@ class FFmpeg {
 	virtual void processFrame(uFrame frame) = 0;
 
 	void handleSomeFrames();
+	void checkAborted() const;  ///< Throws if reading was told to stop, as libav may then return incomplete data without an error
+	double toSeconds(std::int64_t timestamp) const;  ///< Position of a timestamp of the stream, from the start of the stream
 
 	static void avformat_close_input(AVFormatContext *fctx);
 	static void avcodec_free_context(AVCodecContext *avctx);
 
 	fs::path m_filename;
+	std::atomic<bool> const* m_abort;  ///< Set by another thread to stop reading (may be null)
 	double m_position = 0.0;
 	double m_duration = 0.0;
 	double m_replayGainDecibels = 0.0; ///< dB gain factor to normalise perceived loudness
 	double m_replayGainFactor = 0.0;   ///< Replay Gain converted into a volume correction
 	// libav-specific variables
 	int m_streamId = -1;
+	std::optional<double> m_skipTo;  ///< Leave out everything before the first keyframe at or after this position
 	std::unique_ptr<AVFormatContext, decltype(&avformat_close_input)> m_formatContext{nullptr, avformat_close_input};
 	std::unique_ptr<AVCodecContext, decltype(&avcodec_free_context)> m_codecContext{nullptr, avcodec_free_context};
 };
@@ -126,15 +134,21 @@ class AudioFFmpeg : public FFmpeg {
 
 class VideoFFmpeg : public FFmpeg {
   public:
-	using VideoCb = std::function<void(Bitmap)>;
-	VideoFFmpeg(fs::path const& file, VideoCb videoCb);
+	using VideoCb = std::function<void(VideoFrame)>;
+	using PositionCb = std::function<double()>;
+	/// If playPosition is given, frames too late for the position it returns are dropped instead of passed to videoCb
+	VideoFFmpeg(fs::path const& file, VideoCb videoCb, PositionCb playPosition = nullptr, std::atomic<bool> const* abort = nullptr);
 
+	void seek(double time) override;
   protected:
 	void processFrame(uFrame frame) override;
   private:
-	std::unique_ptr<SwsContext, void(*)(SwsContext*)> m_swsContext{nullptr, sws_freeContext};
-		VideoCb handleVideoData;
-
+	bool dropFrame();  ///< Is the frame at m_position too late to show? Also speeds up the decoder as needed.
+	uFrame convert(uFrame frame);  ///< Convert a frame of any format into one that VideoFrame can hold
+	PositionCb m_playPosition;
+	FrameDropper m_dropper;
+	std::unique_ptr<SwsContext, void(*)(SwsContext*)> m_swsContext{nullptr, sws_freeContext};  ///< Only created if convert() is needed
+	VideoCb handleVideoData;
 };
 
 class AudioBuffer {

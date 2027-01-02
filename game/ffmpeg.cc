@@ -8,6 +8,7 @@
 
 #include "aubio/aubio.h"
 
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -28,6 +29,7 @@ extern "C" {
 #include <libavutil/avutil.h>
 #include <libavutil/opt.h>
 #include <libavutil/mathematics.h>
+#include <libavutil/pixdesc.h>
 #include <libavutil/error.h>
 #include <libavutil/replaygain.h>
 #include <libavutil/channel_layout.h>
@@ -42,6 +44,43 @@ namespace {
 		unsigned minor = (ver >> 8) & 0xFF;
 		unsigned micro = ver & 0xFF;
 		return fmt::format("{}.{}.{}", major, minor, micro);
+	}
+
+	/// How many threads to decode a video with. libavcodec uses only one unless told otherwise, which is too slow for e.g. 4K.
+	/// Each thread adds a frame of delay and memory, and other threads need the CPU too, so there is a limit.
+	int videoDecoderThreads() {
+		return static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1u, 4u));  // hardware_concurrency() is 0 if unknown
+	}
+
+	/// Can the picture be used as it is in a VideoFrame? This is so for the usual 8-bit videos.
+	bool isPlanarYuv8(AVFrame const& frame) {
+		auto const* desc = av_pix_fmt_desc_get(static_cast<AVPixelFormat>(frame.format));
+		if (!desc || desc->nb_components != 3 || av_pix_fmt_count_planes(static_cast<AVPixelFormat>(frame.format)) != 3) return false;
+		if (!(desc->flags & AV_PIX_FMT_FLAG_PLANAR) || (desc->flags & (AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_HWACCEL))) return false;
+		for (int i = 0; i < 3; ++i) {
+			if (desc->comp[i].depth != 8 || desc->comp[i].plane != i) return false;
+			if (frame.linesize[i] <= 0) return false;  // Stored upside down
+		}
+		return true;
+	}
+
+	/// Which standard to convert the colours of the picture with. HD videos use another one than older, smaller videos:
+	/// treating them all as BT.601, as swscale does unless told otherwise, gives HD videos slightly wrong colours.
+	YuvStandard yuvStandard(AVFrame const& frame) {
+		switch (frame.colorspace) {
+			case AVCOL_SPC_BT709: return YuvStandard::BT709;
+			case AVCOL_SPC_BT470BG: case AVCOL_SPC_SMPTE170M: return YuvStandard::BT601;  // The same colours, named after PAL and NTSC
+			case AVCOL_SPC_BT2020_NCL: case AVCOL_SPC_BT2020_CL: return YuvStandard::BT2020;
+			default: break;
+		}
+		// Many files do not say. Go by the size then, as video players do: HD is BT.709, and anything up to DVD size is BT.601.
+		return frame.width >= 1280 || frame.height > 576 ? YuvStandard::BT709 : YuvStandard::BT601;
+	}
+
+	/// The formats made for JPEG use the full range. Other formats are taken as limited range.
+	bool isFullRange(AVPixelFormat format) {
+		return format == AV_PIX_FMT_YUVJ420P || format == AV_PIX_FMT_YUVJ422P || format == AV_PIX_FMT_YUVJ444P
+			|| format == AV_PIX_FMT_YUVJ440P || format == AV_PIX_FMT_YUVJ411P;
 	}
 }
 
@@ -267,17 +306,24 @@ std::string FFmpeg::Error::msgFmt(const FFmpeg &self, int errorValue, const char
 		return fmt::format("Error processing file={}, error={}({}), in function={}.", self.m_filename, errorValue, message, func);
 }
 
-FFmpeg::FFmpeg(fs::path const& _filename, int mediaType) : m_filename(_filename) {
+FFmpeg::FFmpeg(fs::path const& _filename, int mediaType, std::atomic<bool> const* abort) : m_filename(_filename), m_abort(abort) {
 	static std::once_flag static_infos;
 	std::call_once(static_infos, &printFFmpegInfo);
 
 	av_log_set_level(AV_LOG_ERROR);
 	{
-		AVFormatContext *avfctx = nullptr;
+		AVFormatContext *avfctx = avformat_alloc_context();
+		if (!avfctx) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
+		if (abort) {
+			avfctx->interrupt_callback.callback = [](void* flag) -> int { return static_cast<std::atomic<bool> const*>(flag)->load(); };
+			avfctx->interrupt_callback.opaque = const_cast<std::atomic<bool>*>(abort);
+		}
+		// Frees the context if it fails
 		FFMPEG_CHECKED(avformat_open_input, (&avfctx, m_filename.string().c_str(), nullptr, nullptr), __PRETTY_FUNCTION__);
 		m_formatContext.reset(avfctx);
 	}
 	FFMPEG_CHECKED(avformat_find_stream_info, (m_formatContext.get(), nullptr), __PRETTY_FUNCTION__);
+	checkAborted();
 	m_formatContext->flags |= AVFMT_FLAG_GENPTS;
 	// Find a track and open the codec
 #if (LIBAVFORMAT_VERSION_INT) >= (AV_VERSION_INT(59, 0, 100))
@@ -296,6 +342,7 @@ FFmpeg::FFmpeg(fs::path const& _filename, int mediaType) : m_filename(_filename)
 	decltype(m_codecContext) pCodecCtx{avcodec_alloc_context3(codec), avcodec_free_context};
 	if (!pCodecCtx) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
 	FFMPEG_CHECKED(avcodec_parameters_to_context, (pCodecCtx.get(), m_formatContext->streams[m_streamId]->codecpar), __PRETTY_FUNCTION__);
+	if (mediaType == AVMEDIA_TYPE_VIDEO) pCodecCtx->thread_count = videoDecoderThreads();  // Must be set before avcodec_open2
 	{
 		static std::mutex s_avcodec_mutex;
 		// ffmpeg documentation is clear on the fact that avcodec_open2 is not thread safe.
@@ -417,13 +464,8 @@ double FFmpeg::calculateLinearGain(double gainInDB) const {
 		return pow(10.0, gainInDB / 20.0);
 }
 
-VideoFFmpeg::VideoFFmpeg(fs::path const& filename, VideoCb videoCb) : FFmpeg(filename, AVMEDIA_TYPE_VIDEO), handleVideoData(videoCb) {
-	// Setup software scaling context for YUV to RGB conversion
-	m_swsContext.reset(sws_getContext(
-				m_codecContext->width, m_codecContext->height, m_codecContext->pix_fmt,
-				m_codecContext->width, m_codecContext->height, AV_PIX_FMT_RGB24,
-				SWS_POINT, nullptr, nullptr, nullptr));
-}
+VideoFFmpeg::VideoFFmpeg(fs::path const& filename, VideoCb videoCb, PositionCb playPosition, std::atomic<bool> const* abort) :
+	FFmpeg(filename, AVMEDIA_TYPE_VIDEO, abort), m_playPosition(playPosition), handleVideoData(videoCb) {}
 
 AudioFFmpeg::AudioFFmpeg(fs::path const& filename, int rate, AudioCb audioCb) :
 	FFmpeg(filename, AVMEDIA_TYPE_AUDIO), m_rate(rate), handleAudioData(audioCb) {
@@ -474,14 +516,26 @@ void FFmpeg::handleOneFrame() {
 				std::unique_ptr<AVPacket, std::function<void(AVPacket*)>> pkt(av_packet_alloc(), [] (auto *pkt) { av_packet_free(&pkt); });
 		if (!pkt) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
 		auto ret = av_read_frame(m_formatContext.get(), pkt.get());
+		checkAborted();
 		if(ret == AVERROR_EOF) {
-			// End of file: no more data to read.
+			// End of file: no more data to read, but the decoder may still hold frames (about one per thread).
+			// An empty packet makes it hand them over; it then takes no more packets until seek() flushes it.
+			avcodec_send_packet(m_codecContext.get(), nullptr);
+			handleSomeFrames();
 			throw Eof();
 		} else if(ret < 0) {
 			throw Error(*this, ret, __PRETTY_FUNCTION__);
 		}
 
 		if (pkt->stream_index != m_streamId) continue;
+
+		if (m_skipTo) {
+			auto const timestamp = pkt->pts != std::int64_t(AV_NOPTS_VALUE) ? pkt->pts : pkt->dts;
+			bool const tooEarly = timestamp != std::int64_t(AV_NOPTS_VALUE) && toSeconds(timestamp) < *m_skipTo;
+			if (tooEarly || !(pkt->flags & AV_PKT_FLAG_KEY)) return;  // One packet per call, so that the caller can still stop or seek
+			m_skipTo.reset();
+			avcodec_flush_buffers(m_codecContext.get());  // Frames before the gap are of no use to those after it
+		}
 
 				ret = avcodec_send_packet(m_codecContext.get(), pkt.get());
 				if(ret == AVERROR_EOF) {
@@ -504,11 +558,31 @@ void FFmpeg::seek(double time) {
 	// exact point where asked to seek
 	int flags = AVSEEK_FLAG_BACKWARD;
 	av_seek_frame(m_formatContext.get(), -1, static_cast<std::int64_t>(time * AV_TIME_BASE), flags);
+	// Drop the frames the decoder still holds from the old position, and let it take packets again after an end of file
+	avcodec_flush_buffers(m_codecContext.get());
+	m_skipTo.reset();
+}
+
+void VideoFFmpeg::seek(double time) {
+	FFmpeg::seek(time);
+	m_dropper.reset();
+	m_codecContext->skip_frame = AVDISCARD_DEFAULT;
 }
 
 void AudioFFmpeg::seek(double time) {
 	FFmpeg::seek(time);
 	m_position_in_48k_frames = -1; //kill previous position
+}
+
+void FFmpeg::checkAborted() const {
+	if (m_abort && *m_abort) throw Error(*this, AVERROR_EXIT, __PRETTY_FUNCTION__);
+}
+
+double FFmpeg::toSeconds(std::int64_t timestamp) const {
+	auto const* stream = m_formatContext->streams[m_streamId];
+	double seconds = double(timestamp) * av_q2d(stream->time_base);
+	if (stream->start_time != std::int64_t(AV_NOPTS_VALUE)) seconds -= double(stream->start_time) * av_q2d(stream->time_base);
+	return seconds;
 }
 
 void FFmpeg::handleSomeFrames() {
@@ -528,28 +602,67 @@ void FFmpeg::handleSomeFrames() {
 		}
 		// frame is available here
 		if (frame->pts != std::int64_t(AV_NOPTS_VALUE)) {
-			auto new_position = double(frame->pts) * av_q2d(m_formatContext->streams[m_streamId]->time_base);
-			if (m_formatContext->streams[m_streamId]->start_time != std::int64_t(AV_NOPTS_VALUE))
-				new_position -= double(m_formatContext->streams[m_streamId]->start_time) * av_q2d(m_formatContext->streams[m_streamId]->time_base);
-			m_position = new_position;
+			m_position = toSeconds(frame->pts);
 		}
 		processFrame(std::move(frame));
 	} while (ret >= 0);
 }
 
-void VideoFFmpeg::processFrame(uFrame frame) {
-	// Convert into RGB and scale the data
-	auto w = static_cast<unsigned>((m_codecContext->width + 15) & ~15);
-	auto h = static_cast<unsigned>(m_codecContext->height);
-	Bitmap f;
-	f.timestamp = m_position;
-	f.fmt = pix::Format::RGB;
-	f.resize(w, h);
-	{
-		std::uint8_t* data = f.data();
-		int linesize = static_cast<int>(w * 3);
-		sws_scale(m_swsContext.get(), frame->data, frame->linesize, 0, static_cast<int>(h), &data, &linesize);
+bool VideoFFmpeg::dropFrame() {
+	if (!m_playPosition) return false;
+	double const playPosition = m_playPosition();
+	auto const action = m_dropper.next(m_position, playPosition, Clock::now());
+	// While behind, leave out the frames that no other frame needs
+	m_codecContext->skip_frame = m_dropper.behind() ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
+	if (action == FrameDropper::Action::JUMP) {
+		SpdLogger::info(LogSystem::FFMPEG, "Decoding is too slow for this video, skipping ahead to a keyframe. File={}, position={:.1f}, late={:.1f} s.", m_filename, playPosition, playPosition - m_position);
+		m_skipTo = playPosition;
 	}
+	return action != FrameDropper::Action::SHOW;
+}
+
+VideoFFmpeg::uFrame VideoFFmpeg::convert(uFrame frame) {
+	auto const format = static_cast<AVPixelFormat>(frame->format);
+	AVPixelFormat const targets[] = {AV_PIX_FMT_YUV420P, AV_PIX_FMT_YUV422P, AV_PIX_FMT_YUV444P, AV_PIX_FMT_NONE};
+	uFrame converted{av_frame_alloc()};
+	if (!converted) throw Error(*this, AVERROR(ENOMEM), __PRETTY_FUNCTION__);
+	converted->format = avcodec_find_best_pix_fmt_of_list(targets, format, 0, nullptr);
+	converted->width = frame->width;
+	converted->height = frame->height;
+	// From RGB (also with a palette), swscale always makes BT.601. From YUV, it leaves the colours as they are.
+	bool const fromRgb = av_pix_fmt_desc_get(format)->flags & (AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_PAL);
+	converted->colorspace = fromRgb ? AVCOL_SPC_SMPTE170M : frame->colorspace;
+	FFMPEG_CHECKED(av_frame_get_buffer, (converted.get(), 0), __PRETTY_FUNCTION__);
+	// Creates a new context only if the picture format or size has changed
+	m_swsContext.reset(sws_getCachedContext(m_swsContext.release(),
+				frame->width, frame->height, format,
+				converted->width, converted->height, static_cast<AVPixelFormat>(converted->format),
+				SWS_POINT, nullptr, nullptr, nullptr));
+	if (!m_swsContext) throw std::runtime_error("Unsupported picture format in video " + m_filename.string());
+	sws_scale(m_swsContext.get(), frame->data, frame->linesize, 0, frame->height, converted->data, converted->linesize);
+	return converted;
+}
+
+void VideoFFmpeg::processFrame(uFrame frame) {
+	if (dropFrame()) return;
+	int const maxSize = static_cast<int>(Bitmap::maxDimension);
+	if (frame->width > maxSize || frame->height > maxSize) throw std::runtime_error("Picture too large in video " + m_filename.string());
+	if (!isPlanarYuv8(*frame)) frame = convert(std::move(frame));
+	auto const* desc = av_pix_fmt_desc_get(static_cast<AVPixelFormat>(frame->format));
+	VideoFrame f;
+	f.timestamp = m_position;
+	f.standard = yuvStandard(*frame);
+	f.fullRange = isFullRange(static_cast<AVPixelFormat>(frame->format));
+	for (unsigned i = 0; i < f.planes.size(); ++i) {
+		bool const chroma = i > 0;
+		f.planes[i] = {
+			frame->data[i], frame->linesize[i],
+			AV_CEIL_RSHIFT(frame->width, chroma ? desc->log2_chroma_w : 0),
+			AV_CEIL_RSHIFT(frame->height, chroma ? desc->log2_chroma_h : 0)
+		};
+	}
+	for (auto const* buf : frame->buf) if (buf) f.bytes += static_cast<std::size_t>(buf->size);
+	f.buffer = std::shared_ptr<AVFrame const>(std::move(frame));  // Not copied: the decoder leaves the data alone while it is in use
 	handleVideoData(std::move(f));  // Takes ownership and may block until there is space
 }
 
