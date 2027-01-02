@@ -564,7 +564,7 @@ void Window::resize() {
 	}
 }
 
-void Window::screenshot() {
+std::string Window::screenshot() {
 	Bitmap img;
 	int nativeW;
 	int nativeH;
@@ -592,6 +592,7 @@ void Window::screenshot() {
 	// Save to disk
 	writePNG(filename.string(), img, stride);
 	SpdLogger::info(LogSystem::OPENGL, "Screenshot taken, file={} ({}x{}).", filename, img.width, img.height);
+	return filename.string();
 }
 
 Window::SDLSystem::SDLSystem() {

@@ -403,6 +403,17 @@ namespace input {
 	Controllers::Controllers(): self(new Controllers::Impl()) {}
 	Controllers::~Controllers() {}
 	bool Controllers::getNav(NavEvent& ev) { return self->getNav(ev); }
+	void Controllers::pushNavEvent(NavEvent const& event) {
+		auto mapped = event;
+		bool const vertical = mapped.devType == DevType::GUITAR;
+		if (mapped.menu == NavMenu::NONE) {
+			if (mapped.button == NavButton::UP) mapped.menu = vertical ? NavMenu::A_PREV : NavMenu::B_PREV;
+			else if (mapped.button == NavButton::DOWN) mapped.menu = vertical ? NavMenu::A_NEXT : NavMenu::B_NEXT;
+			else if (mapped.button == NavButton::LEFT) mapped.menu = vertical ? NavMenu::B_PREV : NavMenu::A_PREV;
+			else if (mapped.button == NavButton::RIGHT) mapped.menu = vertical ? NavMenu::B_NEXT : NavMenu::A_NEXT;
+		}
+		self->m_navEvents.push_back(mapped);
+	}
 	DevicePtr Controllers::registerDevice(SourceId const& source) { return self->registerDevice(source); }
 	void Controllers::enableEvents(bool state) { self->enableEvents(state); }
 	void Controllers::process(Time now) { self->process(now); }

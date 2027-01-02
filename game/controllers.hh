@@ -112,6 +112,8 @@ namespace input {
 		~Controllers();
 		/// Return true and a nav event if there are any in queue. Otherwise return false.
 		bool getNav(NavEvent& ev);
+		/// Queue a synthetic navigation event from the main thread.
+		void pushNavEvent(NavEvent const& event);
 		/// Enable or disable event processing (pending events will be cleared).
 		void enableEvents(bool state);
 		/// Adopt a specific orphan device (for receiving Events).

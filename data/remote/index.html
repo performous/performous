@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#111827">
+	<title>Performous Remote</title>
+	<link rel="stylesheet" href="/remote/remote.css">
+</head>
+<body>
+	<header>
+		<div>
+			<h1>Performous Remote</h1>
+			<p id="screen">Connecting…</p>
+		</div>
+		<div id="connection" class="badge connecting">Connecting</div>
+	</header>
+
+	<main>
+		<section class="card controls" aria-label="Remote controls">
+			<div class="dpad">
+				<button data-command="navigate" data-action="home" aria-label="Home">⌂</button>
+				<button data-command="navigate" data-action="up" aria-label="Up">▲</button>
+				<button data-command="navigate" data-action="end" aria-label="End">End</button>
+				<button data-command="navigate" data-action="left" aria-label="Left">◀</button>
+				<button data-command="navigate" data-action="start" class="primary" aria-label="Select">OK</button>
+				<button data-command="navigate" data-action="right" aria-label="Right">▶</button>
+				<button data-command="navigate" data-action="cancel" aria-label="Back">Back</button>
+				<button data-command="navigate" data-action="down" aria-label="Down">▼</button>
+				<button data-command="navigate" data-action="pause" aria-label="Pause">Ⅱ</button>
+			</div>
+			<div class="transport">
+				<button data-command="volume" data-action="down">Volume −</button>
+				<button data-command="playback" data-action="resume">Play</button>
+				<button data-command="playback" data-action="pause">Pause</button>
+				<button data-command="volume" data-action="up">Volume +</button>
+			</div>
+			<div class="screens">
+				<button data-command="screen" data-action="intro">Home screen</button>
+				<button data-command="screen" data-action="songs">Songs</button>
+				<button data-command="screen" data-action="playlist">Playlist</button>
+			</div>
+		</section>
+
+		<section class="card">
+			<h2>Songs <span id="song-count"></span></h2>
+			<label class="search">
+				<span>Search</span>
+				<input id="search" type="search" autocomplete="off" placeholder="Artist or title">
+			</label>
+			<div id="songs" class="list"></div>
+		</section>
+
+		<section class="card">
+			<div class="section-title">
+				<h2>Playlist</h2>
+				<div>
+					<button data-command="playlist" data-action="shuffle" class="small">Shuffle</button>
+					<button data-command="playlist" data-action="clear" class="small danger">Clear</button>
+				</div>
+			</div>
+			<div id="playlist" class="list"></div>
+		</section>
+	</main>
+
+	<div id="toast" role="status" aria-live="polite"></div>
+	<script src="/remote/remote.js"></script>
+</body>
+</html>

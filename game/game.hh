@@ -2,10 +2,12 @@
 
 #include <map>
 #include <memory>
+#include <cstdint>
 #ifdef USE_WEBSERVER
 #include <mutex>
 #endif
 #include <string>
+#include <utility>
 
 #include "animvalue.hh"
 #include "opengl_text.hh"
@@ -54,6 +56,18 @@ class Game {
 	/// Log an error and show it as a flash message. An error that keeps coming, e.g. on every frame, is logged only once,
 	/// and its message comes back each time it has faded out.
 	void reportError(std::string const& error);
+	void requestScreenshot() { m_screenshotRequested = true; }
+	bool consumeScreenshotRequest() {
+		bool const requested = m_screenshotRequested;
+		m_screenshotRequested = false;
+		return requested;
+	}
+	void recordScreenshot(std::string path) {
+		m_lastScreenshot = std::move(path);
+		++m_screenshotSequence;
+	}
+	std::string const& lastScreenshot() const { return m_lastScreenshot; }
+	std::uint64_t screenshotSequence() const { return m_screenshotSequence; }
 	/// Create a new dialog message
 	void dialog(std::string const& text);
 	/// Close dialog and return true if it was opened in the first place
@@ -103,6 +117,9 @@ public:
 
 private:
 	bool m_finished = false;
+	bool m_screenshotRequested = false;
+	std::string m_lastScreenshot;
+	std::uint64_t m_screenshotSequence = 0;
 	typedef std::map<std::string, std::unique_ptr<Screen>> screenmap_t;
 	screenmap_t screens;
 	Screen* newScreen = nullptr;

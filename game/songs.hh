@@ -61,6 +61,7 @@ class Songs {
 	Song const& current() const;
 	/// filters songlist by regular expression
 	void setFilter(std::string const& regex);
+	std::string const& filter() const { return m_filter; }
 	/// Get the current song type filter number
 	unsigned short typeNum() const { return m_type; }
 	/// Description of the current song type filter
