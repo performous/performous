@@ -2234,6 +2234,10 @@ msgstr "オーディオとゲームのオプションを設定します。"
 msgid "Leave the game."
 msgstr "ゲームを終了します。"
 
+#: ../game/screen_intro.cc:239
+msgid "Webserver disabled"
+msgstr ""
+
 #: ../game/screen_intro.cc:230
 msgid ""
 "Webserver active!\n"

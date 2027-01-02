@@ -32,7 +32,6 @@ void ScreenIntro::enter() {
 		m_first = false;
 	}
 	reloadGL();
-	webserversetting = config["game/webserver_access"].ui();
 	m_audio.playSample("notice.ogg");
 }
 
@@ -220,11 +219,33 @@ void ScreenIntro::populateMenu() {
 #ifdef USE_WEBSERVER
 /// The webserver notice blinks for MESSAGE_PERIOD: on for some seconds, then off for the same
 void ScreenIntro::draw_webserverNotice() {
-	if(m_webserverNoticeTimeout.get() == 0) {
+	// Read the setting fresh every frame, so enabling or disabling the webserver from
+	// the Game configuration menu takes effect immediately (issue #1161).
+	int const access = static_cast<int>(config["game/webserver_access"].ui());
+	// Disabled: explicitly say so, without the connect notice. The notice shows only for
+	// one MESSAGE_PERIOD after the setting changes to 0 (tracked with m_lastAccess), then
+	// hides — it does not blink forever (review item 1).
+	if (access == 0) {
+		if (access != m_lastAccess) {
+			// The setting just changed to 0: show the notice for one MESSAGE_PERIOD.
+			m_drawNotice = true;
+			m_webserverNoticeTimeout.setValue(ScreenIntro::MESSAGE_PERIOD);
+		} else if (m_webserverNoticeTimeout.get() == 0 && m_drawNotice) {
+			// The one MESSAGE_PERIOD has elapsed: hide the notice.
+			m_drawNotice = false;
+		}
+		m_lastAccess = access;
+		if (m_drawNotice) draw_notice(_("Webserver disabled"), std::string(), std::string());
+		return;
+	}
+	// Active: blink the connect notice on and off. get() eases toward the target, so
+	// only toggle when it has settled (the original behaviour).
+	m_lastAccess = access;
+	if (m_webserverNoticeTimeout.get() == 0) {
 		m_drawNotice = !m_drawNotice;
 		m_webserverNoticeTimeout.setValue(ScreenIntro::MESSAGE_PERIOD);
 	}
-	if((webserversetting == 1 || webserversetting == 2) && m_drawNotice) {
+	if (m_drawNotice) {
 		auto const message = getGame().subscribeWebserverMessages();
 		// A QR code only if the phone that scans it can connect
 		draw_notice(_("Webserver active!\nConnect to this computer"), message.text, message.reachable ? message.text : std::string());

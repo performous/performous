@@ -158,6 +158,9 @@ void mainLoop(std::string const& songlist) {
 	SpdLogger::info(LogSystem::LOGGER, "Assets loaded, entering main loop.");
 	while (!gm.isFinished()) {
 		Profiler prof("mainloop");
+		// Refresh the webserver's atomic copies of the settings before the background threads
+		// poll them, so the threads never touch the (non-thread-safe) config themselves.
+		server.syncSettings();
 		bool benchmarking = config["graphic/fps"].b();
 		if (songs.doneLoading == true && songs.displayedAlert == false) {
 			gm.dialog(fmt::format(fmt::runtime(_("Done Loading!\n Loaded {0} songs.")), songs.loadedSongs()));
@@ -469,7 +472,7 @@ void outputOptionalFeatureStatus() {
 		VERSION,
 		input::Hardware::midiEnabled() ? "Enabled" : "Disabled",
 		Webcam::enabled() ? "Enabled" : "Disabled",
-		WebServer::enabled() ? "Enabled" : "Disabled",
+		WebServer::enabled() ? "Built and supported" : "Not built",
 		SpdLogger::newLineDec
 	);
 }

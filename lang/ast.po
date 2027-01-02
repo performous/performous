@@ -2227,6 +2227,10 @@ msgstr "Configurar les opciones de soníu y de xuegu."
 msgid "Leave the game."
 msgstr "Colar del xuegu."
 
+#: ../game/screen_intro.cc:239
+msgid "Webserver disabled"
+msgstr ""
+
 #: ../game/screen_intro.cc:230
 msgid ""
 "Webserver active!\n"
