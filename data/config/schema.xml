@@ -153,13 +153,13 @@ to save the current settings to XML.
 		<!-- maximum of 16 bit is 65536, so 60000 should be a nice upper-limit -->
 		<limits min="0" max="60000" step="1" />
 		<short>Webserver port</short>
-		<long>Port to use for the webserver. Choose one that is not used by other applications.</long>
+		<long>Port to use for the webserver. Choose one that is not used by other applications (requires restart).</long>
 	</entry>
 	<entry name="game/webserver_fallback_port" type="uint" value="8001">
 		<!-- maximum of 16 bit is 65536, so 60000 should be a nice upper-limit -->
 		<limits min="0" max="60000" step="1" />
 		<short>Webserver fallback port</short>
-		<long>Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications.</long>
+		<long>Port to use in case original webserver port is in use. Choose one that you know for sure is not used by other applications (requires restart).</long>
 	</entry>
 	<entry name="game/notegraphscalingmode" type="uint" value="0">
 		<limits>

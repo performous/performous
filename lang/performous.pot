@@ -2210,7 +2210,11 @@ msgstr ""
 msgid "Leave the game."
 msgstr ""
 
-#: ../game/screen_intro.cc:230
+#: ../game/screen_intro.cc:239
+msgid "Webserver disabled"
+msgstr ""
+
+#: ../game/screen_intro.cc:252
 msgid ""
 "Webserver active!\n"
 "Connect to this computer"

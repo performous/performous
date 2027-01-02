@@ -19,6 +19,10 @@ public:
 	WebServer(Game &game, Songs& songs);
 	~WebServer();
 	static bool enabled() { return true; }
+	/// Copy the current (non-thread-safe) config into the atomic members the background
+	/// threads read. The main thread calls this each frame, so the threads never touch
+	/// config themselves (review item 2).
+	void syncSettings();
 
 private:
 	/// Server thread: manages the webserver lifecycle. Waits for the access setting to
@@ -39,10 +43,12 @@ private:
 	/// The running server, guarded by m_serverMutex (read/written from two threads).
 	std::shared_ptr<RequestHandler> m_server;
 	std::mutex m_serverMutex;
-	/// The access value (0 disabled, 1 localhost, 2 all) the running server was started
-	/// with, or -1 when no server is running. Guarded by m_serverMutex. The watcher stops
-	/// the server whenever this differs from the current setting.
-	int m_runningAccess = -1;
+	/// Atomic copies of the settings, written by syncSettings() on the main thread and
+	/// read by the background threads (review item 2). config is not thread-safe, so the
+	/// threads must never read it directly.
+	std::atomic<int> m_access{0};  ///< 0 disabled, 1 localhost, 2 all connections
+	std::atomic<int> m_port{8000};
+	std::atomic<int> m_fallbackPort{8001};
 	/// Set by ~WebServer() to abort retry sleeps and stop starting new servers.
 	std::atomic<bool> m_stopRequested{false};
 	/// Guards m_stopRequested; used to wait (and wake) between retry attempts.

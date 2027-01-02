@@ -78,8 +78,8 @@ namespace {
 /// gave up (both ports unavailable), false if it was stopped or shut down. The caller
 /// (RunServer) uses this to distinguish a permanent failure from a settings change.
 bool WebServer::StartServer(int access, int tried, bool fallbackPortInUse) {
-	// Bail out immediately if shutdown was requested or the setting changed (e.g. while waiting between retries).
-	if (m_stopRequested || static_cast<int>(config["game/webserver_access"].ui()) != access) return false;
+	// Bail out immediately if shutdown was requested (e.g. while waiting between retries).
+	if (m_stopRequested) return false;
 
 	if (tried > 2) {
 		if (fallbackPortInUse == false) {
@@ -93,8 +93,8 @@ bool WebServer::StartServer(int access, int tried, bool fallbackPortInUse) {
 		return true;  // Gave up: both ports unavailable.
 	}
 
-	const int port = fallbackPortInUse ? static_cast<int>(config["game/webserver_fallback_port"].ui())
-	                                   : static_cast<int>(config["game/webserver_port"].ui());
+	// Read the port from the atomic copy, never from config (review item 2).
+	const int port = fallbackPortInUse ? m_fallbackPort.load() : m_port.load();
 	// 1 = localhost only, anything else (0 disabled, 2 all) binds all interfaces. 0 never
 	// reaches here: RunServer only calls StartServer with a non-zero access value.
 	bool const localOnly = access == 1;
@@ -127,7 +127,6 @@ bool WebServer::StartServer(int access, int tried, bool fallbackPortInUse) {
 				throw std::runtime_error("Failed to bind webserver on " + host + ":" + std::to_string(port));
 			}
 			m_server = server;
-			m_runningAccess = access;  // Remember which setting this server serves.
 		}
 		// Without an address on the network, or when not listening there, only this computer can connect
 		// (127.0.0.1, not localhost: Windows may reject requests for a host other than the one in addr)
@@ -140,17 +139,13 @@ bool WebServer::StartServer(int access, int tried, bool fallbackPortInUse) {
 		// Clear the published server once listen_after_bind() returns (stopped).
 		{
 			std::lock_guard<std::mutex> lock(m_serverMutex);
-			if (m_server == server) {
-				m_server.reset();
-				m_runningAccess = -1;
-			}
+			if (m_server == server) m_server.reset();
 		}
 		return false;  // Stopped, not a permanent failure.
 	} catch (std::exception& e) {
 		{
 			std::lock_guard<std::mutex> lock(m_serverMutex);
 			m_server.reset();
-			m_runningAccess = -1;
 		}
 		if (m_stopRequested) return false;  // Shutting down; do not retry.
 		tried = tried + 1;
@@ -167,6 +162,14 @@ bool WebServer::StartServer(int access, int tried, bool fallbackPortInUse) {
 		if (m_stopRequested) return false;
 		return StartServer(access, tried, fallbackPortInUse);
 	}
+}
+
+/// Copy the current (non-thread-safe) config into the atomic members the background
+/// threads read. Called on the main thread each frame (review item 2).
+void WebServer::syncSettings() {
+	m_access.store(static_cast<int>(config["game/webserver_access"].ui()));
+	m_port.store(static_cast<int>(config["game/webserver_port"].ui()));
+	m_fallbackPort.store(static_cast<int>(config["game/webserver_fallback_port"].ui()));
 }
 
 WebServer::WebServer(Game &game, Songs& songs)
@@ -188,12 +191,14 @@ WebServer::WebServer(Game &game, Songs& songs)
 /// Performous (issue #1161).
 void WebServer::RunServer() {
 	for (;;) {
-		int lastAccess = static_cast<int>(config["game/webserver_access"].ui());
+		int lastAccess = m_access.load();
+		int lastPort = m_port.load();
+		int lastFallbackPort = m_fallbackPort.load();
 		// Wait until the webserver is enabled, waking early on shutdown.
 		while (!m_stopRequested && lastAccess == 0) {
 			std::unique_lock<std::mutex> lock(m_stopMutex);
 			m_stopCv.wait_for(lock, 500ms, [this] { return m_stopRequested.load(); });
-			lastAccess = static_cast<int>(config["game/webserver_access"].ui());
+			lastAccess = m_access.load();
 		}
 		if (m_stopRequested) break;
 		// Serve on the current setting. This returns when the server is stopped — by the
@@ -201,33 +206,60 @@ void WebServer::RunServer() {
 		// StartServer() handles port retries and the fallback port.
 		bool const gaveUp = StartServer(lastAccess, 0, false);
 		if (m_stopRequested) break;
-		// The serve loop returned without a shutdown request. If the setting changed, loop
-		// back to rebind on the new setting (the wait loop above only blocks while the
-		// setting is 0, so a non-zero change rebinds immediately; a change to 0 disables and
-		// waits for re-enable). If it did not change, the server is unavailable for a reason
-		// a restart cannot fix (e.g. a taken port), so end the server thread, as before.
-		int const access = static_cast<int>(config["game/webserver_access"].ui());
-		if (gaveUp && access == lastAccess) break;
+		// The serve loop returned without a shutdown request. If the access setting or either
+		// port changed since the server started, loop back to rebind on the new setting. If
+		// nothing changed, the server is unavailable (e.g. a taken port): wait for the setting
+		// to change again instead of ending the thread, so toggling the setting is a way to
+		// retry (review items 3, 5).
+		int const access = m_access.load();
+		int const port = m_port.load();
+		int const fallbackPort = m_fallbackPort.load();
+		bool const changed = access != lastAccess || port != lastPort || fallbackPort != lastFallbackPort;
+		if (!changed) {
+			if (!gaveUp) break;  // Stopped without a setting change and no failure: end.
+			int waitedAccess = access;
+			int waitedPort = port;
+			int waitedFallbackPort = fallbackPort;
+			while (!m_stopRequested
+			       && waitedAccess == access && waitedPort == port && waitedFallbackPort == fallbackPort) {
+				std::unique_lock<std::mutex> lock(m_stopMutex);
+				m_stopCv.wait_for(lock, 500ms, [this] { return m_stopRequested.load(); });
+				waitedAccess = m_access.load();
+				waitedPort = m_port.load();
+				waitedFallbackPort = m_fallbackPort.load();
+			}
+		}
 	}
 }
 
-/// Watcher thread. Polls the access setting and stops the running server when it changes, so
-/// RunServer can rebind on the new interface (issue #1161). The serve loop blocks while the
-/// server runs, so this independent poll is what makes setting changes react while the server
-/// is up — a single thread cannot do this (review items 2-4).
+/// Watcher thread. Polls the access setting and the port and stops the running server when
+/// either changes, so RunServer can rebind on the new setting (issue #1161). The serve loop
+/// blocks while the server runs, so this independent poll is what makes setting changes react
+/// while the server is up — a single thread cannot do this (review items 2-4).
 void WebServer::WatchAccess() {
+	int lastAccess = m_access.load();
+	int lastPort = m_port.load();
+	int lastFallbackPort = m_fallbackPort.load();
 	while (!m_stopRequested) {
-		// Wait for the setting to change, waking early on shutdown.
+		// Wait for a setting to change, waking early on shutdown.
 		{
 			std::unique_lock<std::mutex> lock(m_stopMutex);
 			m_stopCv.wait_for(lock, 500ms, [this] { return m_stopRequested.load(); });
 		}
 		if (m_stopRequested) break;
-		int const access = static_cast<int>(config["game/webserver_access"].ui());
-		// Stop the current server so RunServer can rebind on the new setting. If it is not
-		// serving yet, stop() does nothing, and the next poll tries again.
+		int const access = m_access.load();
+		int const port = m_port.load();
+		int const fallbackPort = m_fallbackPort.load();
+		// Rebind whenever the access setting or either port changed since the server started.
+		if (access == lastAccess && port == lastPort && fallbackPort == lastFallbackPort) continue;
+		lastAccess = access;
+		lastPort = port;
+		lastFallbackPort = fallbackPort;
+		// Stop the current server so RunServer can rebind on the new setting. If the server
+		// is still starting (m_server null) or not yet serving, there is nothing to stop;
+		// RunServer's post-serve check then handles the change.
 		std::lock_guard<std::mutex> lock(m_serverMutex);
-		if (m_server && m_runningAccess != access) {
+		if (m_server) {
 			try {
 				m_server->stop();
 			} catch (const std::exception& e) {
