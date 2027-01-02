@@ -2223,6 +2223,10 @@ msgstr "組配音效和遊戲選項。"
 msgid "Leave the game."
 msgstr "離開遊戲。"
 
+#: ../game/screen_intro.cc:239
+msgid "Webserver disabled"
+msgstr ""
+
 #: ../game/screen_intro.cc:230
 msgid ""
 "Webserver active!\n"

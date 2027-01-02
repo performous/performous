@@ -2220,6 +2220,10 @@ msgstr "Aanpassen geluids- en spelinstellingen."
 msgid "Leave the game."
 msgstr "Spel verlaten."
 
+#: ../game/screen_intro.cc:239
+msgid "Webserver disabled"
+msgstr ""
+
 #: ../game/screen_intro.cc:230
 msgid ""
 "Webserver active!\n"

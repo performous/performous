@@ -2227,6 +2227,10 @@ msgstr "پیکربندی صوت و تنظیمات بازی."
 msgid "Leave the game."
 msgstr "ترک کردن بازی."
 
+#: ../game/screen_intro.cc:239
+msgid "Webserver disabled"
+msgstr ""
+
 #: ../game/screen_intro.cc:230
 msgid ""
 "Webserver active!\n"

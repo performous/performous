@@ -2262,6 +2262,10 @@ msgstr "Ställ in ljud- och spelalternativ."
 msgid "Leave the game."
 msgstr "Avsluta spelet."
 
+#: ../game/screen_intro.cc:239
+msgid "Webserver disabled"
+msgstr ""
+
 #: ../game/screen_intro.cc:230
 msgid ""
 "Webserver active!\n"
