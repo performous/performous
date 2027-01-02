@@ -15,7 +15,8 @@
 #include <unordered_map>
 #include <vector>
 
-const unsigned AUDIO_MAX_ANALYZERS = 11;
+/// The wired microphones (at most 11: one per microphone colour) and the network ones (at most 16)
+const unsigned AUDIO_MAX_ANALYZERS = 27;
 
 int PaHostApiNameToHostApiTypeId (const std::string& name);
 
@@ -135,6 +136,7 @@ class Audio {
 	bool isPaused() const;
 	/** Tell whether a song is being sung or practiced, for the audio/pass-through "Singing Only" setting **/
 	void setSinging(bool singing);
+	bool isSinging() const;
 	/** Toggle synth playback **/
 	void toggleSynth(Notes const&);
 	/** Toggle center channel suppressor **/

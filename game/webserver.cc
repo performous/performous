@@ -125,7 +125,7 @@ void WebServer::StartServer(int tried, bool fallbackPortInUse) {
 		}
 		// Without an address on the network, or when not listening there, only this computer can connect
 		// (127.0.0.1, not localhost: Windows may reject requests for a host other than the one in addr)
-		std::string const ip = localOnly ? std::string() : getIPaddr();
+		std::string const ip = localOnly ? std::string() : networkAddress();
 		bool const reachable = !ip.empty();
 		m_game.notificationFromWebserver("http://" + (reachable ? ip : "127.0.0.1") + ":" + std::to_string(port), reachable);
 		if (!server->listen_after_bind()) {
@@ -192,7 +192,7 @@ WebServer::~WebServer() {
 	}
 }
 
-std::string WebServer::getIPaddr() {
+std::string networkAddress() {
 	// The address used to reach the internet is the right one if there are several. Nothing is sent.
 	try {
 		boost::asio::io_context netService;

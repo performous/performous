@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Performous microphone</title>
+<link rel="stylesheet" href="mic.css">
+</head>
+<body>
+
+<noscript>
+  <p>JavaScript is turned off in this browser. This microphone needs it: turn it on and reload the page.</p>
+</noscript>
+<p id="early">Starting… If this stays, this browser could not run the page's script.</p>
+
+<script src="mic-early.js"></script>
+
+<svg id="mic" viewBox="0 0 240 400" role="img" aria-label="Microphone">
+  <defs>
+    <radialGradient id="headShade" cx="38%" cy="30%" r="75%">
+      <stop offset="0" class="s-hi"/><stop offset=".55" class="s-mid"/><stop offset="1" class="s-lo"/>
+    </radialGradient>
+    <linearGradient id="bodyShade" x1="0" x2="1">
+      <stop offset="0" class="s-lo"/><stop offset=".32" class="s-hi"/><stop offset=".62" class="s-mid"/><stop offset="1" class="s-lo"/>
+    </linearGradient>
+    <linearGradient id="bandShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" class="s-mid"/><stop offset="1" class="s-lo"/>
+    </linearGradient>
+    <pattern id="grille" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45 120 100)">
+      <circle class="dot" cx="5.5" cy="5.5" r="2.3"/>
+    </pattern>
+    <!-- Paints a shape in the singer's colour (--mine). Not a plain fill: see paint() in mic.js -->
+    <filter id="mineFill" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feFlood class="mine" result="colour"/><feComposite in="colour" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <clipPath id="headClip"><circle cx="120" cy="100" r="59"/></clipPath>
+  </defs>
+
+  <!-- Sound waves, which follow the level -->
+  <path class="wave" id="w0l" d="M47 80 Q38 100 47 120"/>
+  <path class="wave" id="w1l" d="M33 67 Q19 100 33 133"/>
+  <path class="wave" id="w2l" d="M19 54 Q0 100 19 146"/>
+  <path class="wave" id="w0r" d="M193 80 Q202 100 193 120"/>
+  <path class="wave" id="w1r" d="M207 67 Q221 100 207 133"/>
+  <path class="wave" id="w2r" d="M221 54 Q240 100 221 146"/>
+
+  <!-- Cable -->
+  <path class="line" d="M120 366 C120 382 138 382 146 390 S150 400 150 404"/>
+
+  <!-- Handle -->
+  <path d="M80 190 H160 L149 342 Q146 368 120 368 Q94 368 91 342 Z" fill="url(#bodyShade)"/>
+  <path class="line" d="M80 190 H160 L149 342 Q146 368 120 368 Q94 368 91 342 Z"/>
+  <path d="M96 300 Q99 336 108 350" fill="none" stroke="var(--shade-hi)" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+
+  <!-- Head -->
+  <circle cx="120" cy="100" r="68" fill="url(#headShade)"/>
+  <rect x="50" y="30" width="140" height="140" fill="url(#grille)" clip-path="url(#headClip)" opacity=".75"/>
+  <circle class="line" cx="120" cy="100" r="68"/>
+  <ellipse cx="92" cy="66" rx="17" ry="9" transform="rotate(-35 92 66)" fill="var(--shade-hi)" opacity=".85"/>
+
+  <!-- Collar, with the note sung -->
+  <rect x="70" y="158" width="100" height="36" rx="15" fill="url(#bandShade)"/>
+  <rect class="line" x="70" y="158" width="100" height="36" rx="15"/>
+  <text id="note" x="120" y="183" text-anchor="middle"></text>
+
+  <!-- The on/off switch -->
+  <g id="switch" role="switch" tabindex="0" aria-checked="false" aria-label="Microphone on or off">
+    <rect x="86" y="208" width="68" height="94" fill="transparent"/>
+    <rect id="trackColour" x="104" y="220" width="32" height="70" rx="16" filter="url(#mineFill)"/>
+    <rect id="track" x="104" y="220" width="32" height="70" rx="16"/>
+    <circle id="knob" cx="120" cy="267" r="12"/>
+  </g>
+</svg>
+
+<div id="status" aria-live="polite"></div>
+
+<nav id="buttons">
+  <button class="pill" data-open="browserSheet"><span class="badge none" id="browserBadge">•</span>Browser</button>
+  <button class="pill" data-open="sessionSheet"><span class="badge none" id="sessionBadge">•</span>Session</button>
+  <button class="pill" data-open="pitchSheet">Pitch</button>
+  <button class="pill" data-open="logSheet">Log</button>
+</nav>
+
+<div class="sheet" id="browserSheet" role="dialog" aria-modal="true" aria-labelledby="browserTitle">
+  <div class="panel">
+    <header><h2 id="browserTitle">Browser</h2><button class="pill close" aria-label="Close">×</button></header>
+    <ul class="checks" id="checks"></ul>
+  </div>
+</div>
+
+<div class="sheet" id="sessionSheet" role="dialog" aria-modal="true" aria-labelledby="sessionTitle">
+  <div class="panel">
+    <header><h2 id="sessionTitle">Session</h2><button class="pill close" aria-label="Close">×</button></header>
+    <div class="row">
+      <input id="name" maxlength="24" size="12" aria-label="Name" hidden>
+      <canvas id="swatch" width="1" height="1" aria-hidden="true"></canvas>
+      <span class="small" id="welcome"></span>
+    </div>
+    <div role="group" aria-label="Colour" id="sessionColours" hidden>
+      <div class="small">Colour</div>
+      <div class="swatches" id="session-bright"></div>
+      <div class="swatches" id="session-pastel"></div>
+    </div>
+    <p class="small" id="colourNote"></p>
+    <ul class="checks" id="session"><li class="small" id="notStarted">Not started: turn the microphone on.</li></ul>
+  </div>
+</div>
+
+<!-- The first time this browser opens the page: their colour (and name, with USE_NAMES). However it is closed, it keeps what it shows. -->
+<div class="sheet" id="setupSheet" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="panel">
+    <header><h2 id="setupTitle">Pick your colour</h2></header>
+    <div class="row" id="setupNameRow" hidden>
+      <input id="setupName" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="nickname" enterkeyhint="done">
+    </div>
+    <div role="group" aria-label="Colour" id="setupColours" hidden>
+      <div class="small">Your colour in Performous. It picked one for you: tap another to change it.</div>
+      <div class="swatches" id="setup-bright"></div>
+      <div class="swatches" id="setup-pastel"></div>
+    </div>
+    <div class="row end"><button class="pill" id="setupDone">Done</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="pitchSheet" role="dialog" aria-modal="true" aria-labelledby="pitchTitle">
+  <div class="panel">
+    <header><h2 id="pitchTitle">Pitch</h2><button class="pill close" aria-label="Close">×</button></header>
+    <div class="row"><span id="bigNote">-</span><span class="small" id="hz"></span></div>
+    <div id="level"><div></div></div>
+    <canvas id="trace"></canvas>
+    <p class="small" id="stats">Performous's figures appear here once connected.</p>
+  </div>
+</div>
+
+<div class="sheet" id="logSheet" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+  <div class="panel">
+    <header><h2 id="logTitle">Log</h2><button class="pill close" aria-label="Close">×</button></header>
+    <pre id="log"></pre>
+  </div>
+</div>
+
+<script src="mic.js"></script>
+</body>
+</html>

@@ -7,6 +7,9 @@
 #include <iomanip>
 #include <stdexcept>
 
+// Phones that are microphones run this same analysis, in data/themes/default/www/js/mic-worklet.js, so that they score
+// alike. Change both together: testing/micworklettest.cc compares them.
+
 // Limit the range to avoid noise and useless computation
 static const double FFT_MINFREQ = 45.0;
 static const double FFT_MAXFREQ = 5000.0;
@@ -208,8 +211,25 @@ void Analyzer::mergeWithOld(tones_t& tones) const {
 }
 
 void Analyzer::process() {
+	if (m_remote) return processRemote();
 	// Try calculating FFT and calculate tones until no more data in input buffer
 	while (calcFFT()) calcTones();
+}
+
+void Analyzer::processRemote() {
+	tones_t tones;
+	m_peak = 0.0;
+	auto const remote = m_remote();
+	if (remote && remote->freq > 0.0) {
+		Tone t;
+		t.freq = remote->freq;
+		t.db = remote->db;
+		t.stabledb = remote->db;
+		t.age = Tone::MINAGE;  // The remote analysis only reports tones it has already found stable
+		tones.push_back(t);
+		m_peak = std::pow(10.0, remote->db / 10.0);
+	}
+	m_tones.swap(tones);
 }
 
 Tone const* Analyzer::findTone(double minfreq, double maxfreq) const {

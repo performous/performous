@@ -714,6 +714,7 @@ void Audio::seekPos(double pos) {
 void Audio::pause(bool state) { self->output.paused = state; }
 bool Audio::isPaused() const { return self->output.paused; }
 void Audio::setSinging(bool singing) { self->output.singing = singing; }
+bool Audio::isSinging() const { return self->output.singing; }
 
 void Audio::streamFade(std::string track, double fadeLevel) {
 	Output& o = self->output;

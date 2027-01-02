@@ -57,7 +57,11 @@ function (libfetch_git_pkg PREFIX)
 	FetchContent_MakeAvailable(${pkgname})
 
 	if (pkgfindpath)
-		find_path(${PREFIX}_INCLUDE_DIR NAMES ${pkgfindpath} HINTS ${${pkgname}_SOURCE_DIR} ${${pkgname}_SOURCE_DIR}/include)
+		# Only the fetched copy will do: not one that is installed on the system, nor one remembered from an earlier run
+		unset(${PREFIX}_INCLUDE_DIR CACHE)
+		find_path(${PREFIX}_INCLUDE_DIR NAMES ${pkgfindpath}
+			PATHS ${${pkgname}_SOURCE_DIR} ${${pkgname}_SOURCE_DIR}/include
+			NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 		set(${PREFIX}_INCLUDE_DIRS ${${PREFIX}_INCLUDE_DIR} PARENT_SCOPE)
 	else()
 		set(${PREFIX}_INCLUDE_DIRS ${${pkgname}_SOURCE_DIR}/include/ PARENT_SCOPE)

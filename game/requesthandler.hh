@@ -17,6 +17,10 @@
 // guaranteed guard even if the defines leak in through package configs.
 #undef CPPHTTPLIB_USE_CERTS_FROM_MACOSX_KEYCHAIN
 #undef CPPHTTPLIB_USE_NON_BLOCKING_GETADDRINFO
+// Recent versions turn the Keychain on by themselves when built with OpenSSL.
+#ifndef CPPHTTPLIB_DISABLE_MACOSX_AUTOMATIC_ROOT_CERTIFICATES
+#define CPPHTTPLIB_DISABLE_MACOSX_AUTOMATIC_ROOT_CERTIFICATES
+#endif
 
 #include <httplib.h>
 
