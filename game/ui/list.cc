@@ -217,7 +217,7 @@ void List::draw(GraphicContext& gc) {
 			m_selectedBackground.draw(gc.getWindow());
 		}
 
-		const auto color = ColorTrans(gc.getWindow(), Color::alpha(index == getSelectedIndex() ? 1.0 : 0.5));
+		const auto color = ColorTrans(gc.getWindow(), Color::alpha(index == getSelectedIndex() ? 1.0f : 0.5f));
 
 		auto x = getX();
 		auto width = getWidth();
