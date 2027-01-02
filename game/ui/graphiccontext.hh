@@ -37,5 +37,5 @@ private:
 	Window& m_window;
 	EffectManager& m_effectManager;
 	ThemeUI m_theme;
-	std::map<std::string, std::pair<fs::path, double>> m_fonts;
+	std::map<std::string, std::pair<fs::path, float>> m_fonts;
 };
