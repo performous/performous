@@ -16,6 +16,7 @@ VocalEngine::VocalEngine(VocalTrack& vocal, Color color, std::size_t frames):
 bool VocalEngine::update(std::optional<Sung> sung) {
 	if (m_pos == m_pitch.size()) return false; // End of song already
 	bool rated = false;
+	if (sung) sung->freq = m_vocal.originalFreq(sung->freq); // The notes are in the original key
 	double beginTime = TIMESTEP * static_cast<double>(m_pos);
 	// Store the currently sung tone in the pitch data (also control inactivity timer)
 	if (sung) {

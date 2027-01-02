@@ -217,3 +217,27 @@ TEST(VocalEngine, ActivityFadesAfterSinging) {
 	s.silence(1.01);
 	EXPECT_EQ(s.engine.activityTimer(), 900u);
 }
+
+// Key change
+
+TEST(VocalEngine, NotesFollowTheKeyOfTheMusic) {
+	Singer changed(makeTrack({{0.0, 1.0, 60}}));
+	changed.track.key = 3;
+	changed.sing(1.0, 63);  // In the key of the music
+	EXPECT_NEAR(changed.engine.score(), 1.0, 1e-9);
+	Singer original(makeTrack({{0.0, 1.0, 60}}));
+	original.track.key = 3;
+	original.sing(1.0, 60);  // Still in the original key
+	EXPECT_NEAR(original.engine.score(), 0.0, 1e-9);
+}
+
+TEST(VocalEngine, KeepsThePitchRelativeToTheNotesWhenTheKeyChanges) {
+	Singer s(makeTrack({{0.0, 1.0, 69}}));
+	s.sing(0.5, 69);
+	s.track.key = 2;
+	s.sing(1.0, 71);
+	// Always on the note, so that what was drawn before does not jump
+	EXPECT_NEAR(s.engine.pitch().front().first, 440.0, 1e-9);
+	EXPECT_NEAR(s.engine.pitch().back().first, 440.0, 1e-9);
+	EXPECT_NEAR(s.engine.score(), 1.0, 1e-9);
+}
