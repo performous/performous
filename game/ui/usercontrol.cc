@@ -40,8 +40,8 @@ std::set<Control*> UserControl::collectChildren(std::function<bool(Control const
 		if(usercontrol) {
 			auto children = usercontrol->collectChildren(selector);
 
-			for(auto child : children)
-				result.insert(child);
+			for(auto nestedChild : children)
+				result.insert(nestedChild);
 		}
 		else
 			result.insert(child);
