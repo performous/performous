@@ -33,15 +33,15 @@ class Dimensions {
 	/// reset aspect ratio and switch to fixed width mode
 	Dimensions& ar(float ar) { m_ar = ar; return fixedWidth(m_w); }
 	/// fixes width
-	Dimensions& fixedWidth(float w) { m_w = w; m_h = w / m_ar; return *this; }
+	Dimensions& fixedWidth(float w) { m_w = w; m_h = safeDivide(w, m_ar); return *this; }
 	/// fixes height
 	Dimensions& fixedHeight(float h) { m_w = h * m_ar; m_h = h; return *this; }
 	/// fits inside
-	Dimensions& fitInside(float w, float h) { if (w / h > m_ar) fixedHeight(h); else fixedWidth(w); return *this; }
+	Dimensions& fitInside(float w, float h) { if (safeDivide(w, h) > m_ar) fixedHeight(h); else fixedWidth(w); return *this; }
 	/// fits outside
-	Dimensions& fitOutside(float w, float h) { if (w / h > m_ar) fixedWidth(w); else fixedHeight(h); return *this; }
+	Dimensions& fitOutside(float w, float h) { if (safeDivide(w, h) > m_ar) fixedWidth(w); else fixedHeight(h); return *this; }
 	/// stretches dimensions
-	Dimensions& stretch(float w, float h) { m_w = w; m_h = h; m_ar = w / h; return *this; }
+	Dimensions& stretch(float w, float h) { m_w = w; m_h = h; m_ar = safeDivide(w, h); return *this; }
 	/// sets screen center
 	Dimensions& screenCenter(float y = 0.0f) { m_screenAnchor = YAnchor::CENTER; center(y); return *this; }
 	/// sets screen top
@@ -84,6 +84,11 @@ class Dimensions {
 	float h() const { return m_h; }
 
   private:
+	static constexpr float safeDivide(float numerator, float denominator) {
+		if (denominator == 0.0f)
+			return 0.0f;
+		return numerator / denominator;
+	}
 	float screenY() const;
 	float m_ar;
 	float m_x, m_y, m_w, m_h;
