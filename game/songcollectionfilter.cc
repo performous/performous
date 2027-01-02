@@ -1,6 +1,7 @@
 #include "songcollectionfilter.hh"
 
 #include "unicode.hh"
+#include "i18n.hh"
 
 #include <algorithm>
 #include <unicode/stsearch.h>
@@ -42,7 +43,13 @@ SongCollectionFilter::SongCollection SongCollectionFilter::filter(SongCollection
 				return true;
 
 			if (!m_filterString.empty()) {
-				icu::StringSearch search = icu::StringSearch(filter, icu::UnicodeString::fromUTF8(song->strFull()), UnicodeUtil::m_searchCollator.get(), nullptr, icuError);
+				icu::StringSearch search = icu::StringSearch(
+					filter,
+					icu::UnicodeString::fromUTF8(song->strFull()),
+					TranslationEngine::getIcuLocale(),
+					nullptr,
+					icuError
+				);
 
 				return search.first(icuError) == USEARCH_DONE;
 			}
