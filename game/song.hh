@@ -124,7 +124,7 @@ public:
 		SongSection(std::string const& name, const double begin): name(name), begin(begin) {}
 	};
 	std::vector<SongSection> songsections; ///< vector of song sections
-	int randomIdx = 0; ///< sorting index used for random order
+	int randomIdx{ random<decltype(randomIdx)>(0) }; ///< sorting index used for random order
 	// Modification times when the header was parsed, for song cache invalidation (see cacheIsCurrent).
 	std::int64_t mtime = 0; ///< of the song file
 	std::int64_t folderMtime = 0; ///< of the song folder: changes when files are added, removed or renamed in it
@@ -139,6 +139,9 @@ public:
 	std::int64_t filesTime() const;
 	Song(fs::path const& path, fs::path const& filename);  ///< Parse a song file's header from disk via SongParserFactory.
 	Song();  ///< Empty, unparsed song; callers populate fields directly (used by tests).
+	Song(Song const&) noexcept = default;
+	Song(Song&&) noexcept = default;
+	Song& operator=(Song const&) = default;
 
 	void reload(bool errorIgnore = true);  ///< Re-run the parser from scratch (e.g. after the file on disk has changed).
 	void loadNotes(bool errorIgnore = true);  ///< Load note data (called when entering singing screen, headers preloaded).
@@ -160,6 +163,8 @@ public:
 	bool hasGuitars() const { return instrumentTracks.size() - hasDrums() - hasKeyboard(); }
 	bool hasVocals() const { return !vocalTracks.empty(); }
 	bool hasDuet() const { return vocalTracks.size() > 1; }
+	bool hasSoloVocals() const { return vocalTracks.size() == 1; }
+	bool hasDuetVocals() const { return vocalTracks.size() == 2; }
 	bool hasControllers() const { return !danceTracks.empty() || !instrumentTracks.empty(); }
 	bool getNextSection(double pos, SongSection &section);
 	bool getPrevSection(double pos, SongSection &section);
@@ -167,6 +172,14 @@ public:
 
 	bool isBroken() const;
 	void setBroken(bool broken = true);
+
+	void setTitle(std::string const&);
+	void setArtist(std::string const&);
+
+	using Year = unsigned;
+
+	Year getYear() const;
+	void setYear(Year year);
 
 private:
 	void collateUpdate();   ///< Rebuild collate variables (used for sorting) from other strings

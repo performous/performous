@@ -1,10 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <locale>
+#include <random>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -58,7 +60,7 @@ constexpr bool almostEqual(T lhs, T rhs, std::remove_cv_t<T> abs_tol = defaultTo
 
 template <typename Numeric> struct MinMax {
 	Numeric min, max;
-	explicit MinMax(Numeric min = std::numeric_limits<Numeric>::min(), Numeric max = std::numeric_limits<Numeric>::max()): min(min), max(max) {}
+	explicit MinMax(Numeric min = std::numeric_limits<Numeric>::min(), Numeric max = std::numeric_limits<Numeric>::max()) : min(min), max(max) {}
 	bool matches(Numeric val) const { return val >= min && val <= max; }
 };
 
@@ -77,6 +79,10 @@ template <typename T> T smoothstep(T edge0, T edge1, T x) {
 /** Convenience smoothstep wrapper with edges at 0 and 1 **/
 template <typename T> T smoothstep(T x) { return smoothstep<T>(0, 1, x); }
 
+std::string toLower(std::string const& s);
+std::string toUpper(std::string const& s);
+bool containsNoCase(std::string const& word, std::string const& part);
+
 /** Symetric of lock_guard: release a lock in constructor and take it back in destructor */
 template <class Lockable>
 struct UnlockGuard {
@@ -86,7 +92,7 @@ struct UnlockGuard {
 	UnlockGuard(const UnlockGuard&) = delete;
 	UnlockGuard& operator=(const UnlockGuard&) = delete;
 
-	private:
+private:
 	Lockable& m_mutex;
 };
 
@@ -138,3 +144,15 @@ private:
 	R const& end_it;
 };
 
+template <typename Type> Type random(Type const& min = std::numeric_limits<Type>::min(), Type const& max = std::numeric_limits<Type>::max()) {
+	static std::random_device rd;
+
+	if constexpr (std::is_integral<Type>::value) {
+		std::uniform_int_distribution<Type> dis(min, max);
+		return dis(rd);
+	}
+	else {
+		std::uniform_real_distribution<Type> dis(min, max);
+		return dis(rd);
+	}
+}
