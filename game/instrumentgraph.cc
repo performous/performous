@@ -22,6 +22,7 @@ InstrumentGraph::InstrumentGraph(Game &game, Audio& audio, Song const& song, inp
   m_stream(),
   m_dev(dev),
   m_cx(0.0, 0.2), m_width(0.5, 0.4),
+  m_multiplayerBlend(0.0, 0.8),
   m_menu(),
   m_button(findFile("button.svg")),
   m_arrow_up(findFile("arrow_button_up.svg")),
@@ -49,6 +50,8 @@ InstrumentGraph::InstrumentGraph(Game &game, Audio& audio, Song const& song, inp
 	m_jointime = time < 0.0 ? -1.0 : time + join_delay;
 
 	m_popupText = std::make_unique<SvgTxtThemeSimple>(findFile("sing_popup_text.svg"), config["graphic/text_lod"].f());
+	m_scoreText = std::make_unique<SvgTxtThemeSimple>(findFile("sing_score_text.svg"), config["graphic/text_lod"].f());
+	m_streakText = std::make_unique<SvgTxtThemeSimple>(findFile("sing_score_text.svg"), config["graphic/text_lod"].f());
 	m_menuTheme = std::make_unique<ThemeInstrumentMenu>();
 	for (auto& elem: m_pressed) elem = false;
 }
@@ -91,36 +94,53 @@ void InstrumentGraph::toggleMenu(int forcestate) {
 
 void InstrumentGraph::drawMenu() {
 	auto& window = m_game.getWindow();
-	ViewTrans view(window, static_cast<float>(m_cx.get()), 0.0f, 0.75f);  // Apply a per-player local perspective
+	ViewTrans view(window, XScreenPos(m_cx.get()), YScreenPos(0.0f), .75f);  // Apply a per-player local perspective
 	if (m_menu.empty()) return;
-	Dimensions dimensions(1.0f); // FIXME: bogus aspect ratio (is this fixable?)
+	Dimensions dimensions; // FIXME: bogus aspect ratio (is this fixable?)
 	if (getGraphType() == input::DevType::DANCEPAD) dimensions.screenTop().middle().stretch(static_cast<float>(m_width.get()), 1.0);
 	else dimensions.screenBottom().middle().fixedWidth(static_cast<float>(std::min(m_width.get(), 0.5)));
 	ThemeInstrumentMenu& th = *m_menuTheme;
-	th.back_h.dimensions.fixedHeight(0.08f);
-	m_arrow_up.dimensions.stretch(0.05f, 0.05f);
-	m_arrow_down.dimensions.stretch(0.05f, 0.05f);
-	m_arrow_left.dimensions.stretch(0.05f, 0.05f);
-	m_arrow_right.dimensions.stretch(0.05f, 0.05f);
+	th.back_h.dimensions.fixedHeight(0.12f);
+	const YScreenPos txth = 0.1f;
+	m_arrow_up.dimensions.fixedHeight(txth * .7f);
+	m_arrow_down.dimensions.fixedHeight(txth * .7f);
+	m_arrow_left.dimensions.fixedHeight(txth * .7f);
+	m_arrow_right.dimensions.fixedHeight(txth * .7f);
 	const auto cur = &m_menu.current();
-	float w = m_menu.dimensions.w();
-	const float s = static_cast<float>(std::min(m_width.get(), 0.5) / w);
-	Transform trans(window, glmath::scale(s));  // Fit better menu on screen
 	// We need to multiply offset by inverse scale factor to keep it always constant
 	// All these vars are ultimately affected by the scaling matrix
-	const float txth = th.option_selected.h();
-	const float button_margin = m_arrow_up.dimensions.w()
-		* (isKeyboard() && getGraphType() != input::DevType::DANCEPAD ? 2.0f : 1.0f);
-	const float step = txth * 0.7f;
-	const float h = static_cast<float>(m_menu.getOptions().size()) * step + step;
-	float y = -h * .5f + step;
-	float x = -w*.5f + step + button_margin;
-	float xx = w*.5f - step - button_margin;
+	th.option_selected.dimensions.fixedHeight(txth);
+	const XScreenPos button_margin = m_arrow_up.dimensions.w() / 2.0f * (isKeyboard() && getGraphType() != input::DevType::DANCEPAD ? 2.0f : 1.0f);
+	const float step = txth.rawValue() * 0.7f;
+	const XScreenPos horizontalPadding(step * Window::virtH());
+	const XScreenPos arrowWidth = (m_arrow_left.dimensions.w() > 0.0f)
+		? m_arrow_left.dimensions.w()
+		: XScreenPos(txth.rawValue() * 0.7f * Window::virtH());
+	const XScreenPos leftMargin = button_margin + arrowWidth + horizontalPadding;
+	const XScreenPos rightMargin = leftMargin;
+	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
+	YScreenPos y = -h * .5f + step;
+	XScreenPos w = m_menu.dimensions.w();
+	if (!(w > 0.0f)) {
+		for (auto const& option: m_menu.getOptions()) {
+			SvgTxtTheme& text = (cur == &option) ? th.option_selected : th.getCachedOption(option.getName());
+			text.dimensions.fixedHeight(txth);
+			ScreenSize const measured = text.measure(option.getName(), false);
+			w = std::max(w, measured.width + leftMargin + rightMargin);
+		}
+		if (w > 0.0f) {
+			m_menu.dimensions.stretch(w, h);
+		}
+	}
+	const float scaleFactor = (w > 0.0f) ? static_cast<float>(std::min(m_width.get(), 0.5) / w.rawValue()) : 1.0f;
+	Transform trans(window, glmath::scale(scaleFactor));  // Fit better menu on screen
+	XScreenPos leftButtonAnchor = m_menu.dimensions.x1() + button_margin;
+	XScreenPos rightButtonAnchor = m_menu.dimensions.x2() - button_margin;
 	// Background
 	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
 	// Loop through menu items
-	w = 0;
+	w = 0.0f;
 	unsigned i = 0;
 	for (MenuOptions::const_iterator it = m_menu.begin(); it != m_menu.end(); ++it, ++i) {
 		std::string menutext = it->getName();
@@ -134,11 +154,11 @@ void InstrumentGraph::drawMenu() {
 			// Left/right Icons
 			if (getGraphType() == input::DevType::DRUMS) {
 				// Drum colors are mirrored
-				m_arrow_left.dimensions.middle(xx + button_margin).center(y);
-				m_arrow_right.dimensions.middle(x - button_margin).center(y);
+				m_arrow_left.dimensions.right(rightButtonAnchor).center(y);
+				m_arrow_right.dimensions.left(leftButtonAnchor).center(y);
 			} else {
-				m_arrow_left.dimensions.middle(x - button_margin).center(y);
-				m_arrow_right.dimensions.middle(xx + button_margin).center(y);
+				m_arrow_left.dimensions.left(leftButtonAnchor).center(y);
+				m_arrow_right.dimensions.right(rightButtonAnchor).center(y);
 			}
 			m_arrow_left.draw(window);
 			m_arrow_right.draw(window);
@@ -146,28 +166,28 @@ void InstrumentGraph::drawMenu() {
 			// Up/down icons
 			if (getGraphType() != input::DevType::GUITAR) {
 				if (i > 0) { // Up
-					m_arrow_up.dimensions.middle(x - button_margin).center(y - step);
+					m_arrow_up.dimensions.left(leftButtonAnchor).center(y - step);
 					m_arrow_up.draw(window);
 				}
 				if (i < m_menu.getOptions().size()-1) { // Down
-					m_arrow_down.dimensions.middle(x - button_margin).center(y + step);
+					m_arrow_down.dimensions.left(leftButtonAnchor).center(y + step);
 					m_arrow_down.draw(window);
 				}
 			}
 
 			// Draw the key letters for keyboard (not for dancepad)
 			if (isKeyboard() && getGraphType() != input::DevType::DANCEPAD) {
-				float leftx = x - button_margin*0.75f;
-				float rightx = xx + button_margin*0.25f;
+				XScreenPos leftx = leftButtonAnchor - button_margin*0.25f;
+				XScreenPos rightx = rightButtonAnchor + button_margin*0.25f;
 				{
 					std::string hintletter = (getGraphType() == input::DevType::GUITAR ? (m_leftymode.b() ? "Z" : "1") : "U");
 					SvgTxtTheme& hintfont = th.getCachedOption(hintletter);
-					hintfont.dimensions.left(leftx).center(y);
+					hintfont.dimensions.right(leftx).center(y);
 					hintfont.draw(window, hintletter);
 				}{
 					std::string hintletter = (getGraphType() == input::DevType::GUITAR ? (m_leftymode.b() ? "X" : "2") : "P");
 					SvgTxtTheme& hintfont = th.getCachedOption(hintletter);
-					hintfont.dimensions.right(rightx).center(y);
+					hintfont.dimensions.left(rightx).center(y);
 					hintfont.draw(window, hintletter);
 				}
 				// Only drums has up/down
@@ -187,9 +207,9 @@ void InstrumentGraph::drawMenu() {
 		}
 		// Finally we are at the actual menu item text drawing
 		ColorTrans c(window, Color::alpha(it->isActive() ? 1.0f : 0.5f));
-		txt->dimensions.middle(x).center(y);
+		txt->dimensions.left(m_menu.dimensions.x1() + leftMargin).center(y).fixedHeight(txth);
 		txt->draw(window, menutext);
-		w = std::max(w, txt->w() + 2 * step + button_margin * 2); // Calculate the widest entry
+		w = std::max(w, txt->dimensions.w() + leftMargin + rightMargin); // Calculate the widest entry
 		y += step; // Move draw position down for the next option
 	}
 	// Draw comment text

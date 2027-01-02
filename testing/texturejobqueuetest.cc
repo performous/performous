@@ -1,6 +1,6 @@
 #include "common.hh"
 
-#include "game/texturejobqueue.hh"
+#include "game/graphic/texturejobqueue.hh"
 
 #include <chrono>
 #include <condition_variable>
@@ -78,6 +78,10 @@ protected:
 		}
 		if (file.rfind("slow", 0) == 0) gate.pass();
 		if (file.rfind("missing", 0) == 0) return;
+		if (file.find(".premul.") != std::string::npos) {
+			bitmap.linearPremul = true;
+			bitmap.renderScale = 3.0f;
+		}
 		bitmap.buf.assign(file.begin(), file.end());
 		bitmap.width = static_cast<unsigned>(file.size());
 		bitmap.height = 1;
@@ -145,6 +149,20 @@ TEST_F(TextureJobQueueTest, theWholeBitmapReachesTheApplyFunction) {
 	ASSERT_TRUE(applyUntil([&] { return width != 0; }));
 	EXPECT_EQ(std::string("cover.png").size(), width);
 	EXPECT_EQ(1u, height);
+}
+
+TEST_F(TextureJobQueueTest, bitmapRenderScaleAndPremulReachTheApplyFunction) {
+	bool appliedJob = false;
+	bool linearPremul = false;
+	float renderScale = 0.0f;
+	queue->push("icon.svg.cache_1.5@2.00x.premul.png", [&](Bitmap& bitmap) {
+		linearPremul = bitmap.linearPremul;
+		renderScale = bitmap.renderScale;
+		appliedJob = true;
+	});
+	ASSERT_TRUE(applyUntil([&] { return appliedJob; }));
+	EXPECT_TRUE(linearPremul);
+	EXPECT_FLOAT_EQ(3.0f, renderScale);
 }
 
 TEST_F(TextureJobQueueTest, loadsRunOnTheWorkerThreadAndApplyRunsOnTheCallingThread) {
@@ -299,6 +317,59 @@ TEST_F(TextureJobQueueTest, removingAJobTwiceIsHarmless) {
 	queue->push("kept.png", record("kept"));
 	ASSERT_TRUE(applyUntilCount(1));
 	EXPECT_THAT(applied, ElementsAre("kept: kept.png"));
+}
+
+// Loading state
+
+TEST_F(TextureJobQueueTest, loadingIsFalseForZeroOrUnknownTicket) {
+	EXPECT_FALSE(queue->loading(0));
+	EXPECT_FALSE(queue->loading(42));
+}
+
+TEST_F(TextureJobQueueTest, loadingIsTrueWhileJobIsInFlightAndFalseOnceApplied) {
+	auto const ticket = queue->push("slow.png", record("slow"));
+	EXPECT_TRUE(queue->loading(ticket));
+	ASSERT_TRUE(gate.waitForArrivals(1));
+	for (int i = 0; i < 10; ++i) queue->apply();
+	EXPECT_TRUE(queue->loading(ticket));
+	gate.open();
+	ASSERT_TRUE(applyUntilCount(1));
+	EXPECT_FALSE(queue->loading(ticket));
+}
+
+TEST_F(TextureJobQueueTest, loadingRemainsTrueAfterWorkerFinishesUntilApplyRuns) {
+	auto const first = queue->push("first.png", record("first"));
+	auto const slow = queue->push("slow.png", record("slow"));
+	// The worker stores a result before starting the next job, so "first.png" has finished once "slow.png" hits the gate
+	ASSERT_TRUE(gate.waitForArrivals(1));
+	EXPECT_TRUE(queue->loading(first));
+	EXPECT_TRUE(queue->loading(slow));
+	queue->apply();
+	EXPECT_FALSE(queue->loading(first));
+	EXPECT_TRUE(queue->loading(slow));
+	gate.open();
+	ASSERT_TRUE(applyUntilCount(2));
+	EXPECT_FALSE(queue->loading(slow));
+}
+
+TEST_F(TextureJobQueueTest, loadingBecomesFalseOnceAFailedLoadIsApplied) {
+	auto const ticket = queue->push("missing.png", record("missing"));
+	ASSERT_TRUE(applyUntilCount(1));
+	EXPECT_FALSE(queue->loading(ticket));
+}
+
+TEST_F(TextureJobQueueTest, loadingBecomesFalseWhenAJobIsRemoved) {
+	auto const slow = queue->push("slow.png", record("slow"));
+	ASSERT_TRUE(gate.waitForArrivals(1));
+	auto const queued = queue->push("queued.png", record("queued"));
+	EXPECT_TRUE(queue->loading(slow));
+	EXPECT_TRUE(queue->loading(queued));
+	queue->remove(queued);
+	EXPECT_FALSE(queue->loading(queued));
+	EXPECT_TRUE(queue->loading(slow));
+	queue->remove(slow);
+	EXPECT_FALSE(queue->loading(slow));
+	gate.open();
 }
 
 // Shutdown

@@ -8,6 +8,7 @@
 
 #include <SDL_events.h>
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
@@ -16,10 +17,6 @@ struct SDL_Surface;
 struct SDL_Window;
 class FBO;
 class Game;
-
-float screenW();
-float screenH();
-static inline float virtH() { return float(screenH()) / screenW(); }
 
 /// handles the window
 class Window {
@@ -63,10 +60,23 @@ class Window {
 	void createShaders();
 	void resetShaders();
 	void updateColor();
-	void updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& stroke, glmath::vec4 const& newFill, glmath::vec4 const& newStroke);
+	void updateLyricHighlight(glm::vec4 const& fill, glm::vec4 const& stroke, glm::vec4 const& newFill, glm::vec4 const& newStroke);
 	/// Disable lyric recolouring: core.frag recolours texels matching origFill/origStroke, and no texel can match a negative colour (issue #723)
 	void clearLyricHighlight();
 	void updateTransforms();
+
+	static float screenW();
+	static float screenH();
+
+	static float logicalW();
+	static float logicalH();
+	
+	/// AR-adjust for horizontal and vertical coordinates.
+	static float virtH() { return screenH() / screenW(); }
+	/// Return true if rendering and window sizes aren't the same.
+	static bool isHiDPI();
+	/// Return scaling between rendering and window size.
+	static float hiDPIScale();
 
   private:
 	void setWindowPosition(const Sint32& x, const Sint32& y);
@@ -102,7 +112,10 @@ class Window {
 	// Keep the sequence of following members
 
 	std::unique_ptr<SDLSystem> m_system;
-	std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> screen;
+	static std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> screen;
 	std::unique_ptr<std::remove_pointer_t<SDL_GLContext> /* SDL_GLContext is a void* */, void (*)(SDL_GLContext)> glContext;
 	std::unique_ptr<ShaderManager> m_shaderManager;
+	static float s_width;
+	static float s_height;
+	static std::atomic<float> s_hiDPIScale;
 };

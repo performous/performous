@@ -35,7 +35,7 @@ constexpr std::remove_cv_t<T> defaultTolerance() noexcept {
 }
 
 template <typename T>
-constexpr bool almostEqual(T lhs, T rhs, std::remove_cv_t<T> abs_tol = defaultTolerance<T>()) {
+constexpr bool almostEqual(T lhs, T rhs, std::remove_cv_t<T> abs_tol = defaultTolerance<T>()) noexcept {
 	using U = std::remove_cv_t<T>;
 	static_assert(
 		std::is_floating_point_v<U>,

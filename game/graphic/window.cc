@@ -17,11 +17,13 @@ GLuint Window::m_ubo = 0;
 GLuint Window::m_vao = 0;
 GLuint Window::m_vbo = 0;
 GLint Window::bufferOffsetAlignment = -1;
+float Window::s_width = 0.0f;
+float Window::s_height = 0.0f;
+std::atomic<float> Window::s_hiDPIScale = 1.0f;
+
+std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> Window::screen = {nullptr, &SDL_DestroyWindow};
 
 namespace {
-	float s_width;
-	float s_height;
-
 	std::string GetSDLGLattrName(SDL_GLattr attr) {
 		switch (attr) {
 			case SDL_GL_RED_SIZE: return "SDL_GL_RED_SIZE";
@@ -72,18 +74,28 @@ namespace {
 	};
 }
 
-float screenW() { return s_width; }
-float screenH() { return s_height; }
+float Window::screenW() { return Window::s_width; }
+float Window::screenH() { return Window::s_height; }
 
-Window::Window()
-: screen(nullptr, &SDL_DestroyWindow), glContext(nullptr, &SDL_GL_DeleteContext) {
+float Window::logicalW() { return Window::screenW() / Window::hiDPIScale(); }
+float Window::logicalH() { return Window::screenH() / Window::hiDPIScale(); }
+
+bool Window::isHiDPI() {
+	return !almostEqual(hiDPIScale(), 1.0f);
+}
+
+float Window::hiDPIScale() {
+	return s_hiDPIScale.load(std::memory_order_relaxed);
+}
+
+Window::Window(): glContext(nullptr, &SDL_GL_DeleteContext) {
 	m_system = std::make_unique<SDLSystem>();
 }
 
 void Window::start() {
 	SDL_JoystickEventState(SDL_ENABLE);
 	{ // Setup GL attributes for context creation
-		SDL_SetHintWithPriority("SDL_HINT_VIDEO_HIGHDPI_DISABLED", "0", SDL_HINT_DEFAULT);
+		SDL_SetHintWithPriority(SDL_HINT_VIDEO_HIGHDPI_DISABLED, "0", SDL_HINT_DEFAULT);
 		GLattrSetter attr_hw(SDL_GL_ACCELERATED_VISUAL, 1);
 		GLattrSetter attr_glmaj(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 		GLattrSetter attr_glmin(SDL_GL_CONTEXT_MINOR_VERSION, 3);
@@ -101,7 +113,7 @@ void Window::start() {
 			flags |= SDL_WINDOW_ALLOW_HIGHDPI;
 		}
 		else {
-			SDL_SetHintWithPriority("SDL_HINT_VIDEO_HIGHDPI_DISABLED", "1", SDL_HINT_OVERRIDE);
+			SDL_SetHintWithPriority(SDL_HINT_VIDEO_HIGHDPI_DISABLED, "1", SDL_HINT_OVERRIDE);
 		}
 		int width = config["graphic/window_width"].i();
 		int height = config["graphic/window_height"].i();
@@ -312,10 +324,10 @@ void Window::updateStereo(float sepFactor) {
 
 void Window::updateColor() {
 	m_matrixUniforms.colorMatrix = Global::color;
-	glBufferSubData(GL_UNIFORM_BUFFER, (glutil::shaderMatrices::offset() + static_cast<GLint>(offsetof(glutil::shaderMatrices, colorMatrix))), sizeof(glmath::mat4), &m_matrixUniforms.colorMatrix);
+	glBufferSubData(GL_UNIFORM_BUFFER, (glutil::shaderMatrices::offset() + static_cast<GLint>(offsetof(glutil::shaderMatrices, colorMatrix))), sizeof(glm::mat4), &m_matrixUniforms.colorMatrix);
 }
 
-void Window::updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& stroke, glmath::vec4 const& newFill, glmath::vec4 const& newStroke) {
+void Window::updateLyricHighlight(glm::vec4 const& fill, glm::vec4 const& stroke, glm::vec4 const& newFill, glm::vec4 const& newStroke) {
 	m_lyricColorUniforms.origFill = fill;
 	m_lyricColorUniforms.origStroke = stroke;
 	m_lyricColorUniforms.newFill = newFill;
@@ -324,13 +336,12 @@ void Window::updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& 
 }
 
 void Window::clearLyricHighlight() {
-	glmath::vec4 const noRecolour(-1.0f);
+	glm::vec4 const noRecolour(-1.0f);
 	updateLyricHighlight(noRecolour, noRecolour, noRecolour, noRecolour);
 }
 
 void Window::updateTransforms() {
-	using namespace glmath;
-	mat4 normal(Global::modelview);
+	glm::mat4 normal(Global::modelview);
 	m_matrixUniforms.projMatrix = Global::projection;
 	m_matrixUniforms.mvMatrix = Global::modelview;
 	m_matrixUniforms.normalMatrix = normal;
@@ -383,7 +394,7 @@ void Window::render(Game &game, std::function<void (void)> drawFunc) {
 	UseTexture use(window, getFBO().getTexture());
 	view(0);  // Viewport for drawable area
 	glDisable(GL_BLEND);
-	glmath::mat4 colorMatrix = glmath::mat4(1.0f);
+	auto colorMatrix = glm::mat4(1.0f);
 	updateStereo(0.0f);  // Disable stereo mode while we composite
 	glerror.check("FBO->FB setup");
 	for (int num = 0; num < 2; ++num) {
@@ -413,7 +424,7 @@ void Window::render(Game &game, std::function<void (void)> drawFunc) {
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_ONE, GL_ONE);
 		}
-		getFBO().getTexture().draw(window, dim, TexCoords(0.0f, 1.0f, 1.0f, 0));
+		getFBO().getTexture().draw(window, dim, TexCoords(0.0f, 1.0f, 1.0f, 0.0f));
 	}
 }
 
@@ -431,13 +442,13 @@ void Window::view(unsigned num) {
 	// Setup views (with black bars for cropping)
 	int nativeW;
 	int nativeH;
-	if (std::stoi(SDL_GetHint("SDL_HINT_VIDEO_HIGHDPI_DISABLED")) == 1) {
+	if (std::stoi(SDL_GetHint(SDL_HINT_VIDEO_HIGHDPI_DISABLED)) == 1) {
 		SDL_GetWindowSize(screen.get(), &nativeW, &nativeH);
 	}
 	else { SDL_GL_GetDrawableSize(screen.get(), &nativeW, &nativeH); }
-	float vx = 0.5f * (static_cast<float>(nativeW) - s_width);
-	float vy = 0.5f * (static_cast<float>(nativeH) - s_height);
-	float vw = s_width, vh = s_height;
+	float vx = 0.5f * (static_cast<float>(nativeW) - Window::s_width);
+	float vy = 0.5f * (static_cast<float>(nativeH) - Window::s_height);
+	float vw = Window::s_width, vh = Window::s_height;
 	if (num == 0) {
 		glViewport(static_cast<GLint>(vx), static_cast<GLint>(vy), static_cast<GLint>(vw), static_cast<GLint>(vh));  // Drawable area of the window (excluding black bars)
 	} else {
@@ -445,13 +456,13 @@ void Window::view(unsigned num) {
 		if (nativeW == 1280 && nativeH == 1470) {  // HDMI 720p 3D mode
 			glViewportIndexedf(1, 0, 750, 1280, 720);
 			glViewportIndexedf(2, 0, 0, 1280, 720);
-			s_width = 1280;
-			s_height = 720;
+			Window::s_width = 1280.f;
+			Window::s_height = 720.f;
 		} else if (nativeW == 1920 && nativeH == 2205) {  // HDMI 1080p 3D mode
 			glViewportIndexedf(1, 0, 1125, 1920, 1080);
 			glViewportIndexedf(2, 0, 0, 1920, 1080);
-			s_width = 1920;
-			s_height = 1080;
+			Window::s_width = 1920.f;
+			Window::s_height = 1080.f;
 		} else {  // Regular top/bottom 3d
 			glViewportIndexedf(1, 0, vh / 2, vw, vh / 2);  // Top half of the drawable area
 			glViewportIndexedf(2, 0, 0, vw, vh / 2);  // Bottom half of the drawable area
@@ -486,6 +497,8 @@ void Window::event(Uint8 const& eventID, Sint32 const& data1, Sint32 const& data
 			[[fallthrough]];
 		case SDL_WINDOWEVENT_SIZE_CHANGED:
 			[[fallthrough]];
+		case SDL_WINDOWEVENT_DISPLAY_CHANGED:
+			[[fallthrough]];
 		case SDL_WINDOWEVENT_RESIZED:
 			m_needResize = true;
 			break;
@@ -501,7 +514,7 @@ void Window::setWindowPosition(const Sint32& x, const Sint32& y)
 
 FBO& Window::getFBO() {
 	if (!m_fbo) {
-		m_fbo = std::make_unique<FBO>(*this, s_width, (2 * s_height));
+		m_fbo = std::make_unique<FBO>(*this, Window::s_width, (2 * Window::s_height));
 	}
 	return *m_fbo;
 }
@@ -527,7 +540,7 @@ void Window::resize() {
 	if (!m_needResize) return;
 	m_needResize = false;
 	// Get nominal window dimensions
-	int w, h;
+	int w = 0, h = 0;
 	SDL_GetWindowSize(screen.get(), &w, &h);
 	if (m_fullscreen) {
 		SDL_ShowCursor(SDL_DISABLE);
@@ -542,25 +555,28 @@ void Window::resize() {
 	// Get actual resolution
 	int nativeW, nativeH;
 
-	if (std::stoi(SDL_GetHint("SDL_HINT_VIDEO_HIGHDPI_DISABLED")) == 1) {
+	if (std::stoi(SDL_GetHint(SDL_HINT_VIDEO_HIGHDPI_DISABLED)) == 1) {
 		SDL_GetWindowSize(screen.get(), &nativeW, &nativeH);
 	}
 	else {
 		SDL_GL_GetDrawableSize(screen.get(), &nativeW, &nativeH);
 	}
-	s_width = static_cast<float>(nativeW);
-	s_height = static_cast<float>(nativeH);
+	Window::s_width = static_cast<float>(nativeW);
+	Window::s_height = static_cast<float>(nativeH);
+	if (w > 0 && h > 0) {
+		s_hiDPIScale.store(static_cast<float>(nativeH) / static_cast<float>(h), std::memory_order_relaxed);
+	}
 	// Enforce aspect ratio limits
-	if (s_height < 0.56f * s_width) s_width = round(s_height / 0.56f);
-	if (s_height > 0.8f * s_width) s_height = round(0.8f * s_width);
+	if (Window::s_height < 0.429f * Window::s_width) Window::s_width = round(Window::s_height / 0.429f);
+	if (Window::s_height > 0.8f * Window::s_width) Window::s_height = round(0.8f * Window::s_width);
 	std::string message{fmt::format("Window size={}x{}", w, h)};
 	if (w != nativeW) {
 		fmt::format_to(std::back_inserter(message), " (HiDPI {}x{})", nativeW, nativeH);
 	}
-	fmt::format_to(std::back_inserter(message), ", rendering in={}x{}.", s_width, s_height);
+	fmt::format_to(std::back_inserter(message), ", rendering in={}x{}.", Window::s_width, Window::s_height);
 	SpdLogger::info(LogSystem::OPENGL, message);
 	if (m_fbo) {
-		m_fbo->resize(s_width, 2 * s_height);
+		m_fbo->resize(Window::s_width, 2 * Window::s_height);
 	}
 }
 
@@ -568,7 +584,7 @@ void Window::screenshot() {
 	Bitmap img;
 	int nativeW;
 	int nativeH;
-	if (std::stoi(SDL_GetHint("SDL_HINT_VIDEO_HIGHDPI_DISABLED")) == 1) {
+	if (std::stoi(SDL_GetHint(SDL_HINT_VIDEO_HIGHDPI_DISABLED)) == 1) {
 		SDL_GetWindowSize(screen.get(), &nativeW, &nativeH);
 	}
 	else {
@@ -595,6 +611,7 @@ void Window::screenshot() {
 }
 
 Window::SDLSystem::SDLSystem() {
+	SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "0");
 	if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_JOYSTICK))
 		throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
 }

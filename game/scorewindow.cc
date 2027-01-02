@@ -69,7 +69,7 @@ ScoreWindow::ScoreWindow(Game& game, Instruments& instruments, Database& databas
 			else m_rank = _("Tone deaf");
 		}
 	}
-	m_bg.dimensions.middle().center();
+	m_bg.dimensions.middle().center().fitInside();
 }
 
 /**
@@ -78,16 +78,15 @@ ScoreWindow::ScoreWindow(Game& game, Instruments& instruments, Database& databas
   *          It is _not_ the hiscore table that lists historical hiscores.
   */
 void ScoreWindow::draw() {
-	using namespace glmath;
 	auto& window = m_game.getWindow();
-	Transform trans(window, translate(vec3(0.0f, static_cast<float>(m_pos.get()), 0.0f)));
+	Transform trans(window, glmath::translate(glmath::vec3(0.0f, static_cast<float>(m_pos.get()), 0.0f)));
 	m_bg.draw(window);
 	const float spacing = 0.1f + 0.1f / static_cast<float>(m_database.scores.size());
 	unsigned i = 0;
 	for (ScoreItem const& s: m_database.scores) {
 		unsigned score = s.score;
 		ColorTrans c(window, s.color);
-		float x = spacing * (0.5f + static_cast<float>(i) - 0.5f * static_cast<float>(m_database.scores.size()));
+		XScreenPos x = spacing * (0.5f + static_cast<float>(i) - 0.5f * static_cast<float>(m_database.scores.size()));
 		m_scoreBar.dimensions.fixedWidth(0.09f).middle(x).bottom(0.20f);
 		m_scoreBar.draw(window, static_cast<float>(score) / 10000.0f);
 		m_score_text.render(std::to_string(score));

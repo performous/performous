@@ -13,6 +13,7 @@
 #include "util.hh"
 #include "playlist.hh"
 #include "graphic/video_driver.hh"
+#include "graphic/window.hh"
 
 #include "aubio/aubio.h"
 
@@ -56,6 +57,11 @@ void ScreenSongs::reloadGL() {
 	m_bandCover = std::make_unique<Texture>(findFile("band_cover.svg"));
 	m_danceCover = std::make_unique<Texture>(findFile("dance_cover.svg"));
 	m_instrumentList = std::make_unique<Texture>(findFile("instruments.svg"));
+	m_songbg_default->dimensions.fitInside();
+	theme->bg.dimensions.middle().screenCenter(0.1f).stretch(1.0f, 0.1f);
+	theme->song.dimensions.center(theme->bg.dimensions.yc()).screenLeft(0.05f).fixedHeight(0.04f);
+	theme->order.dimensions.fixedHeight(0.035f);
+	m_songbg_ground->dimensions.fixedWidth(1.0f);
 }
 
 void ScreenSongs::exit() {
@@ -216,8 +222,14 @@ void ScreenSongs::update() {
 	m_audio.playMusic(getGame(), music, true, 1.0, pstart);
 	if (song) {
 		fs::path const& background = song->background.empty() ? song->cover : song->background;
-		if (!background.empty()) try { m_songbg = std::make_unique<Texture>(background); } catch (std::exception const&) {}
-		if (!song->video.empty() && config["graphic/video"].b()) m_video = std::make_unique<Video>(song->video, song->videoGap);
+		if (!background.empty()) try {
+			m_songbg = std::make_unique<Texture>(background);
+			applyBackgroundFit(m_songbg->dimensions);
+		} catch (std::exception const&) {}
+		if (!song->video.empty() && config["graphic/video"].b()) {
+			m_video = std::make_unique<Video>(song->video, song->videoGap);
+			applyBackgroundFit(m_video->dimensions());
+		}
 	}
 }
 
@@ -278,7 +290,7 @@ void ScreenSongs::drawMultimedia() {
 		double length = m_audio.getLength();
 		double time = clamp(m_audio.getPosition() - config["audio/video_delay"].f(), 0.0, length);
 		m_songbg_default->draw(window);   // Default bg
-		if (m_songbg.get() && !m_video.get()) {
+		if (m_songbg && !m_songbg->empty() && !m_video) {
 			if (m_songbg->width() > 512 && m_songbg->dimensions.ar() > 1.1f) {
 				// Full screen mode
 				float s = static_cast<float>(sin(m_clock.get()) * 0.15 + 1.15);
@@ -287,7 +299,9 @@ void ScreenSongs::drawMultimedia() {
 			} else {
 				// Low res texture or cover image, render in tiled mode
 				double x = 0.05 * m_clock.get();
-				m_songbg->draw(window, m_songbg->dimensions, TexCoords(static_cast<float>(x), 0.0f, static_cast<float>(x + 5.0), 5.0f));
+				Dimensions tiledDim(m_songbg->dimensions.ar());
+				tiledDim.middle().center().fitOutside();
+				m_songbg->draw(window, tiledDim, TexCoords(static_cast<float>(x), 0.0f, static_cast<float>(x + 5.0), 5.0f));
 			}
 		}
 		if (m_video.get()) {
@@ -353,7 +367,7 @@ void ScreenSongs::draw() {
 		// Draw song and order texts
 		theme->song.draw(window, songText);
 		theme->order.draw(window, orderText);
-		drawInstruments(Dimensions(1.0f).fixedHeight(0.09f).right(0.45f).screenTop(0.02f));
+		drawInstruments(Dimensions(1.0f).fixedHeight(0.15f).screenRight(-0.1f).screenTop(0.05f));
 		theme->hiscores.draw(window, hiscore);
 	}
 	// Menus on top of everything
@@ -463,22 +477,21 @@ void ScreenSongs::drawCovers() {
 		auto highlightf = [=](float offset) { return smoothstep(3.5f, 0.0f, std::abs(pos + offset)); };
 		// Coordinate translations (pos and offset in cover units to z and x in OpenGL space)
 		auto ztrans = [=](float offset) { return -0.5f + 0.3f * highlightf(offset); };
-		auto xtrans = [=](float offset) { return -0.2f + 0.20f * (pos + offset); };
+		auto xtrans = [=](float offset) { return -0.2f + 0.15f * (pos + offset); };
 		// A cover is angled to a line between the surrounding gaps (offset +- 0.5 covers)
 		float angle = -std::atan2(ztrans(0.5f) - ztrans(-0.5f), xtrans(0.5f) - xtrans(-0.5f));
-		float y = 0.5f * virtH();
+		YScreenPos y = 0.5f;
 		float x = xtrans(0.0f);
 		float z = ztrans(0.0f);
 		float c = 0.4f + 0.6f * highlightf(0.0f);
 		if (m_menuPos == 1 /* Cover browser */ && idx + i == currentId) c = static_cast<float>(beat);
-		using namespace glmath;
-		Transform trans(window, translate(vec3(x, y, z)) * rotate(angle, vec3(0.0f, 1.0f, 0.0f)));
+		Transform trans(window, glmath::translate(glmath::vec3(x, y, z)) * glmath::rotate(angle, glmath::vec3(0.0f, 1.0f, 0.0f)));
 		ColorTrans c1(window, Color(c, c, c));
-		s.dimensions.middle().screenCenter().bottom().fitInside(0.17f, 0.17f);
+		s.dimensions.middle().screenCenter().bottom().fitInside(0.30f, 0.30f);
 		// Draw the cover normally
 		s.draw(window);
 		// Draw the reflection
-		Transform transMirror(window, scale(vec3(1.0f, -1.0f, 1.0f)));
+		Transform transMirror(window, glmath::scale(glmath::vec3(1.0f, -1.0f, 1.0f)));
 		ColorTrans c2(window, Color::alpha(0.4f));
 		s.draw(window);
 	}
@@ -489,12 +502,11 @@ void ScreenSongs::drawCovers() {
 	for (size_t i = playlist.size() - 1; i < playlist.size(); --i) {
 		Texture& s = getCover(*playlist[i]);
 		float pos =  static_cast<float>(i) / std::max<float>(5.0f, static_cast<float>(playlist.size()));
-		using namespace glmath;
 		Transform trans(window,
-		  translate(vec3(-0.35f + 0.06f * pos, 0.0f, 0.3f - 0.2f * pos))
-		  * rotate(-0.0f, vec3(0.0f, 1.0f, 0.0f))
+		  glmath::translate(glmath::vec3(-0.35f + 0.06f * pos, 0.0f, 0.3f - 0.2f * pos))
+		  * glmath::rotate(-0.0f, glmath::vec3(0.0f, 1.0f, 0.0f))
 		);
-		s.dimensions.middle().screenBottom(-0.06f).fitInside(0.08f, 0.08f);
+		s.dimensions.middle().screenBottom(-0.12f).fitInside(0.16f, 0.16f);
 		s.draw(window);
 	}
 }
@@ -531,9 +543,9 @@ Texture& ScreenSongs::getCover(Song const& song) {
 }
 
 namespace {
+	const float iconcount = 8.0f;
 	float getIconTex(int i) {
-		static int iconcount = 8;
-		return static_cast<float>(i-1)/float(iconcount);
+		return (static_cast<float>(i) - 1.0f) / iconcount;
 	}
 	void drawIcon(int i, Dimensions const& dim) {
 		glutil::VertexArray va;
@@ -566,7 +578,7 @@ void ScreenSongs::drawInstruments(Dimensions dim) const {
 	}
 
 	UseTexture tex(getGame().getWindow(), *m_instrumentList);
-	float x = dim.x1();
+	XScreenPos x = dim.x1();
 	// dancing
 	if (have_dance) {
 		drawIcon(6, dim.left(x));
@@ -594,30 +606,45 @@ void ScreenSongs::drawMenu() {
 	// Some helper vars
 	ThemeInstrumentMenu& th = *m_menuTheme;
 	const auto cur = &m_menu.current();
-	float w = m_menu.dimensions.w();
-	const float txth = th.option_selected.h();
-	const float step = txth * 0.85f;
-	const float h = static_cast<float>(m_menu.getOptions().size()) * step + step;
-	float y = -h * .5f + step;
-	float x = -w * .5f + step;
+	if (!(th.option_selected.dimensions.h() > 0.0f)) {
+		th.option_selected.measure(cur->getName(), true);
+	}
+	const YScreenPos txth = th.option_selected.dimensions.h();
+	const float step = txth.rawValue() * 0.85f;
+	const XScreenPos horizontalPadding(step * Window::virtH());
+	const XScreenPos leftMargin = horizontalPadding;
+	const XScreenPos rightMargin = horizontalPadding;
+	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
+	YScreenPos y = -h * .5f + step;
+	XScreenPos w = m_menu.dimensions.w();
+	if (!(w > 0.0f)) {
+		for (auto const& option: m_menu.getOptions()) {
+			SvgTxtTheme& text = (cur == &option) ? th.option_selected : th.getCachedOption(option.getName());
+			ScreenSize const measured = text.measure(option.getName(), false);
+			w = std::max<XScreenPos>(w, measured.width + leftMargin + rightMargin);
+		}
+		if (w > 0.0f) {
+			m_menu.dimensions.stretch(w, h);
+		}
+	}
 	// Background
-	th.bg.dimensions.middle(0).center(0).stretch(w, h);
+	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
 	// Loop through menu items
-	w = 0;
+	w = 0.0f;
 	for (MenuOptions::const_iterator it = m_menu.begin(); it != m_menu.end(); ++it) {
 		// Pick the font object
 		SvgTxtTheme* txt = &th.option_selected;
 		if (cur != &*it)
 			txt = &(th.getCachedOption(it->getName()));
 		// Set dimensions and draw
-		txt->dimensions.middle(x).center(y);
+		txt->dimensions.left(m_menu.dimensions.x1() + leftMargin).center(y);
 		txt->draw(window, it->getName());
-		w = std::max(w, txt->w() + 2 * step); // Calculate the widest entry
+		w = std::max<XScreenPos>(w, txt->dimensions.w() + leftMargin + rightMargin); // Calculate the widest entry
 		y += step;
 	}
 	if (cur->getComment() != "") {
-		th.comment.dimensions.middle(0).screenBottom(-0.12f);
+		th.comment.dimensions.middle().screenBottom(-0.12f).fixedHeight(.02f);
 		th.comment.draw(window, cur->getComment());
 	}
 	m_menu.dimensions.stretch(w, h);

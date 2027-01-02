@@ -1,21 +1,26 @@
 #pragma once
 
-#include "size.hh"
 #include "opengl_text.hh"
+#include "size.hh"
+
+#include <pango/pangocairo.h>
+
 #include <string>
 #include <array>
 
-using TextExtent = std::pair<size_t,size_t>; // The location and length of a substring
+namespace TextRenderer {
+	const size_t MAX_COLUMNS{32};  // The maximum number of lines/columns we will measure
+	constexpr float pangoBaseScale = 2.0f;
 
-class TextRenderer {
-public:
-	static const size_t MAX_COLUMNS{32};  // The maximum number of lines/columns we will measure
-
-	OpenGLText render(const std::string &, const TextStyle&, float m);
-	Size measure(const std::string &, const TextStyle&, float m);
-	size_t measureColumns(const std::string& text, const TextStyle& style, float m, std::array<float,MAX_COLUMNS>& columns);
-
-    size_t tokenSplitter(const std::string &text, char token, std::array<TextExtent,MAX_COLUMNS> &extents); ///< Finds extents of token-delimited substrings
-
+	struct PreparedLayout {
+		std::shared_ptr<cairo_surface_t> surface;
+		std::shared_ptr<cairo_t> dc;
+		std::shared_ptr<PangoLayout> layout;
+		Size pangoSize; // Raw Pango extents + stroke padding
+	};
+	PreparedLayout prepareLayout(std::string const& text, TextStyle const& style, float cairoScale);
+	OpenGLText render(const std::string &, const TextStyle&, float m_LOD);
+	Size measure(const std::string &, const TextStyle&);
+	size_t measureColumns(PangoLayout* layout, std::string_view text, std::array<float, MAX_COLUMNS>& columnWidths);
 };
 

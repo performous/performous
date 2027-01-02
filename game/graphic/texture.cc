@@ -1,16 +1,18 @@
 #include "texture.hh"
 
-#include "attachedpicture.hh"
-#include "configuration.hh"
-#include "game.hh"
-#include "graphic/video_driver.hh"
-#include "log.hh"
-#include "screen.hh"
+#include "../attachedpicture.hh"
+#include "../configuration.hh"
+#include "../game.hh"
+#include "video_driver.hh"
+#include "window.hh"
+#include "../log.hh"
+#include "../screen.hh"
 #include "svg.hh"
 #include "texturejobqueue.hh"
-#include "util.hh"
+#include "../util.hh"
 
 #include <cctype>
+#include <cmath>
 #include <stdexcept>
 #include <sstream>
 #include <type_traits>
@@ -19,15 +21,6 @@
 
 Shader& getShader(Window& window, std::string const& name) {
 	return window.shader(name);  // FIXME
-}
-
-float Dimensions::screenY() const {
-	switch (m_screenAnchor) {
-	  case YAnchor::CENTER: return 0.0f;
-	  case YAnchor::TOP: return -0.5f * virtH();
-	  case YAnchor::BOTTOM: return 0.5f * virtH();
-	}
-	throw std::logic_error("Dimensions::screenY(): unknown m_screenAnchor value");
 }
 
 namespace {
@@ -95,19 +88,27 @@ TextureLoader::~TextureLoader() { gTextureLoader.reset(); }
 
 void updateTextures() { gTextureLoader->apply(); }
 
-template <typename T> TextureLoader::Ticket loader(T* target, fs::path const& name, TextureJobQueue::LoadFunc load = nullptr) {
-	// Temporarily add 1x1 pixel black texture
+Texture::Texture(fs::path const& filename, Use use) {
+	// Temporarily add empty placeholder texture
 	Bitmap bitmap;
 	bitmap.fmt = pix::Format::RGB;
-	bitmap.resize(1, 1);
-	target->load(bitmap);
+	load(bitmap);
 	// Ask the loader to retrieve the image. The callback only runs on the main thread, and ~Texture()
 	// removes the job first, so it never runs for a destroyed Texture.
-	return gTextureLoader->push(name, [target](Bitmap& bitmap){ target->load(bitmap); }, std::move(load));
+	m_loadTicket = gTextureLoader->push(
+		filename,
+		[this](Bitmap& loaded) {
+			m_loadTicket = 0;
+			load(loaded);
+		},
+		use == Use::COVER ? TextureJobQueue::LoadFunc(loadCover) : nullptr
+	);
 }
-
-Texture::Texture(fs::path const& filename, Use use) { m_loadTicket = (use == Use::COVER ? loader(this, filename, loadCover) : loader(this, filename)); }
 Texture::~Texture() { if (m_loadTicket) gTextureLoader->remove(m_loadTicket); }
+
+bool Texture::loading() const {
+	return m_loadTicket != 0 && gTextureLoader && gTextureLoader->loading(m_loadTicket);
+}
 
 // Stuff for converting pix::Format into OpenGL enum values & other flags
 namespace {
@@ -139,22 +140,26 @@ namespace {
 	}
 }
 
-void Texture::load(Bitmap const& bitmap, bool isText) {
+void Texture::load(Bitmap const& bitmap) {
 	glutil::GLErrorChecker glerror("Texture::load");
 	// Initialize dimensions
 	m_width = static_cast<float>(bitmap.width);
 	m_height = static_cast<float>(bitmap.height);
-	dimensions = Dimensions(bitmap.ar).fixedWidth(1.0f);
-	m_premultiplied = bitmap.linearPremul;
+	m_renderScale = bitmap.renderScale;
 
+	if (!almostEqual(bitmap.ar, 0.0f) || (bitmap.width != 0 && bitmap.height != 0)) {
+		dimensions.autoSizeFromPixels(m_width, m_height, m_renderScale, bitmap.ar);
+	}
+
+	m_premultiplied = bitmap.linearPremul;
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(type(), id());
 
 	// When texture area is small, bilinear filter the closest mipmap
-	glTexParameteri(type(), GL_TEXTURE_MIN_FILTER, isText ? GL_LINEAR : GL_LINEAR_MIPMAP_NEAREST);
+	glTexParameteri(type(), GL_TEXTURE_MIN_FILTER, bitmap.isText() ? GL_NEAREST : GL_LINEAR_MIPMAP_NEAREST);
 	// When texture area is large, bilinear filter the original
-	glTexParameteri(type(), GL_TEXTURE_MAG_FILTER, isText ? GL_NEAREST : GL_LINEAR);
-	if (!isText) glTexParameteri(type(), GL_TEXTURE_MAX_LEVEL, 4);
+	glTexParameteri(type(), GL_TEXTURE_MAG_FILTER, bitmap.isText() ? GL_NEAREST : GL_LINEAR);
+	if (!bitmap.isText()) glTexParameteri(type(), GL_TEXTURE_MAX_LEVEL, 4);
 	glerror.check("glTexParameteri");
 
 	// Anisotropy is potential trouble maker
@@ -167,7 +172,7 @@ void Texture::load(Bitmap const& bitmap, bool isText) {
 	PixFmt const& f = getPixFmt(bitmap.fmt);
 	glPixelStorei(GL_UNPACK_SWAP_BYTES, f.swap);
 	glTexImage2D(type(), 0, internalFormat(bitmap.linearPremul), bitmap.width, bitmap.height, 0, f.format, f.type, bitmap.data());
-	if (!isText) glGenerateMipmap(type());
+	if (!bitmap.isText()) glGenerateMipmap(type());
 }
 
 void Texture::draw(Window& window) const {
@@ -178,7 +183,7 @@ void Texture::draw(Window& window) const {
 	draw(window, dimensions, TexCoords(tex.x1, tex.y1, tex.x2, tex.y2));
 }
 
-void Texture::draw(Window& window, glmath::mat3 const& matrix) const {
+void Texture::draw(Window& window, glm::mat3 const& matrix) const {
 	if (empty()) return;
 	// FIXME: This gets image alpha handling right but our ColorMatrix system always assumes premultiplied alpha
 	// (will produce incorrect results for fade effects)

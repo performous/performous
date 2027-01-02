@@ -1,7 +1,7 @@
 #pragma once
 
-#include "fs.hh"
-#include "graphic/glutil.hh"
+#include "../fs.hh"
+#include "glutil.hh"
 #include <memory>
 #include <string>
 
@@ -13,6 +13,7 @@ class Window;
 
 /// A class representing 3d object
 /// Non-copyable because of display lists getting messed up
+/// Not using ScreenPos, because this is only used in the GuitarGraph, which has an isometric transform.
 class Object3d {
   public:
 	Object3d(const Object3d&) = delete;

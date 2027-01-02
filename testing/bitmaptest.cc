@@ -1,6 +1,6 @@
 #include "common.hh"
 
-#include "image.hh"
+#include "game/graphic/image.hh"
 
 #include <cstddef>
 

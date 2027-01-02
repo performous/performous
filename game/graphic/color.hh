@@ -20,7 +20,7 @@ struct Color {
 	/// Parse CSS color string (sRGB)
 	explicit Color(std::string const& str);
 	/// Return premultiplied linear color suitable for use with OpenGL
-	glm::vec4 linear() const;  // glmath::vec4 (graphic/glmath.hh)
+	glm::vec4 linear() const;  // glm::vec4 (glmath.hh)
 
 	bool operator==(Color const&) const;
 	bool operator!=(Color const&) const;

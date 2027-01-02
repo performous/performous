@@ -228,6 +228,7 @@ TEST(UnitTest_Utils, timeFormat) {
 	EXPECT_EQ("02:01:00 1970-01-01", timeFormat(time, "%X %Y-%m-%d", true));
 }
 
+
 TEST(UnitTest_Utils, toLower_empty) {
 	EXPECT_EQ("", toLower(""));
 }
@@ -381,31 +382,26 @@ TEST(UnitTest_Utils, isText_text_and_binary) {
 
 TEST(UnitTest_Utils, isText_bom_and_text) {
 	auto const bom = std::string{ char(0xEF), char(0xBB), char(0xBF) };
-
 	EXPECT_TRUE(isText(bom + "text"));
 }
 
 TEST(UnitTest_Utils, isText_bom_and_text_and_binary) {
 	auto const bom = std::string{ char(0xEF), char(0xBB), char(0xBF) };
-
 	EXPECT_TRUE(isText(bom + "text\0other"));
 }
 
 TEST(UnitTest_Utils, isText_binary_zeros) {
 	auto const binary = std::string{ char(0x00), char(0x00), char(0x00), char(0x00) };
-
 	EXPECT_FALSE(isText(binary));
 }
 
 TEST(UnitTest_Utils, isText_binary_ffs) {
 	auto const binary = std::string{ char(0xff), char(0xff), char(0xff), char(0xff) };
-
 	EXPECT_FALSE(isText(binary));
 }
 
 TEST(UnitTest_Utils, isText_binary) {
 	auto const binary = std::string{ char(0x01), char(0x02), char(0x03) };
-
 	EXPECT_FALSE(isText(binary));
 }
 

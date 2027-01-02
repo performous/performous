@@ -4,7 +4,7 @@
 #include "game.hh"
 #include "log.hh"
 #include "screen.hh"
-#include "texture.hh"
+#include "graphic/texture.hh"
 
 MenuOption::MenuOption(std::string const& nm, std::string const& comm, MenuImage img):
   type(), value(), newValue(), callback(), image(img), name(nm), comment(comm), namePtr(), commentPtr()

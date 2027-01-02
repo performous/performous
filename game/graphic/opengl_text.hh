@@ -1,9 +1,14 @@
 #pragma once
 
 #include "color.hh"
+#include "screenpos.hh"
 #include "texture.hh"
-#include "unicode.hh"
-#include "graphic/size.hh"
+#include "../unicode.hh"
+#include "size.hh"
+#include "window.hh"
+
+#include <cairo.h>
+
 #include <memory>
 #include <optional>
 #include <string>
@@ -11,6 +16,7 @@
 
 /// Load custom fonts from current theme and data folders
 void loadFonts();
+enum class TextAlign { LEFT, MIDDLE, RIGHT };
 
 /// zoomed text
 struct TZoomText {
@@ -49,7 +55,7 @@ struct TextStyle {
 	std::string fontfamily; ///< fontfamily
 	std::string fontstyle; ///< fontstyle
 	std::string fontweight; ///< fontweight
-	std::string fontalign; ///< alignment
+	TextAlign fontalign = TextAlign::LEFT; ///< alignment
 	std::string	stroke_linejoin; ///< stroke line-join type
 	std::string	stroke_linecap; ///< stroke line-join type
 };
@@ -98,6 +104,7 @@ private:
 	std::string m_cache_text;
 	TextStyle m_text;
 	float m_factor;
+	float m_cached_dpiScale = 0.0f;
 };
 
 /// themed svg texts
@@ -141,7 +148,6 @@ public:
 	 */
 	/// TODO anchors
 	/// horizontal align
-	enum class Align { A_ASIS, LEFT, CENTER, RIGHT };
 	/// dimensions, what else
 	Dimensions dimensions;
 
@@ -150,29 +156,30 @@ public:
 	void draw(Window&, std::vector<TZoomText>& _text, bool lyrics = false);
 	/// draw text with alpha
 	void draw(Window&, std::string _text);
-	Size measure(std::string const& text);
+	/// Returns text measurements in Dimensions/screen coordinate units.
+	ScreenSize measure(std::string const& text, bool updateDimensions);
 	/// sets highlight
 	void setHighlight(fs::path const& themeFile);
-	/// width
-	float getWidth() const { return m_texture_width; }
-	float w() const { return m_texture_width; }
-	/// height
-	float getHeight() const { return m_texture_height; }
-	float h() const { return m_texture_height; }
 	/// set align
-	void setAlign(Align align) { m_align = align; }
-
+	void setAlign(TextAlign align);
+	/// reset dimensions and alignment to the SVG's initial position
+	void resetToInitialPosition();
+	std::string const& getText() const { return m_cache_text; }
 private:
 	std::vector<std::unique_ptr<OpenGLText>> m_opengl_text;
-	Align m_align;
-	float m_x;
-	float m_y;
-	float m_width;
-	float m_height;
+	TextAlign m_align;
+	TextAlign m_cached_align;
 	float m_factor;
-	float m_texture_width;
-	float m_texture_height;
+	float m_cached_dpiScale = 0.0f;
 	std::string m_cache_text;
 	TextStyle m_textstyle;
 	TextStyle m_textstyle_highlight;
+
+	/// Initial position and alignment parsed from the SVG.
+	struct InitialPosition {
+		XScreenPos x;
+		YScreenPos y;
+		TextAlign alignment;
+	};
+	InitialPosition const m_origPos;
 };

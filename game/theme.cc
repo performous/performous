@@ -44,6 +44,15 @@ ThemeAudioDevices::ThemeAudioDevices():
 	comment_bg(findFile("mainmenu_comment_bg.svg"))
 {}
 
+ThemePaths::ThemePaths():
+	Theme(findFile("audiodevices_bg.svg")),
+	back_h(findFile("mainmenu_back_highlight.svg")),
+	folders(),
+	selected_folder(findFile("mainmenu_option_selected.svg"), config["graphic/text_lod"].f()),
+	comment(findFile("mainmenu_comment.svg"), config["graphic/text_lod"].f()),
+	comment_bg(findFile("mainmenu_comment_bg.svg"))
+{}
+
 ThemeIntro::ThemeIntro():
 	Theme(findFile("intro_bg.svg")),
 	back_h(findFile("mainmenu_back_highlight.svg")),
@@ -64,7 +73,7 @@ ThemeInstrumentMenu::ThemeInstrumentMenu():
 	comment(findFile("instrumentmenu_comment.svg"), config["graphic/text_lod"].f())
 	//comment_bg(findFile("menu_comment_bg.svg"))
 {
-	comment.setAlign(SvgTxtTheme::Align::CENTER);
+	comment.setAlign(TextAlign::MIDDLE);
 }
 //at the moment just a copy of themeSong
 ThemePlaylistScreen::ThemePlaylistScreen():

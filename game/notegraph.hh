@@ -1,7 +1,7 @@
 #pragma once
 
 #include "animvalue.hh"
-#include "texture.hh"
+#include "graphic/texture.hh"
 #include "notes.hh"
 #include "dynamicnotegraphscaler.hh"
 
@@ -22,6 +22,8 @@ class NoteGraph {
 	 * @param players reference to the list of singing Players
 	 */
 	void draw(Window&, double time, Database const& database, Position position = NoteGraph::Position::FULLSCREEN);
+	void updateDimensions(Position position = NoteGraph::Position::FULLSCREEN);
+	Dimensions dimensions;
 
   private:
 	/// draw notebars
@@ -46,7 +48,9 @@ class NoteGraph {
 	AnimValue m_nlTop, m_nlBottom;
 	Notes::const_iterator m_songit;
 	double m_time;
-	float m_max, m_min, m_noteUnit, m_baseY, m_baseX;
+	YScreenPos m_baseY;
+	float m_max = 0.f, m_min = 0.f, m_noteUnit = 0.f;
+	XScreenPos m_baseX;
 	const NoteGraphScalerPtr m_scaler;
 };
 

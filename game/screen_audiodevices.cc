@@ -14,8 +14,8 @@
 #include <map>
 
 namespace {
-	static const float yoff = 0.18f; // Offset from center where to place top row
-	static const float xoff = 0.45f; // Offset from middle where to place first column
+	static const YScreenPos yoff = 0.27f; // Offset from center where to place top row
+	static const XScreenPos xoff = 0.45f; // Offset from middle where to place first column
 
 	std::vector<std::string> getMicrophoneColorNames(std::string const& prepend) {
 		auto const micConfig = getMicrophoneConfig();
@@ -66,6 +66,7 @@ void ScreenAudioDevices::enter() {
 	int bend = getBackend();
 	SpdLogger::debug(LogSystem::AUDIO, "Entering Audio Devices... detected backend={}", bend);
 	m_theme = std::make_unique<ThemeAudioDevices>();
+	m_theme->bg.dimensions.fitInside();
 	PaHostApiTypeId backend = PaHostApiTypeId(bend);
 	portaudio::AudioDevices ads(backend);
 	m_devs = ads.devices;
@@ -85,9 +86,12 @@ void ScreenAudioDevices::enter() {
 	// Populate the mics vector and check open devices
 	load();
 	// TODO: Scrolling would be nicer than just zooming out infinitely
-	float s = std::min(xoff / static_cast<float>(m_channels.size()) / 1.2f, yoff*2 / static_cast<float>(m_devs.size()) / 1.1f);
-	m_mic_icon->dimensions.fixedWidth(s);
-	m_pdev_icon->dimensions.fixedWidth(s);
+	if (!m_channels.empty()) {
+		const XScreenPos maxIconWidth = (2.0f * xoff - 0.5f) / static_cast<float>(m_channels.size()) / 1.1f;
+		const YScreenPos maxIconHeight = (2.0f * yoff) / static_cast<float>(m_devs.size()) / 1.1f;
+		m_mic_icon->dimensions.fitInside(maxIconWidth, maxIconHeight);
+		m_pdev_icon->dimensions.fitInside(maxIconWidth, maxIconHeight);
+	}
 }
 
 void ScreenAudioDevices::exit() {
@@ -149,22 +153,21 @@ void ScreenAudioDevices::manageEvent(SDL_Event event) {
 
 void ScreenAudioDevices::draw() {
 	auto& window = getGame().getWindow();
-
 	m_theme->bg.draw(window);
 	if (m_devs.empty()) return;
 	// Calculate spacing between columns/rows
-	const float xstep = (xoff - 0.5f + xoff) / static_cast<float>(m_channels.size());
-	const float ystep = yoff*2 / static_cast<float>(m_devs.size());
+	const XScreenPos xstep = (xoff - 0.5f + xoff) / static_cast<float>(m_channels.size());
+	const YScreenPos ystep = yoff*2.0f / static_cast<float>(m_devs.size());
 	// Device text & bg
-	m_theme->device_bg.dimensions.stretch(std::abs(xoff*2.15f), m_mic_icon->dimensions.h()*0.9f).middle();
+	m_theme->device_bg.dimensions.stretch(abs(xoff*2.15f), m_mic_icon->dimensions.h()*0.9f).middle();
 	m_selector->dimensions.stretch(m_mic_icon->dimensions.w() * 1.75f, m_mic_icon->dimensions.h() * 1.75f);
 	for (size_t i = 0; i < m_devs.size(); ++i) {
-		const float y = -yoff + static_cast<float>(i)*ystep;
+		const YScreenPos y = -yoff + static_cast<float>(i)*ystep;
 		float alpha = 1.0f;
 
 		const bool isDevice = (i < m_devs.size());
 		if (isDevice) {
-			// "Grey out" devices that doesn't fit the selection
+			// "Grey out" devisces that doesn't fit the selection
 			if (m_channels[m_selected_column].name == "OUT" && !m_devs[i].out)
 				alpha = 0.5f;
 			else if (m_channels[m_selected_column].name != "OUT" && !m_devs[i].in)
@@ -184,7 +187,8 @@ void ScreenAudioDevices::draw() {
 			std::optional<int> pos = m_channels[i].pos;
 			if (!pos.has_value() || pos.value() == -1)
 				pos = static_cast<int>(m_devs.size());  // Transform -1 to the bottom of the list
-			srf.dimensions.middle(-xoff + xstep*0.5f + static_cast<float>(i)*xstep).center(-yoff+static_cast<float>(pos.value())*ystep);
+			const YScreenPos y = -yoff + static_cast<float>(pos.value())*ystep;
+			srf.dimensions.middle(-xoff + xstep*0.5f + static_cast<float>(i)*xstep).center(y);
 			srf.draw(window);
 		}
 		// Selection indicator
@@ -195,12 +199,12 @@ void ScreenAudioDevices::draw() {
 	// Key help
 	m_theme->comment_bg.dimensions.stretch(1.0f, 0.025f).middle().screenBottom(-0.054f);
 	m_theme->comment_bg.draw(window);
-	m_theme->comment.dimensions.left(-0.48f).screenBottom(-0.067f);
+	m_theme->comment.dimensions.left(-0.48f).center(m_theme->comment_bg.dimensions.yc());
 	m_theme->comment.draw(window, _("Use arrow keys to configure. Hit Enter/Start to save and test or Esc/Select to cancel. Ctrl + R to reset defaults"));
 	// Additional info
 	m_theme->comment_bg.dimensions.middle().screenBottom(-0.01f);
 	m_theme->comment_bg.draw(window);
-	m_theme->comment.dimensions.left(-0.48f).screenBottom(-0.023f);
+	m_theme->comment.dimensions.left(-0.48f).center(m_theme->comment_bg.dimensions.yc());
 	m_theme->comment.draw(window, _("For advanced device configuration, use command line parameter --audio (use --audiohelp for details)."));
 }
 

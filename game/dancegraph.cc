@@ -4,6 +4,8 @@
 #include "i18n.hh"
 #include "graphic/view_trans.hh"
 
+#include <fmt/format.h>
+
 #include <stdexcept>
 #include <algorithm>
 
@@ -24,7 +26,6 @@ namespace {
 	const float timescale = 12.0f; // Multiplier to get graphics units from time
 	const float texCoordStep = -0.25f; // Four beat lines per beat texture
 	// Note: t is difference from playback time so it must be in range [past, future]
-	float time2y(float t) { return timescale * (t - past) / (future - past); }
 	float time2y(double t) { return timescale * (static_cast<float>(t) - past) / (future - past); }
 	float time2a(double t) {
 		float a = static_cast<float>(clamp(1.0 - t / future)); // Note: we want 1.0 alpha already at zero t.
@@ -328,14 +329,27 @@ void DanceGraph::draw(double time) {
 	}
 
 	auto& window = m_game.getWindow();
-	Dimensions dimensions(1.0f); // FIXME: bogus aspect ratio (is this fixable?)
-	dimensions.screenTop().middle(static_cast<float>(m_cx.get())).stretch(static_cast<float>(m_width.get()), 1.0f);
-	ViewTrans view(window, 0.5f * (dimensions.x1() + dimensions.x2()), 0.0f, 0.75f);  // Apply a per-player local perspective
+	constexpr float kGutterFraction = 0.28f;
+	constexpr float kGutterPaddingFraction = 0.03f;
+	const float slotWidth = static_cast<float>(m_width.get());
+	const float multiplayerBlend = static_cast<float>(m_multiplayerBlend.get());
+	const float scoreColumnWidth = kGutterFraction * slotWidth;
+	const float gutterWidth = scoreColumnWidth * multiplayerBlend;
+	const float trackWidth = slotWidth - gutterWidth;
+	const float trackCenterX = 0.5f * gutterWidth;
+	const float trackLeftX = trackCenterX - 0.5f * trackWidth;
+	const TrackLayout layout{
+		XScreenPos(slotWidth),
+		XScreenPos(trackWidth),
+		XScreenPos(trackCenterX),
+		XScreenPos(trackLeftX - 0.5f * scoreColumnWidth),
+		XScreenPos(scoreColumnWidth - 2.0f * kGutterPaddingFraction * slotWidth)
+	};
+	ViewTrans view(window, XScreenPos(static_cast<float>(m_cx.get())), YScreenPos(0.0f), 0.75f);  // Apply a per-player local perspective
 	{
-		using namespace glmath;
 		// Some matrix magic to get the viewport right
-		float temp_s = dimensions.w() / 8.0f; // Allow for 8 pads to fit on a track
-		Transform trans(window, translate(vec3(0.0f, dimensions.y1(), 0.0f)) * scale(temp_s));
+		float temp_s = (layout.trackWidth / 8.0f).rawValue(); // Allow for 8 pads to fit on a track
+		Transform trans(window, glmath::translate(glmath::vec3(layout.trackCenterX, YScreenPos(-0.5f), 0.0f)) * glmath::scale(temp_s));
 
 		// Draw the "neck" graph (beat lines)
 		drawBeats(time);
@@ -364,7 +378,7 @@ void DanceGraph::draw(double time) {
 			}
 		}
 	}
-	drawInfo(time, dimensions); // Go draw some texts and other interface stuff
+	drawInfo(time, layout); // Go draw some texts and other interface stuff
 }
 
 void DanceGraph::drawBeats(double time) {
@@ -382,7 +396,7 @@ void DanceGraph::drawBeats(double time) {
 			texCoord -= texCoordStep * (tEnd - future) / (tEnd - tBeg);
 			tEnd = future;
 		}*/
-		glmath::vec4 c(1.0f, 1.0f, 1.0f, static_cast<float>(time2a(tEnd)));
+		glm::vec4 c(1.0f, 1.0f, 1.0f, static_cast<float>(time2a(tEnd)));
 		va.color(c).normal(0.0f, 1.0f, 0.0f).texCoord(0.0f, texCoord).vertex(-w, time2y(tEnd));
 		va.color(c).normal(0.0f, 1.0f, 0.0f).texCoord(1.0f, texCoord).vertex(w, time2y(tEnd));
 	}
@@ -425,7 +439,7 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 			glBufferSubData(GL_UNIFORM_BUFFER, m_uniforms.offset(), m_uniforms.size(), &m_uniforms);
 			// Draw begin
 			drawArrow(arrow_i, m_arrows_hold, 0.0f, 1.0f/3.0f);
-			if (yEnd - yBeg > 0) {
+			if (yEnd - yBeg > 0.0f) {
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(m_arrows_hold.type(), m_arrows_hold.id());
 				glutil::VertexArray va;
@@ -463,22 +477,36 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 			Transform trans(window, glmath::translate(glmath::vec3(0.0f, 0.0f, 0.5f * static_cast<float>(glow)))); // Slightly elevated
 			ColorTrans c(window, Color::alpha(static_cast<float>(std::sqrt(alpha))));
 			m_popupText->render(_(text));
-			m_popupText->dimensions().middle(x).center(time2y(0.0f)).stretch(static_cast<float>(sc), static_cast<float>(sc/2.0));
+			m_popupText->dimensions().middle(x).center(time2y(0.0f) / Window::virtH()).stretch(static_cast<float>(sc), YScreenPos(static_cast<float>(sc/2.0) / Window::virtH()));
 			m_popupText->draw(window);
 		}
 	}
 }
 
 /// Draw popups and other info texts
-void DanceGraph::drawInfo(double /*time*/, Dimensions dimensions) {
+void DanceGraph::drawInfo(double /*time*/, TrackLayout const& layout) {
+	auto& window = m_game.getWindow();
 	if (!menuOpen()) {
-		auto& window = m_game.getWindow();
+		// Match GuitarGraph's projected score height ((z0 / (z0 + 0.75)) * 0.26 * w ≈ 0.173 * w)
+		const YScreenPos scoreHeight(0.173f * layout.slotWidth.rawValue());
+		const YScreenPos streakHeight = scoreHeight * 0.75f;
 		// Draw scores
-		m_text.dimensions.screenBottom(-0.35f).middle(0.32f * dimensions.w());
-		m_text.draw(window, std::to_string(unsigned(getScore())));
-		m_text.dimensions.screenBottom(-0.32f).middle(0.32f * dimensions.w());
-		m_text.draw(window, std::to_string(unsigned(m_engine.streak())) + "/"
-		  + std::to_string(unsigned(m_engine.longestStreak())));
+		{
+			ColorTrans c(window, Color(0.1f, 0.3f, 1.0f, 0.9f));
+			m_scoreText->render(fmt::format("{:04d}", getScore()));
+			m_scoreText->dimensions().middle(layout.scoreCenterX).fitInside(layout.scoreMaxWidth, scoreHeight).screenCenter(0.025f);
+			m_scoreText->draw(window);
+		}
+		// Draw streak counter
+		{
+			ColorTrans c(window, Color(0.6f, 0.6f, 0.7f, 0.95f));
+			m_streakText->render(std::to_string(unsigned(m_engine.streak())) + "/"
+			  + std::to_string(unsigned(m_engine.longestStreak())));
+			m_streakText->dimensions().middle(layout.scoreCenterX).fitInside(layout.scoreMaxWidth, streakHeight)
+			  .top(m_scoreText->dimensions().y2() - m_scoreText->dimensions().h() * 0.2f);
+			m_streakText->draw(window);
+		}
 	}
+	Transform trans(window, glmath::translate(glmath::vec3(layout.trackCenterX, 0.0f, 0.0f)));
 	drawPopups();
 }

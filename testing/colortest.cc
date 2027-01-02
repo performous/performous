@@ -1,4 +1,4 @@
-#include "game/color.hh"
+#include "game/graphic/color.hh"
 
 #include "common.hh"
 

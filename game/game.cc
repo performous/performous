@@ -16,7 +16,7 @@
 Game::Game(Window& window):
   m_window(window),
   m_messagePopup(0.0, 1.0), m_textMessage(findFile("message_text.svg"), config["graphic/text_lod"].f()),
-  m_loadingProgress(0.0f), m_logo(findFile("logo.svg")), m_logoAnim(0.0, 0.5)
+  m_loadingProgress(0.0f), m_logo(findFile("logo.svg")), m_logoAnim(0.0, 0.75)
 {
 	SpdLogger::notice(LogSystem::AUDIO, "Starting the audio subsystem (errors printed on console may be ignored).");
 	m_textMessage.dimensions.middle().center(-0.05f);
@@ -130,7 +130,7 @@ bool Game::closeDialog() {
 }
 
 void Game::drawLogo() {
-	m_logo.dimensions.fixedHeight(0.1f).left(-0.45f).screenTop(-0.1f + 0.11f * static_cast<float>(smoothstep(m_logoAnim.get())));
+	m_logo.dimensions.fixedHeight(0.14f).left(-0.45f).screenTop(-0.15f + 0.15f * static_cast<float>(smoothstep(m_logoAnim.get())));
 	m_logo.draw(m_window);
 }
 

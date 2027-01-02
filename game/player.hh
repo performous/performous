@@ -1,5 +1,5 @@
 #pragma once
-#include "color.hh"
+#include "graphic/color.hh"
 #include "fs.hh"
 #include "notes.hh"
 #include "animvalue.hh"

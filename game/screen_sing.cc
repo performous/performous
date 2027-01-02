@@ -64,6 +64,7 @@ void ScreenSing::enter() {
 	getGame().loading(_("Loading video..."), 0.2f);
 	if (!m_song->video.empty() && config["graphic/video"].b()) {
 		m_video = std::make_unique<Video>(m_song->video, m_song->videoGap);
+		applyBackgroundFit(m_video->dimensions());
 	}
 	reloadGL();
 	// Load song notes
@@ -187,7 +188,10 @@ void ScreenSing::reloadGL() {
 	m_help = std::make_unique<Texture>(findFile("instrumenthelp.svg"));
 	m_progress = std::make_unique<ProgressBar>(findFile("sing_progressbg.svg"), findFile("sing_progressfg.svg"), ProgressBar::Mode::HORIZONTAL, 0.01f, 0.01f, true);
 	// Load background
-	if (!m_song->background.empty()) m_background = std::make_unique<Texture>(m_song->background);
+	if (!m_song->background.empty()) {
+		m_background = std::make_unique<Texture>(m_song->background);
+		applyBackgroundFit(m_background->dimensions);
+	}
 	m_attachedBackground = isAudioFile(m_song->background);
 }
 
@@ -251,7 +255,7 @@ void ScreenSing::instrumentLayout(double time) {
 	std::map<std::string, CountSum> pitchbend; // Stream id to (count, sum)
 	for (Instruments::iterator it = m_instruments.begin(); it != m_instruments.end(); ++it, ++i) {
 		(*it)->engine();
-		(*it)->position(static_cast<float>((0.5f + static_cast<float>(i) - 0.5f * static_cast<float>(count_alive)) * iw), static_cast<float>(iw)); // Do layout stuff
+		(*it)->position(static_cast<float>((0.5f + static_cast<float>(i) - 0.5f * static_cast<float>(count_alive)) * iw), static_cast<float>(iw), count_alive == 1); // Do layout stuff
 		(*it)->draw(time);
 		{
 			CountSum& cs = volume[(*it)->getTrack()];
@@ -331,12 +335,16 @@ void ScreenSing::manageEvent(input::NavEvent const& event) {
 		return;  // The rest are only available when score window is not displayed
 	}
 	// Instant quit with CANCEL at the very beginning
-	if (nav == input::NavButton::CANCEL && time < 1.0) {
-		if (m_menu.isOpen()) { m_menu.moveToLast(); }
-		else { getGame().activateScreen(config["game/autoplay"].b() ? "Songs" : "Playlist"); }
-		return;
+	if (nav == input::NavButton::CANCEL) {
+		if (m_menu.isOpen()) {
+			m_menu.moveToLast();
+			return;
+		}
+		else if (time < 1.0) {
+			getGame().activateScreen(config["game/autoplay"].b() ? "Songs" : "Playlist");
+			return;
+		}
 	}
-
 	if (event.repeat == 0 && devCanParticipate(event.devType)) {
 		input::DevicePtr dev = getGame().controllers.registerDevice(event.source);
 		if (dev) {
@@ -517,23 +525,6 @@ void ScreenSing::manageEvent(SDL_Event event) {
 	}
 }
 
-namespace {
-	const float arMin = 1.33f;
-	const float arMax = 2.35f;
-
-	void fillBG(Window& window) {
-		Dimensions dim(arMin);
-		dim.fixedWidth(1.0f);
-		glutil::VertexArray va;
-		va.texCoord(0,0).vertex(dim.x1(), dim.y1());
-		va.texCoord(0,0).vertex(dim.x2(), dim.y1());
-		va.texCoord(0,0).vertex(dim.x1(), dim.y2());
-		va.texCoord(0,0).vertex(dim.x2(), dim.y2());
-		getShader(window, "texture").bind();
-		va.draw();
-	}
-}
-
 void ScreenSing::prepare() {
 	// Enable/disable controllers as needed (mostly so that keyboard navigation will not be obstructed).
 	getGame().controllers.enableEvents(m_song->hasControllers() && !m_menu.isOpen() && !m_score_window.get());
@@ -575,36 +566,60 @@ void ScreenSing::draw() {
 	// Rendering starts
 	{
 		Transform ft(window, farTransform());
-		float ar = arMax;
 		// Background image
-		if (!m_background || m_background->empty()) {
+		if (!m_background || (!m_background->loading() && m_background->empty())) {
 			m_background = std::make_unique<Texture>(m_backgrounds.getRandom());
+			applyBackgroundFit(m_background->dimensions);
 			m_attachedBackground = false;
 		}
 		// Repeat small or square cover art instead of enlarging it, as the song browser does
-		if (m_attachedBackground && (m_background->width() <= 512 || m_background->dimensions.ar() <= 1.1f)) m_background->tex = TexCoords(0.0f, 0.0f, 5.0f, 5.0f);
-		else m_background->tex = TexCoords();
-		ar = m_background->dimensions.ar();
-		if (ar > arMax || (m_video && ar > arMin)) fillBG(window);  // Fill white background to avoid black borders
-		m_background->draw(window);
+		if (m_attachedBackground && !m_background->empty() && (m_background->width() <= 512 || m_background->dimensions.ar() <= 1.1f)) {
+			Dimensions tiledDim(m_background->dimensions.ar());
+			tiledDim.middle().center().fitOutside();
+			m_background->draw(window, tiledDim, TexCoords(0.0f, 0.0f, 5.0f, 5.0f));
+		}
+		else {
+			m_background->draw(window);
+		}
 		// Black out the background image behind the video (fading with it), so it does not show in letterbox gaps
-		if (m_video) m_video->renderBackdrop(window);
+		if (m_video) {
+			m_video->renderBackdrop(window);
+		}
 		// Webcam
-		if (m_cam && config["graphic/webcam"].b())
+		if (m_cam && config["graphic/webcam"].b()) {
 			m_cam->render();
+		}
 		// Video
 		if (m_video) {
 			m_video->render(window, time);
-			float tmp = m_video->dimensions().ar();
-			if (tmp > 0.0f) ar = tmp;
 		}
-		// Top/bottom borders
-		ar = clamp(ar, arMin, arMax);
-		float offset = 0.5f / ar + 0.2f;
-		theme->bg_bottom.dimensions.fixedWidth(1.0f).bottom(offset);
-		theme->bg_bottom.draw(window);
-		theme->bg_top.dimensions.fixedWidth(1.0f).top(-offset);
-		theme->bg_top.draw(window);
+		// Top/bottom borders framing only actual top/bottom letterbox gaps
+		auto contentBounds = [](Dimensions const& dim) {
+			if (dim.h() <= 0.0f) {
+				return std::pair{ YScreenPos(-0.5f), YScreenPos(0.5f) };
+			}
+			return std::pair{
+				std::max(YScreenPos(-0.5f), dim.y1()),
+				std::min(YScreenPos(0.5f), dim.y2())
+			};
+		};
+		auto [contentTop, contentBottom] = contentBounds(m_background->dimensions);
+		if (m_video) {
+			float const vidAlpha = m_video->alpha();
+			if (vidAlpha > 0.0f && m_video->dimensions().h() > 0.0f) {
+				auto const [vidTop, vidBottom] = contentBounds(m_video->dimensions());
+				contentTop = lerp(contentTop, vidTop, vidAlpha);
+				contentBottom = lerp(contentBottom, vidBottom, vidAlpha);
+			}
+		}
+		if (contentBottom < YScreenPos(0.5f)) {
+			theme->bg_bottom.dimensions.middle().fixedWidth(1.0f).top(contentBottom);
+			theme->bg_bottom.draw(window);
+		}
+		if (contentTop > YScreenPos(-0.5f)) {
+			theme->bg_top.dimensions.middle().fixedWidth(1.0f).bottom(contentTop);
+			theme->bg_top.draw(window);
+		}
 	}
 
 	for (unsigned i = 0; i < m_layout_singer.size(); ++i) m_layout_singer[i]->hideLyrics(m_audio.isPaused());
@@ -621,9 +636,9 @@ void ScreenSing::draw() {
 	// Compute and draw the timer and the progressbar
 	{
 		unsigned t = static_cast<unsigned>(clamp(time, 0.0, length));
-		m_progress->dimensions.fixedWidth(0.4f).left(-0.5f).screenTop();
-		theme->timer.dimensions.screenTop(0.5f * m_progress->dimensions.h());
-		theme->songinfo.dimensions.screenBottom(-0.01f);
+		m_progress->dimensions.fixedWidth(0.4f).screenLeft().screenTop();
+		theme->timer.dimensions.left(m_progress->dimensions.x2() + 0.01f).center(m_progress->dimensions.yc()).fixedHeight(m_progress->dimensions.h() * .8f);
+		theme->songinfo.dimensions.screenBottom(-0.015f).screenLeft(.0125f).fixedHeight(.025f);
 		m_progress->draw(window, static_cast<float>(songPercent));
 
 		Song::SongSection section("error", 0);
@@ -718,42 +733,64 @@ void ScreenSing::drawMenu() {
 	// Some helper vars
 	ThemeInstrumentMenu& th = *m_menuTheme;
 	const auto cur = &m_menu.current();
-	float w = m_menu.dimensions.w();
-	const float txth = th.option_selected.h();
-	const float step = txth * 0.85f;
-	const float h = static_cast<float>(m_menu.getOptions().size()) * step + step;
-	float y = -h * .5f + step;
-	float x = -w * .5f + step;
+	const YScreenPos txth = .035f;
+	th.option_selected.dimensions.fixedHeight(txth);
+	const float step = txth.rawValue() * 0.85f;
+	auto& analyzers = m_audio.analyzers();
+	const XScreenPos horizontalPadding(step * Window::virtH());
+	const bool hasPlayerIcons = !analyzers.empty() && std::any_of(m_menu.begin(), m_menu.end(), [this](MenuOption const& option) {
+		return option.value == &m_vocalTracks[0];
+	});
+	m_player_icon->dimensions.fixedHeight(txth);
+	const XScreenPos iconGap = horizontalPadding * 0.5f;
+	const XScreenPos iconWidth = (m_player_icon->dimensions.w() > 0.0f)
+		? m_player_icon->dimensions.w()
+		: XScreenPos(txth.rawValue() * Window::virtH());
+	const XScreenPos leftMargin = hasPlayerIcons ? (horizontalPadding + iconWidth + iconGap) : horizontalPadding;
+	const XScreenPos rightMargin = horizontalPadding;
+	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
+	YScreenPos y = -h * .5f + step;
+	XScreenPos w = m_menu.dimensions.w();
+	if (!(w > 0.0f)) {
+		for (auto const& option: m_menu.getOptions()) {
+			SvgTxtTheme& text = (cur == &option) ? th.option_selected : th.getCachedOption(option.getName());
+			text.dimensions.fixedHeight(txth);
+			ScreenSize const measured = text.measure(option.getName(), false);
+			w = std::max<XScreenPos>(w, measured.width + leftMargin + rightMargin);
+		}
+		if (w > 0.0f) {
+			m_menu.dimensions.stretch(w, h);
+		}
+	}
 	// Background
-	th.bg.dimensions.middle(0).center(0).stretch(w, h);
+	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
 	// Loop through menu items
-	w = 0;
+	w = 0.0f;
 	std::size_t player = 0;
-	auto& analyzers = m_audio.analyzers();
 	for (MenuOptions::const_iterator it = m_menu.begin(); it != m_menu.end(); ++it) {
 		// Pick the font object
 		SvgTxtTheme* txt = &th.option_selected;
 		if (cur != &*it)
 			txt = &(th.getCachedOption(it->getName()));
 		// Set dimensions and draw
-		txt->dimensions.middle(x).center(y);
+		txt->dimensions.left(m_menu.dimensions.x1() + leftMargin).center(y).fixedHeight(txth);
 		txt->draw(window, it->getName());
 		if (it->value == &m_vocalTracks[player]) {
 			if (player < analyzers.size()) {
 				auto const color = getMicrophoneColor(analyzers[player].getId());
 				ColorTrans c(window, color);
-				m_player_icon->dimensions.right(x).fixedHeight(0.040f).center(y);
+				m_player_icon->dimensions.right(txt->dimensions.x1() - iconGap).fixedHeight(txt->dimensions.h()).center(txt->dimensions.yc());
 				m_player_icon->draw(window);
 			}
 			player++;
 		}
 
-		w = std::max(w, txt->w() + 2 * step); // Calculate the widest entry
+		w = std::max<XScreenPos>(w, txt->dimensions.w() + leftMargin + rightMargin); // Calculate the widest entry
 		y += step;
 	}
 	if (cur->getComment() != "") {
-		th.comment.dimensions.middle(0.0f).screenBottom(-0.08f);
+		th.comment.dimensions.middle(0.0f).screenBottom(-0.0125f);
 		th.comment.draw(window, cur->getComment());
 	}
 	m_menu.dimensions.stretch(w, h);

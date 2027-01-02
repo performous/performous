@@ -12,7 +12,7 @@
 #include <string>
 
 class Audio;
-class ThemeAudioDevices;
+class ThemePaths;
 
 /// options dialogue
 class ScreenPaths: public Screen {
@@ -29,8 +29,9 @@ class ScreenPaths: public Screen {
   private:
 	Audio& m_audio;
 	Songs& m_songs;
-	std::unique_ptr<ThemeAudioDevices> m_theme;
+	std::unique_ptr<ThemePaths> m_theme;
 	Menu m_menu;
 	AnimValue m_selAnim;
+	SvgTxtTheme& getTextObject(std::string const& txt);
 };
 

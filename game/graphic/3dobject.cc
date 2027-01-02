@@ -5,7 +5,7 @@
 #include <sstream>
 
 #include "texture.hh"
-#include "graphic/transform.hh"
+#include "transform.hh"
 
 // TODO: test & fix faces that doesn't have texcoords in the file
 // TODO: group handling for loader
@@ -34,9 +34,9 @@ void Object3d::loadWavefrontObj(fs::path const& filepath, float scale) {
 	std::string row;
 	fs::ifstream file(filepath, std::ios::binary);
 	if (!file) throw std::runtime_error("Couldn't open object file "+filepath.string());
-	std::vector<glmath::vec3> vertices;
-	std::vector<glmath::vec3> normals;
-	std::vector<glmath::vec2> texcoords;
+	std::vector<glm::vec3> vertices;
+	std::vector<glm::vec3> normals;
+	std::vector<glm::vec2> texcoords;
 	std::vector<Face> m_faces;
 	while (getline(file, row)) {
 		++linenumber;
@@ -113,7 +113,6 @@ void Object3d::draw(Window& window) {
 }
 
 void Object3d::draw(Window& window, float x, float y, float z, float s) {
-	using namespace glmath;
-	Transform trans(window, translate(vec3(x, y, z)) * scale(s));  // Move to position and scale
+	Transform trans(window, glmath::translate(glmath::vec3(x, y, z)) * glmath::scale(s));  // Move to position and scale
 	draw(window);
 }

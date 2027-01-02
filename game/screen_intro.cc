@@ -1,15 +1,16 @@
 ﻿#include "screen_intro.hh"
 
-#include "fs.hh"
-#include "graphic/glmath.hh"
 #include "audio.hh"
-#include "i18n.hh"
 #include "controllers.hh"
-#include "platform.hh"
-#include "theme.hh"
-#include "menu.hh"
+#include "fs.hh"
 #include "game.hh"
 #include "graphic/color_trans.hh"
+#include "graphic/glmath.hh"
+#include "i18n.hh"
+#include "log.hh"
+#include "menu.hh"
+#include "platform.hh"
+#include "theme.hh"
 
 #include <SDL_timer.h>
 
@@ -38,6 +39,7 @@ void ScreenIntro::enter() {
 
 void ScreenIntro::reloadGL() {
 	theme = std::make_unique<ThemeIntro>();
+	theme->bg.dimensions.fitInside();
 #ifdef USE_WEBSERVER
 	m_noticeSmallText = std::make_unique<SvgTxtThemeSimple>(findFile("intro_webserver_notice.svg"), config["graphic/text_lod"].f());
 #endif
@@ -95,14 +97,16 @@ void ScreenIntro::manageEvent(SDL_Event event) {
 void ScreenIntro::draw_menu_options() {
 	auto& window = getGame().getWindow();
 	// Variables used for positioning and other stuff
-	float wcounter = 0.0f;
+	XScreenPos wcounter = 0.0f;
 	const unsigned showopts = 5; // Show at most 5 options simultaneously
-	const float x = -0.35f;
-	const float start_y = -0.1f;
+	const XScreenPos x = -0.35f;
+	const YScreenPos start_y = -0.15f;
 	const float sel_margin = 0.03f;
+	const YScreenPos optHeight = 0.04f;
+	const float optSpacing = (optHeight + sel_margin).rawValue();
 	const MenuOptions &opts = m_menu.getOptions();
 	double submenuanim = 1.0 - std::min(1.0, std::abs(m_submenuAnim.get()-m_menu.getSubmenuLevel()));
-	theme->back_h.dimensions.fixedHeight(0.038f);
+	theme->back_h.dimensions.fixedHeight(optSpacing);
 	theme->back_h.dimensions.stretch(m_menu.dimensions.w(), theme->back_h.dimensions.h());
 	// Determine from which item to start
 	int start_i = std::min(static_cast<int>(m_menu.curIndex() - 1), static_cast<int>(opts.size() - showopts + (m_menu.getSubmenuLevel() == 2 ? 1 : 0))); // Hack to counter side-effects from displaying the value inside the menu
@@ -118,19 +122,19 @@ void ScreenIntro::draw_menu_options() {
 			// Animate selection higlight moving
 			double selanim = m_selAnim.get() - start_i;
 			if (selanim < 0.0) selanim = 0.0;
-			theme->back_h.dimensions.left(x - sel_margin).center(static_cast<float>(start_y + selanim*0.065));
+			theme->back_h.dimensions.left(x - sel_margin).center(start_y + static_cast<float>(selanim*(optSpacing)));
 			theme->back_h.draw(window);
 			// Draw the text, dim if option not available
 			{
 				ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
-				theme->option_selected.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.065f);
+				theme->option_selected.dimensions.left(x).fixedHeight(optHeight).center(start_y + static_cast<float>(ii)*optSpacing);
 				theme->option_selected.draw(window, _(opt.getName()));
 			}
-			wcounter = std::max(wcounter, theme->option_selected.w() + 2.0f * sel_margin); // Calculate the widest entry
+			wcounter = std::max<XScreenPos>(wcounter, theme->option_selected.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 			// If this is a config item, show the value below
 			if (opt.type == MenuOption::Type::CHANGE_VALUE) {
 				++ii; // Use a slot for the value
-				theme->option_selected.dimensions.left(x + sel_margin).center(static_cast<float>(-0.1 + (selanim+1.0)*0.065));
+				theme->option_selected.dimensions.left(x + sel_margin).fixedHeight(optHeight).center(start_y + static_cast<float>((selanim + 1.0) * optSpacing));
 				theme->option_selected.draw(window, "<  " + _(opt.value->getValue()) + "  >");
 			}
 
@@ -139,9 +143,9 @@ void ScreenIntro::draw_menu_options() {
 			std::string title = _(opt.getName());
 			SvgTxtTheme& txt = getTextObject(title);
 			ColorTrans textColor(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
-			txt.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.065f);
+			txt.dimensions.left(x).fixedHeight(optHeight).center(start_y + static_cast<float>(ii)*(optSpacing));
 			txt.draw(window, title);
-			wcounter = std::max(wcounter, txt.w() + 2.0f * sel_margin); // Calculate the widest entry
+			wcounter = std::max<XScreenPos>(wcounter, txt.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 		}
 	}
 	m_menu.dimensions.stretch(wcounter, 1.0f);
@@ -155,18 +159,21 @@ void ScreenIntro::draw() {
 		ColorTrans c(window, glmath::rotate(static_cast<float>(TAU * anim), glmath::vec3(1.0f, 1.0f, 1.0f)));
 		theme->bg.draw(window);
 	}
-	if (m_menu.current().image) m_menu.current().image->draw(window);
+	if (m_menu.current().image) {
+		m_menu.current().image->dimensions.screenRight(-0.125f).center().fixedHeight(0.6f);
+		m_menu.current().image->draw(window);
+	}
 	// Comment
-	theme->comment_bg.dimensions.center().screenBottom(-0.01f);
+	theme->comment_bg.dimensions.middle().screenBottom(-0.01f).fixedWidth(1.0f);
 	theme->comment_bg.draw(window);
-	theme->comment.dimensions.left(-0.48f).screenBottom(-0.028f);
+	theme->comment.dimensions.left(-0.48f).center(theme->comment_bg.dimensions.yc());
 	theme->comment.draw(window, _(m_menu.current().getComment()));
 	// Key help for config
 	if (m_menu.getSubmenuLevel() > 0) {
-		theme->short_comment_bg.dimensions.stretch(theme->short_comment.w() + 0.065f, 0.025f);
+		theme->short_comment_bg.dimensions.stretch(theme->short_comment.dimensions.w() + 0.065f, 0.025f);
 		theme->short_comment_bg.dimensions.left(-0.54f).screenBottom(-0.054f);
 		theme->short_comment_bg.draw(window);
-		theme->short_comment.dimensions.left(-0.48f).screenBottom(-0.067f);
+		theme->short_comment.dimensions.left(-0.48f).center(theme->short_comment_bg.dimensions.yc());
 		theme->short_comment.draw(window, _("Ctrl + S to save, Ctrl + R to reset defaults"));
 	}
 	// Menu
@@ -234,28 +241,46 @@ void ScreenIntro::draw_webserverNotice() {
 void ScreenIntro::draw_notice(std::string const& text, std::string const& smallText, std::string const& qrText) {
 	auto& window = getGame().getWindow();
 	auto& notice = theme->WebserverNotice;
-	if (smallText.empty()) notice.draw(window, text);
-	else {
-		// A blank last line keeps the notice where the theme puts it; smallText goes there, in a smaller font and
-		// no wider than the text, so that it stays clear of the QR code
-		notice.draw(window, text + "\n ");
-		float const line = notice.h() / static_cast<float>(std::count(text.begin(), text.end(), '\n') + 2);
+	constexpr YScreenPos line(0.026f);
+	const YScreenPos bottomY = theme->comment_bg.empty() ? YScreenPos(0.45f) : theme->comment_bg.dimensions.y1();
+
+	// Default layout (no QR): centered text near right edge, smallText centered underneath
+	notice.setAlign(TextAlign::MIDDLE);
+	notice.dimensions.fixedHeight(line * 2.0f).screenRight(-0.005f).bottom(bottomY - 0.01f);
+	notice.measure(text, true);
+
+	bool const hasSmall = !smallText.empty();
+	if (hasSmall) {
 		m_noticeSmallText->render(smallText);
 		auto& small = m_noticeSmallText->dimensions();
-		small.fixedHeight(0.7f * line);
-		if (small.w() > notice.w()) small.fixedWidth(notice.w());
-		small.middle(notice.dimensions.x1()).center(notice.dimensions.y1() + 0.5f * (notice.h() - line));
-		m_noticeSmallText->draw(window);
+		small.fixedHeight(0.75f * line).bottom(bottomY);
+		notice.dimensions.bottom(small.y1()); // Will still have a healthy gap due to font baselines.
+		if (small.w() > notice.dimensions.w()) {
+			small.fixedWidth(notice.dimensions.w());
+		}
+		small.middle(notice.dimensions.xc());
 	}
+
 #ifdef USE_QRCODE
 	// To the right of the text (the themes centre it on dimensions' x1, y1), level with it, but kept on screen
-	constexpr float size = 0.12f;
-	constexpr float gap = 0.015f;
-	float const x = std::min(notice.dimensions.x1() + 0.5f * notice.w() + gap + 0.5f * size, 0.49f - 0.5f * size);
-	m_noticeQr.draw(window, qrText, x, notice.dimensions.y1() + 0.5f * size, size);
+	constexpr float size = 0.08f;
+	constexpr float gap = 0.01f;
+	const XScreenPos qrX = 0.49f - size / 2.0f;
+	const YScreenPos qrBottom = hasSmall ? m_noticeSmallText->dimensions().y2() : notice.dimensions.y2();
+	if (m_noticeQr.draw(window, qrText, qrX, qrBottom, size)) {
+		notice.setAlign(TextAlign::RIGHT);
+		notice.dimensions.right(m_noticeQr.dimensions().x1() - gap);
+		if (hasSmall) {
+			m_noticeSmallText->dimensions().right(notice.dimensions.x2());
+		}
+	}
 #else
 	(void)qrText;
 #endif
+	notice.draw(window, text);
+	if (hasSmall) {
+		m_noticeSmallText->draw(window);
+	}
 }
 
 #else

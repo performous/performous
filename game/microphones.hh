@@ -1,6 +1,6 @@
 #pragma once
 
-#include "color.hh"
+#include "graphic/color.hh"
  
 #include <string>
 #include <unordered_map>

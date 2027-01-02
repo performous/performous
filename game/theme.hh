@@ -1,7 +1,7 @@
 #pragma once
 
-#include "opengl_text.hh"
-#include "texture.hh"
+#include "graphic/opengl_text.hh"
+#include "graphic/texture.hh"
 #include <string>
 
 /// abstract theme class
@@ -74,6 +74,22 @@ public:
 	Texture comment_bg;
 	/// back highlight for selected option
 	Texture back_h;
+};
+
+/// theme for path selection screen
+class ThemePaths: public Theme {
+public:
+	ThemePaths();
+	/// back highlight for selected option
+	Texture back_h;
+	/// folder texts
+	std::map<std::string, std::unique_ptr<SvgTxtTheme>> folders;
+	/// selected folder
+	SvgTxtTheme selected_folder;
+	/// comment text
+	SvgTxtTheme comment;
+	/// comment background
+	Texture comment_bg;
 };
 
 /// theme for intro screen

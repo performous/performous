@@ -2,39 +2,41 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   xmlns:dc="http://purl.org/dc/elements/1.1/"
-   xmlns:cc="http://creativecommons.org/ns#"
-   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-   xmlns:svg="http://www.w3.org/2000/svg"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:xlink="http://www.w3.org/1999/xlink"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   width="512"
-   height="64"
+   width="4096"
+   height="512"
    id="svg2"
    sodipodi:version="0.32"
-   inkscape:version="0.92.4 (5da689c313, 2019-01-14)"
+   inkscape:version="1.4.4 (dcaf3e7d, 2026-05-05)"
    sodipodi:docname="instruments.svg"
    inkscape:output_extension="org.inkscape.output.svg.inkscape"
    version="1.0"
-   enable-background="new">
+   enable-background="new"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:dc="http://purl.org/dc/elements/1.1/">
   <defs
      id="defs4">
     <inkscape:path-effect
        effect="bend_path"
        id="path-effect2844"
        is_visible="true"
-       bendpath="m 266.25,32.092577 41.87495,0"
+       bendpath="m 266.25,32.092577 h 41.87495"
        prop_scale="1"
        scale_y_rel="false"
-       vertical="false" />
+       vertical="false"
+       lpeversion="0"
+       hide_knot="false" />
     <inkscape:perspective
        sodipodi:type="inkscape:persp3d"
-       inkscape:vp_x="0 : 128 : 1"
+       inkscape:vp_x="0 : 576 : 1"
        inkscape:vp_y="0 : 1000 : 0"
-       inkscape:vp_z="256 : 128 : 1"
-       inkscape:persp3d-origin="128 : 85.333333 : 1"
+       inkscape:vp_z="256 : 576 : 1"
+       inkscape:persp3d-origin="128 : 533.33333 : 1"
        id="perspective17" />
     <linearGradient
        id="linearGradient3751"
@@ -60,17 +62,17 @@
        y2="449.80624" />
     <inkscape:perspective
        id="perspective2830"
-       inkscape:persp3d-origin="0.5 : 0.33333333 : 1"
-       inkscape:vp_z="1 : 0.5 : 1"
+       inkscape:persp3d-origin="0.5 : 448.33333 : 1"
+       inkscape:vp_z="1 : 448.5 : 1"
        inkscape:vp_y="0 : 1000 : 0"
-       inkscape:vp_x="0 : 0.5 : 1"
+       inkscape:vp_x="0 : 448.5 : 1"
        sodipodi:type="inkscape:persp3d" />
     <inkscape:perspective
        id="perspective3827"
-       inkscape:persp3d-origin="0.5 : 0.33333333 : 1"
-       inkscape:vp_z="1 : 0.5 : 1"
+       inkscape:persp3d-origin="0.5 : 448.33333 : 1"
+       inkscape:vp_z="1 : 448.5 : 1"
        inkscape:vp_y="0 : 1000 : 0"
-       inkscape:vp_x="0 : 0.5 : 1"
+       inkscape:vp_x="0 : 448.5 : 1"
        sodipodi:type="inkscape:persp3d" />
     <filter
        id="filter3945"
@@ -106,14 +108,14 @@
   </defs>
   <sodipodi:namedview
      id="base"
-     pagecolor="#ffffff"
+     pagecolor="#c62929"
      bordercolor="#666666"
      borderopacity="1.0"
      inkscape:pageopacity="0.0"
      inkscape:pageshadow="2"
-     inkscape:zoom="4.4765624"
-     inkscape:cx="173.91018"
-     inkscape:cy="61.556543"
+     inkscape:zoom="0.1347589"
+     inkscape:cx="155.83386"
+     inkscape:cy="998.07877"
      inkscape:document-units="px"
      inkscape:current-layer="layer1"
      inkscape:window-width="1920"
@@ -132,14 +134,21 @@
      fit-margin-top="0"
      fit-margin-bottom="0"
      inkscape:pagecheckerboard="true"
-     gridtolerance="6">
+     gridtolerance="6"
+     inkscape:showpageshadow="2"
+     inkscape:deskcolor="#d1d1d1">
     <inkscape:grid
        type="xygrid"
        id="grid3957"
-       empspacing="64"
+       empspacing="512"
        visible="true"
        enabled="true"
-       snapvisiblegridlinesonly="true" />
+       snapvisiblegridlinesonly="true"
+       originx="0"
+       originy="0"
+       spacingy="1"
+       spacingx="1"
+       units="px" />
   </sodipodi:namedview>
   <metadata
      id="metadata7">
@@ -149,7 +158,6 @@
         <dc:format>image/svg+xml</dc:format>
         <dc:type
            rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
-        <dc:title />
       </cc:Work>
     </rdf:RDF>
   </metadata>
@@ -159,7 +167,7 @@
      id="layer1"
      transform="translate(13.268664,-5.200002)">
     <g
-       transform="matrix(0.35238205,0,0,-0.35238204,-7.159605,54.972179)"
+       transform="matrix(2.8190564,0,0,-2.8190563,-59.454463,415.67609)"
        id="g5251"
        style="stroke:#fcffff;stroke-opacity:1">
       <g
@@ -274,7 +282,7 @@
       </g>
     </g>
     <g
-       transform="matrix(0.09926945,0,0,0.09648737,335.54091,11.924363)"
+       transform="matrix(0.7941556,0,0,0.77189896,2673.875,71.29356)"
        id="g26-2"
        style="fill:#ffffff">
       <g
@@ -332,7 +340,7 @@
       </g>
     </g>
     <g
-       transform="matrix(0.11531433,0,0,0.11531433,205.05479,12.871033)"
+       transform="matrix(0.92251464,0,0,0.92251464,1641.2179,78.86692)"
        id="g10-0"
        style="fill:#ffffff">
       <g
@@ -350,7 +358,7 @@
       </g>
     </g>
     <g
-       transform="matrix(0.10624027,0,0,0.10624027,143.1526,14.417849)"
+       transform="matrix(0.84992216,0,0,0.84992216,1142.0067,91.24144)"
        id="g20"
        style="fill:#ffffff">
       <g
@@ -395,65 +403,65 @@
     <g
        id="g14"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g16-9"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g18-5"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g20-0"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g22-7"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g24-4"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g26-1"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g28-1"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g30-1"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g32-8"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g34-9"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g36-4"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g38-6"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g40-2"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
        id="g42-9"
        style="fill:#ffffff"
-       transform="matrix(0.10802595,0,0,0.10802595,59.258544,10.763519)" />
+       transform="matrix(0.8642076,0,0,0.8642076,463.61611,62.0068)" />
     <g
-       transform="matrix(0.09915524,0,0,0.09915524,271.8356,14.03214)"
+       transform="matrix(0.79324192,0,0,0.79324192,2165.7829,88.15577)"
        id="g14-0"
        style="fill:#ffffff">
       <g
@@ -481,7 +489,7 @@
       </g>
     </g>
     <g
-       transform="matrix(0.09729305,0,0,0.09729305,18.15669,15.463479)"
+       transform="matrix(0.7783444,0,0,0.7783444,134.80121,99.60648)"
        id="g46"
        style="fill:#ffffff">
       <g

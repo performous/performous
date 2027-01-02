@@ -1,6 +1,6 @@
 #pragma once
 
-#include "fs.hh"
+#include "../fs.hh"
 #include "image.hh"
 
 #include <atomic>
@@ -48,8 +48,14 @@ public:
 		std::lock_guard<std::mutex> l(m_mutex);
 		m_jobs.erase(ticket);
 	}
+	/// Return true while a job is still queued, loading, or waiting for apply()
+	bool loading(Ticket ticket) const {
+		if (ticket == 0) return false;
+		std::lock_guard<std::mutex> l(m_mutex);
+		return m_jobs.find(ticket) != m_jobs.end();
+	}
 	/// Run the apply function of every completed job on the calling thread, then forget those jobs.
-	/// The callbacks run with the mutex held, so a callback must not call push() or remove()
+	/// The callbacks run with the mutex held, so a callback must not call push(), remove(), or loading()
 	/// (e.g. by creating or destroying a Texture): that would deadlock.
 	void apply() {
 		std::lock_guard<std::mutex> l(m_mutex);
@@ -108,7 +114,7 @@ private:
 
 	LoadFunc const m_load;
 	std::atomic<bool> m_quit{ false };
-	std::mutex m_mutex;
+	mutable std::mutex m_mutex;
 	std::condition_variable m_condition;
 	Jobs m_jobs;
 	Ticket m_lastTicket = 0;

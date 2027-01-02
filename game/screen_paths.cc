@@ -14,8 +14,10 @@ ScreenPaths::ScreenPaths(Game &game, std::string const& name, Audio& audio, Song
 }
 
 void ScreenPaths::enter() {
-	m_theme = std::make_unique<ThemeAudioDevices>();
+	m_theme = std::make_unique<ThemePaths>();
+	m_selAnim = AnimValue(0.0, 15.0);
 	generateMenuFromPath(PathCache::getHomeDir());
+	m_theme->bg.dimensions.fitInside();
 }
 
 void ScreenPaths::exit() {
@@ -51,6 +53,14 @@ void ScreenPaths::manageEvent(input::NavEvent const& ev) {
 	else if (ev.button == input::NavButton::UP) m_menu.move(-1); //one up
 	else if (ev.button == input::NavButton::MOREUP) m_menu.move(-5); //five up (page up key)
 	else if (ev.button == input::NavButton::START) m_menu.action(getGame()); //enter: execute currently selected option.
+	m_selAnim.setTarget(m_menu.curIndex());
+}
+
+SvgTxtTheme& ScreenPaths::getTextObject(std::string const& txt) {
+	if (m_theme->folders.find(txt) != m_theme->folders.end()) return (*m_theme->folders.at(txt).get());
+	std::pair<std::string, std::unique_ptr<SvgTxtTheme>> kv = std::make_pair(txt, std::make_unique<SvgTxtTheme>(findFile("mainmenu_option.svg"), config["graphic/text_lod"].f()));
+	m_theme->folders.insert(std::move(kv));
+	return (*m_theme->folders.at(txt).get());
 }
 
 void ScreenPaths::generateMenuFromPath(fs::path path) {
@@ -133,39 +143,46 @@ void ScreenPaths::draw() {
 
 	//draw menu:
 	{
-		m_theme->back_h.dimensions.fixedHeight(0.065f);
-		m_theme->back_h.dimensions.stretch(m_menu.dimensions.w(), m_theme->back_h.dimensions.h());
-		const unsigned showopts = 13; // Show at most 8 options simultaneously
+		const unsigned showopts = 13;
 		const float sel_margin = 0.04f;
-		const float x = -0.45f;
-		const float start_y = -0.15f;
-		float wcounter = 0.0f;
+		const XScreenPos backgroundLeft = (m_theme->bg.dimensions.w() > 0.0f) ? m_theme->bg.dimensions.x1() : XScreenPos(-0.5f);
+		const XScreenPos x = backgroundLeft + 0.1f;
+		const YScreenPos start_y = -0.15f;
+		XScreenPos wcounter = 0.0f;
 		const MenuOptions &opts = m_menu.getOptions();
 		int start_i = std::min(static_cast<int>(m_menu.curIndex() - 1), static_cast<int>(opts.size() - showopts + (m_menu.getSubmenuLevel() == 2 ? 1 : 0))); // Hack to counter side-effects from displaying the value inside the menu
 		if (start_i < 0 || opts.size() == showopts) { start_i = 0; }
 		for (unsigned i = static_cast<unsigned>(start_i), ii = 0; ii < showopts && i < static_cast<unsigned>(opts.size()); ++i, ++ii) {
 			MenuOption const& opt = opts[i];
 			if (i == m_menu.curIndex()) {
+				m_theme->selected_folder.measure(opt.getName(), true);
 				double selanim = m_selAnim.get() - start_i;
 				if (selanim < 0.0) { selanim = 0.0; }
-				m_theme->back_h.dimensions.left(x - sel_margin).center(static_cast<float>(start_y + selanim*0.08f));
+				const XScreenPos highlightWidth = (m_menu.dimensions.w() > 0.0f)
+					? m_menu.dimensions.w()
+					: (m_theme->selected_folder.dimensions.w() + 2.0f * sel_margin);
+				m_theme->back_h.dimensions.left(x - sel_margin).center(start_y + static_cast<float>(selanim*0.03)).stretch(highlightWidth, m_theme->selected_folder.dimensions.h());
 				m_theme->back_h.draw(window);
 				// Draw the text, dim if option not available
 				{
 					ColorTrans c(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
-					m_theme->device.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.03f);
-					m_theme->device.draw(window, opt.getName());
+					m_theme->selected_folder.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.03f);
+					m_theme->selected_folder.draw(window, opt.getName());
 				} // to make the colortrans object go out of scope
-				wcounter = std::max(wcounter, m_theme->device.w() + 2.0f * sel_margin); // Calculate the widest entry
+				wcounter = std::max<XScreenPos>(wcounter, m_theme->selected_folder.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 				// If this is a config item, show the value below
 			} else {
-				ColorTrans c(window, Color::alpha(opt.isActive() ? 0.8f : 0.5f));
-				m_theme->device.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.03f);
-				m_theme->device.draw(window, opt.getName());
+				std::string title = opt.getName();
+				SvgTxtTheme& txt = getTextObject(title);
+				ColorTrans c(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
+				txt.dimensions.left(x).center(start_y + static_cast<float>(ii)*0.03f);
+				txt.draw(window, title);
+				wcounter = std::max<XScreenPos>(wcounter, txt.dimensions.w() + 2.0f * sel_margin); // Calculate the widest entry
 			}
 		}
+		m_menu.dimensions.stretch(wcounter, 1.0f);
 	} //draw menu
-	m_theme->comment_bg.dimensions.center().screenBottom(-0.01f);
+	m_theme->comment_bg.dimensions.middle().screenBottom(-0.01f).fixedWidth(1.0f);
 	m_theme->comment_bg.draw(window);
 	m_theme->comment.dimensions.left(-0.48f).screenBottom(-0.028f);
 	m_theme->comment.draw(window, m_menu.current().getComment());
